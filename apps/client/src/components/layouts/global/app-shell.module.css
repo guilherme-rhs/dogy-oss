@@ -1,0 +1,80 @@
+.header, .navbar, .aside {
+  background-color: light-dark(#f6f7f9, var(--mantine-color-dark-8));
+}
+
+.header {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Mantine also slides top, height and the top padding; they must jump with the header when banners change */
+.navbar, .aside {
+  transition-property: transform, visibility;
+}
+
+/* The menu and the side panel float over the page. A closed one leaves the tab order. */
+@media (max-width: 61.99em) {
+  .navbar, .aside {
+    width: min(350px, calc(100vw - 48px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    overscroll-behavior: contain;
+
+    &[data-closed] {
+      visibility: hidden;
+    }
+  }
+
+  .navbar {
+    padding-left: env(safe-area-inset-left, 0px);
+  }
+
+  .aside {
+    width: min(350px, 100vw);
+    padding-right: calc(var(--mantine-spacing-xs) + env(safe-area-inset-right, 0px));
+    margin-top: 45px;
+    height: calc(100dvh - var(--app-shell-header-offset, 0rem) - 45px);
+  }
+}
+
+.mobileOverlay {
+  position: fixed;
+  inset: var(--app-shell-header-offset, 0rem) 0 0;
+  z-index: var(--mantine-z-index-app);
+  background-color: rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--app-shell-transition-duration) var(--app-shell-transition-timing-function);
+
+  &[data-opened] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.main {
+  transition-property: padding-left, padding-right;
+
+  @media (max-width: 61.99em) {
+    padding-left: calc(var(--app-shell-padding) + env(safe-area-inset-left, 0px));
+    padding-right: calc(var(--app-shell-padding) + env(safe-area-inset-right, 0px));
+  }
+}
+
+.resizeHandle {
+  width: 3px;
+  cursor: col-resize;
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+
+  @media (max-width: 61.99em) {
+    display: none;
+  }
+
+  &:hover, &:active {
+    width: 5px;
+    background: light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-5))
+  }
+}

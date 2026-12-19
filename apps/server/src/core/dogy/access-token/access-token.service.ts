@@ -1,0 +1,223 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnApplicationBootstrap,
+} from '@nestjs/common';
+import { Interval } from '@nestjs/schedule';
+import { createHash, randomBytes } from 'crypto';
+import { InjectKysely } from 'nestjs-kysely';
+import { KyselyDB } from '@dogy/db/types/kysely.types';
+import { User } from '@dogy/db/types/entity.types';
+import { SpaceMemberRepo } from '@dogy/db/repos/space/space-member.repo';
+import { UserRepo } from '@dogy/db/repos/user/user.repo';
+import { comparePasswordHash, isUserDisabled } from '../../../common/helpers';
+import { PasswordLockService } from '../../auth/services/password-lock.service';
+import { CreateAccessTokenDto } from './access-token.dto';
+
+const PREFIX = 'dogy_pat_';
+const TOKEN_FORMAT = /^dogy_pat_[\w-]{43}$/;
+const MAX_ACTIVE_TOKENS = 50;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const USES_KEPT_DAYS = 90;
+
+// A random token of 256 bits needs no slow hash: it cannot be guessed.
+const hashToken = (token: string) =>
+  createHash('sha256').update(token).digest('hex');
+
+/** What a request with a valid token can reach at this moment. */
+export interface TokenAccess {
+  tokenId: string;
+  user: User;
+  canWrite: boolean;
+  /** Spaces that the token allows and that the owner is still a member of. */
+  spaceIds: string[];
+}
+
+export type UseOutcome = 'ok' | 'erro' | 'recusado';
+
+@Injectable()
+export class AccessTokenService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(AccessTokenService.name);
+
+  constructor(
+    @InjectKysely() private readonly db: KyselyDB,
+    private readonly spaceMemberRepo: SpaceMemberRepo,
+    private readonly userRepo: UserRepo,
+    private readonly passwordLock: PasswordLockService,
+  ) {}
+
+  private ownTokens(user: User) {
+    return this.db
+      .selectFrom('dogyAccessTokens')
+      .select([
+        'id',
+        'name',
+        'canWrite',
+        'spaceIds',
+        'expiresAt',
+        'lastUsedAt',
+        'createdAt',
+      ])
+      .where('userId', '=', user.id)
+      .where('workspaceId', '=', user.workspaceId)
+      .where('revokedAt', 'is', null);
+  }
+
+  list(user: User) {
+    return this.ownTokens(user).orderBy('id', 'desc').execute();
+  }
+
+  /** The only moment when the value of a token leaves the server. */
+  async create(dto: CreateAccessTokenDto, user: User, sessionId = user.id) {
+    if (dto.canWrite || dto.expiresInDays === null) {
+      await this.assertPassword(dto.password, user, sessionId);
+    }
+    if ((await this.list(user)).length >= MAX_ACTIVE_TOKENS) {
+      throw new BadRequestException('Too many access tokens');
+    }
+    const spaceIds = dto.spaceIds ? [...new Set(dto.spaceIds)] : null;
+    if (spaceIds) {
+      const own = await this.spaceMemberRepo.getUserSpaceIds(user.id);
+      if (!spaceIds.every((id) => own.includes(id))) {
+        throw new BadRequestException('Space not found');
+      }
+    }
+    const token = PREFIX + randomBytes(32).toString('base64url');
+    const { id } = await this.db
+      .insertInto('dogyAccessTokens')
+      .values({
+        workspaceId: user.workspaceId,
+        userId: user.id,
+        name: dto.name.trim(),
+        tokenHash: hashToken(token),
+        canWrite: dto.canWrite,
+        spaceIds,
+        expiresAt: dto.expiresInDays
+          ? new Date(Date.now() + dto.expiresInDays * DAY_MS)
+          : null,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    const saved = await this.ownTokens(user)
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow();
+    return { ...saved, token };
+  }
+
+  /** An open session is not enough for a token that writes or never ends. */
+  private async assertPassword(
+    password: string | undefined,
+    user: User,
+    sessionId: string,
+  ) {
+    if (!password) throw new ForbiddenException('Confirme com a sua senha.');
+    const isRight = await this.passwordLock.check(sessionId, async () => {
+      const owner = await this.userRepo.findById(user.id, user.workspaceId, {
+        includePassword: true,
+      });
+      return (
+        !!owner?.password && comparePasswordHash(password, owner.password)
+      );
+    });
+    if (!isRight) throw new ForbiddenException('Senha incorreta.');
+  }
+
+  async revoke(id: string, user: User) {
+    const row = await this.db
+      .updateTable('dogyAccessTokens')
+      .set({ revokedAt: new Date() })
+      .where('id', '=', id)
+      .where('userId', '=', user.id)
+      .where('workspaceId', '=', user.workspaceId)
+      .where('revokedAt', 'is', null)
+      .returning('id')
+      .executeTakeFirst();
+    if (!row) throw new NotFoundException('Access token not found');
+  }
+
+  async listUses(id: string, user: User) {
+    const token = await this.ownTokens(user)
+      .where('id', '=', id)
+      .executeTakeFirst();
+    if (!token) throw new NotFoundException('Access token not found');
+    return this.db
+      .selectFrom('dogyAccessTokenUses')
+      .select(['id', 'action', 'outcome', 'createdAt'])
+      .where('tokenId', '=', id)
+      .orderBy('id', 'desc')
+      .limit(50)
+      .execute();
+  }
+
+  /**
+   * Checks the token, its owner and the owner's spaces in the database on
+   * every request, so a change of any of them is valid at once.
+   */
+  async authenticate(
+    token: string | undefined,
+    workspaceId: string | undefined,
+  ): Promise<TokenAccess | null> {
+    if (!token || !workspaceId || !TOKEN_FORMAT.test(token)) return null;
+    const row = await this.db
+      .selectFrom('dogyAccessTokens')
+      .select(['id', 'userId', 'canWrite', 'spaceIds'])
+      .where('tokenHash', '=', hashToken(token))
+      .where('workspaceId', '=', workspaceId)
+      .where('revokedAt', 'is', null)
+      .where((eb) =>
+        eb.or([eb('expiresAt', 'is', null), eb('expiresAt', '>', new Date())]),
+      )
+      .executeTakeFirst();
+    if (!row) return null;
+
+    const user = await this.userRepo.findById(row.userId, workspaceId);
+    if (!user || isUserDisabled(user)) return null;
+
+    const own = await this.spaceMemberRepo.getUserSpaceIds(user.id);
+    await this.db
+      .updateTable('dogyAccessTokens')
+      .set({ lastUsedAt: new Date() })
+      .where('id', '=', row.id)
+      .execute();
+    return {
+      tokenId: row.id,
+      user,
+      canWrite: row.canWrite,
+      spaceIds: [...new Set(own)].filter(
+        (id) => !row.spaceIds || row.spaceIds.includes(id),
+      ),
+    };
+  }
+
+  /** A computer that is turned off every day never reaches the interval. */
+  async onApplicationBootstrap() {
+    await this.deleteOldUses();
+  }
+
+  @Interval('dogy-token-uses-cleanup', DAY_MS)
+  async deleteOldUses() {
+    try {
+      await this.db
+        .deleteFrom('dogyAccessTokenUses')
+        .where('createdAt', '<', new Date(Date.now() - USES_KEPT_DAYS * DAY_MS))
+        .execute();
+    } catch (err) {
+      this.logger.error('Could not delete old token uses', err);
+    }
+  }
+
+  /** Keeps which tool ran and when, not what was read or written. */
+  async recordUse(tokenId: string, action: string, outcome: UseOutcome) {
+    try {
+      await this.db
+        .insertInto('dogyAccessTokenUses')
+        .values({ tokenId, action, outcome })
+        .execute();
+    } catch (err) {
+      this.logger.error(`Could not record the use of token ${tokenId}`, err);
+    }
+  }
+}

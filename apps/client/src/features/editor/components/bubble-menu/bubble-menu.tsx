@@ -1,0 +1,237 @@
+import { BubbleMenu, BubbleMenuProps } from "@tiptap/react/menus";
+import { isNodeSelection, useEditorState } from "@tiptap/react";
+import type { Editor } from "@tiptap/react";
+import { FC, useEffect, useRef, useState } from "react";
+import {
+  IconBold,
+  IconCode,
+  IconItalic,
+  IconStrikethrough,
+  IconUnderline,
+  IconMessage,
+} from "@tabler/icons-react";
+import clsx from "clsx";
+import classes from "./bubble-menu.module.css";
+import { ActionIcon, rem, Tooltip } from "@mantine/core";
+import { ColorSelector } from "./color-selector";
+import { NodeSelector } from "./node-selector";
+import { TextAlignmentSelector } from "./text-alignment-selector";
+import {
+  draftCommentIdAtom,
+  showCommentPopupAtom,
+} from "@/features/comment/atoms/comment-atom";
+import { useAtom, useAtomValue } from "jotai";
+import { v7 as uuid7 } from "uuid";
+import {
+  isCellSelection,
+  isEditorReady,
+  isTextSelected,
+} from "@dogy/editor-ext";
+import { LinkSelector } from "@/features/editor/components/bubble-menu/link-selector.tsx";
+import { useTranslation } from "react-i18next";
+import { showLinkMenuAtom } from "@/features/editor/atoms/editor-atoms";
+import { userAtom } from "@/features/user/atoms/current-user-atom";
+
+export interface BubbleMenuItem {
+  name: string;
+  isActive: () => boolean;
+  command: () => void;
+  icon: typeof IconBold;
+}
+
+type EditorBubbleMenuProps = Omit<BubbleMenuProps, "children" | "editor"> & {
+  editor: Editor | null;
+};
+
+export const EditorBubbleMenu: FC<EditorBubbleMenuProps> = (props) => {
+  const { t } = useTranslation();
+  const [showCommentPopup, setShowCommentPopup] = useAtom(showCommentPopupAtom);
+  const user = useAtomValue(userAtom);
+  const editorToolbarEnabled =
+    user?.settings?.preferences?.editorToolbar ?? false;
+  const [, setDraftCommentId] = useAtom(draftCommentIdAtom);
+  const showCommentPopupRef = useRef(showCommentPopup);
+  const [showLinkMenu] = useAtom(showLinkMenuAtom);
+  const showLinkMenuRef = useRef(showLinkMenu);
+
+  useEffect(() => {
+    showCommentPopupRef.current = showCommentPopup;
+  }, [showCommentPopup]);
+
+  useEffect(() => {
+    showLinkMenuRef.current = showLinkMenu;
+  }, [showLinkMenu]);
+
+  const editorState = useEditorState({
+    editor: props.editor,
+    selector: (ctx) => {
+      if (!props.editor) {
+        return null;
+      }
+
+      return {
+        isBold: ctx.editor.isActive("bold"),
+        isItalic: ctx.editor.isActive("italic"),
+        isUnderline: ctx.editor.isActive("underline"),
+        isStrike: ctx.editor.isActive("strike"),
+        isCode: ctx.editor.isActive("code"),
+      };
+    },
+  });
+
+  const items: BubbleMenuItem[] = [
+    {
+      name: "Bold",
+      isActive: () => editorState?.isBold,
+      command: () => props.editor.chain().focus().toggleBold().run(),
+      icon: IconBold,
+    },
+    {
+      name: "Italic",
+      isActive: () => editorState?.isItalic,
+      command: () => props.editor.chain().focus().toggleItalic().run(),
+      icon: IconItalic,
+    },
+    {
+      name: "Underline",
+      isActive: () => editorState?.isUnderline,
+      command: () => props.editor.chain().focus().toggleUnderline().run(),
+      icon: IconUnderline,
+    },
+    {
+      name: "Strike",
+      isActive: () => editorState?.isStrike,
+      command: () => props.editor.chain().focus().toggleStrike().run(),
+      icon: IconStrikethrough,
+    },
+    {
+      name: "Code",
+      isActive: () => editorState?.isCode,
+      command: () => props.editor.chain().focus().toggleCode().run(),
+      icon: IconCode,
+    },
+  ];
+
+  const onComment = () => {
+    if (!isEditorReady(props.editor)) return;
+    props.editor.chain().focus().setCommentDecoration().run();
+    setDraftCommentId(uuid7());
+    setShowCommentPopup(true);
+  };
+
+  const bubbleMenuProps: EditorBubbleMenuProps = {
+    ...props,
+    shouldShow: ({ state, editor }) => {
+      const { selection } = state;
+      const { empty } = selection;
+
+      if (
+        !editor.isEditable ||
+        editor.isActive("image") ||
+        empty ||
+        isNodeSelection(selection) ||
+        isCellSelection(selection) ||
+        showLinkMenuRef.current ||
+        showCommentPopupRef?.current
+      ) {
+        return false;
+      }
+      return isTextSelected(editor);
+    },
+    options: {
+      placement: editorToolbarEnabled ? "bottom" : "top",
+      offset: 8,
+      onHide: () => {
+        setIsNodeSelectorOpen(false);
+        setIsTextAlignmentOpen(false);
+        setIsColorSelectorOpen(false);
+      },
+    },
+  };
+
+  const [isNodeSelectorOpen, setIsNodeSelectorOpen] = useState(false);
+  const [isTextAlignmentSelectorOpen, setIsTextAlignmentOpen] = useState(false);
+  const [isColorSelectorOpen, setIsColorSelectorOpen] = useState(false);
+
+  if (showLinkMenu) return;
+
+  return (
+    <BubbleMenu
+      {...bubbleMenuProps}
+      style={{ zIndex: 199, position: "relative" }}
+    >
+      <div className={classes.bubbleMenu}>
+        {!editorToolbarEnabled && (
+          <>
+            <NodeSelector
+              editor={props.editor}
+              isOpen={isNodeSelectorOpen}
+              setIsOpen={() => {
+                setIsNodeSelectorOpen(!isNodeSelectorOpen);
+                setIsTextAlignmentOpen(false);
+                setIsColorSelectorOpen(false);
+              }}
+            />
+
+            <TextAlignmentSelector
+              editor={props.editor}
+              isOpen={isTextAlignmentSelectorOpen}
+              setIsOpen={() => {
+                setIsTextAlignmentOpen(!isTextAlignmentSelectorOpen);
+                setIsNodeSelectorOpen(false);
+                setIsColorSelectorOpen(false);
+              }}
+            />
+
+            {items.map((item, index) => (
+              <Tooltip
+                key={index}
+                label={t(item.name)}
+                withArrow
+                withinPortal={false}
+              >
+                <ActionIcon
+                  variant="default"
+                  size="md"
+                  aria-label={t(item.name)}
+                  className={clsx(classes.control, {
+                    [classes.active]: item.isActive(),
+                  })}
+                  onClick={() =>
+                    isEditorReady(props.editor) && item.command()
+                  }
+                >
+                  <item.icon style={{ width: rem(16) }} stroke={2} />
+                </ActionIcon>
+              </Tooltip>
+            ))}
+
+            <ColorSelector
+              editor={props.editor}
+              isOpen={isColorSelectorOpen}
+              setIsOpen={() => {
+                setIsColorSelectorOpen(!isColorSelectorOpen);
+                setIsNodeSelectorOpen(false);
+                setIsTextAlignmentOpen(false);
+              }}
+            />
+          </>
+        )}
+
+        <LinkSelector />
+
+        <Tooltip label={t("Comment")} withArrow withinPortal={false}>
+          <ActionIcon
+            variant="default"
+            size="md"
+            aria-label={t("Comment")}
+            className={classes.control}
+            onClick={onComment}
+          >
+            <IconMessage size={16} stroke={2} />
+          </ActionIcon>
+        </Tooltip>
+      </div>
+    </BubbleMenu>
+  );
+};

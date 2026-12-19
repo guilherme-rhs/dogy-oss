@@ -1,0 +1,135 @@
+import { Button, Checkbox, Text, Modal, PasswordInput } from "@mantine/core";
+import { z } from "zod/v4";
+import { useState } from "react";
+import { useDisclosure } from "@mantine/hooks";
+import * as React from "react";
+import { useForm } from "@mantine/form";
+import { zod4Resolver } from "mantine-form-zod-resolver";
+import { changePassword } from "@/features/auth/services/auth-service.ts";
+import { notifications } from "@mantine/notifications";
+import { useTranslation } from "react-i18next";
+import { ModalFooter } from "@/components/ui/modal-footer";
+import { SettingsRow } from "@/components/ui/settings-row";
+
+export default function ChangePassword() {
+  const { t } = useTranslation();
+  const [opened, { open, close }] = useDisclosure(false);
+
+  return (
+    <>
+      <SettingsRow
+        label={t("Password")}
+        description={t("You can change your password here.")}
+      >
+        <Button onClick={open} variant="default" style={{ whiteSpace: "nowrap" }}>
+          {t("Change password")}
+        </Button>
+      </SettingsRow>
+
+      <Modal
+        opened={opened}
+        onClose={close}
+        title={t("Change password")}
+        centered
+      >
+        <Text mb="md">
+          {t("Your password must be a minimum of 8 characters.")}
+        </Text>
+        <ChangePasswordForm onClose={close} />
+      </Modal>
+    </>
+  );
+}
+
+const formSchema = z.object({
+  oldPassword: z
+    .string({ error: "your current password is required" })
+    .min(8),
+  newPassword: z.string({ error: "New password is required" }).min(8),
+  revokeAccessTokens: z.boolean(),
+});
+
+type FormValues = z.infer<typeof formSchema>;
+
+interface ChangePasswordFormProps {
+  onClose?: () => void;
+}
+function ChangePasswordForm({ onClose }: ChangePasswordFormProps) {
+  const { t } = useTranslation();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const form = useForm<FormValues>({
+    validate: zod4Resolver(formSchema),
+    initialValues: {
+      oldPassword: "",
+      newPassword: "",
+      revokeAccessTokens: true,
+    },
+  });
+
+  async function handleSubmit(data: FormValues) {
+    setIsLoading(true);
+    try {
+      await changePassword({
+        oldPassword: data.oldPassword,
+        newPassword: data.newPassword,
+        revokeAccessTokens: data.revokeAccessTokens,
+      });
+      notifications.show({
+        message: t("Password changed successfully"),
+      });
+
+      onClose();
+    } catch (err) {
+      notifications.show({
+        message: `Error: ${err.response.data.message}`,
+        color: "red",
+      });
+    }
+    setIsLoading(false);
+  }
+
+  return (
+    <form onSubmit={form.onSubmit(handleSubmit)}>
+      <PasswordInput
+        label={t("Current password")}
+        name="oldPassword"
+        placeholder={t("Enter your current password")}
+        variant="filled"
+        mb="md"
+        data-autofocus
+        visibilityToggleButtonProps={{
+          "aria-label": t("Toggle password visibility"),
+          "aria-hidden": false,
+          tabIndex: 0,
+        }}
+        {...form.getInputProps("oldPassword")}
+      />
+
+      <PasswordInput
+        label={t("New password")}
+        placeholder={t("Enter your new password")}
+        variant="filled"
+        mb="md"
+        visibilityToggleButtonProps={{
+          "aria-label": t("Toggle password visibility"),
+          "aria-hidden": false,
+          tabIndex: 0,
+        }}
+        {...form.getInputProps("newPassword")}
+      />
+
+      <Checkbox
+        label="Revogar também os tokens de acesso"
+        description="As IAs conectadas param na hora. Depois, crie tokens novos para elas."
+        {...form.getInputProps("revokeAccessTokens", { type: "checkbox" })}
+      />
+
+      <ModalFooter>
+        <Button type="submit" disabled={isLoading} loading={isLoading}>
+          {t("Change password")}
+        </Button>
+      </ModalFooter>
+    </form>
+  );
+}

@@ -1,0 +1,36 @@
+/* Phones show only the icon. */
+.modeLabel {
+  @media (max-width: 47.99em) {
+    display: none;
+  }
+}
+
+.modeButton {
+
+  height: 28px;
+  padding-inline: 10px;
+  border-radius: var(--mantine-radius-md);
+  border-color: light-dark(
+    var(--mantine-color-gray-3),
+    var(--mantine-color-dark-4)
+  );
+
+  @media (max-width: 47.99em) {
+    border-color: transparent;
+
+    & [data-position="right"] {
+      display: none;
+    }
+
+    & [data-position="left"] {
+      margin: 0;
+    }
+  }
+
+  @mixin hover {
+    border-color: light-dark(
+      var(--mantine-color-gray-4),
+      var(--mantine-color-dark-3)
+    );
+  }
+}

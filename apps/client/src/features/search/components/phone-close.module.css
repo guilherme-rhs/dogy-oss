@@ -1,0 +1,10 @@
+.button {
+  display: none;
+}
+
+/* The same screens on which theme/responsive.css makes the search full screen. */
+@media (max-width: 47.99em), (max-height: 31.24em) and (max-width: 61.99em) {
+  .button {
+    display: flex;
+  }
+}

@@ -1,0 +1,84 @@
+.drag-handle {
+  width: max-content;
+
+  &[data-dragging="true"] {
+    opacity: 0;
+  }
+
+  .block-controls {
+    display: flex;
+    padding-right: 2px;
+  }
+
+  .mantine-ActionIcon-root {
+    --ai-size: rem(23px);
+    height: rem(24px);
+    color: var(--dds-decorative, var(--mantine-color-gray-6));
+
+    &:hover,
+    &[aria-expanded="true"] {
+      color: var(--mantine-color-dimmed);
+      background: var(--dds-hover-ghost, var(--mantine-color-default-hover));
+    }
+  }
+
+  .block-grip {
+    cursor: grab;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    user-select: none;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  .block-controls[data-compact] {
+    flex-direction: column-reverse;
+    padding-right: 0;
+
+    .mantine-ActionIcon-root {
+      --ai-size: rem(32px);
+      height: rem(32px);
+    }
+  }
+}
+
+.block-menu-scroll {
+  --dds-menu-item-height: rem(30px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  @mixin dark {
+    [aria-current="true"] > [data-position="right"] {
+      color: var(--mantine-color-blue-4);
+    }
+  }
+}
+
+.ProseMirror .block-menu-target {
+  background-color: var(--mantine-primary-color-light);
+  border-radius: var(--mantine-radius-xs);
+}
+
+.block-drop-indicator {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  border-radius: var(--mantine-radius-xs);
+  background: var(--mantine-primary-color-filled);
+  pointer-events: none;
+  z-index: 10;
+}
+
+@media (max-width: 48em), (pointer: coarse) {
+  .block-menu-scroll {
+    --dds-menu-item-height: rem(34px);
+
+    [role="option"] {
+      min-height: var(--dds-menu-item-height);
+    }
+  }
+}

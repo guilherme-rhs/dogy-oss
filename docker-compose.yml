@@ -1,0 +1,82 @@
+# How to use it: README.md (Português) or README.en.md (English).
+name: dogy
+
+services:
+  dogy:
+    build: .
+    image: dogy:1.0.0
+    # The server and the processes that convert files. README: the computer needs 4 GB.
+    mem_limit: 2560m
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATABASE_URL: 'postgresql://dogy:${POSTGRES_PASSWORD:?defina no .env}@db:5432/dogy'
+      REDIS_URL: 'redis://redis:6379'
+      # The HTTPS proxy reaches this container through the Docker network.
+      TRUSTED_PROXY: 'uniquelocal'
+    ports:
+      # Only this computer. Outside access goes through an HTTPS proxy.
+      - '127.0.0.1:${PORT:-3000}:3000'
+    restart: unless-stopped
+    volumes:
+      - dogy:/app/data/storage
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:3000/api/health']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+
+  # HTTPS for a server with its own domain. It runs only with these lines in .env:
+  # COMPOSE_PROFILES=https and DOGY_DOMAIN=dogy.example.com
+  https:
+    image: caddy:2.11.9
+    mem_limit: 256m
+    profiles: ['https']
+    command: ['caddy', 'reverse-proxy', '--from', '${DOGY_DOMAIN:-localhost}', '--to', 'dogy:3000']
+    depends_on:
+      - dogy
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    restart: unless-stopped
+    volumes:
+      - https_data:/data
+      - https_config:/config
+
+  db:
+    image: postgres:18.7
+    mem_limit: 1g
+    environment:
+      POSTGRES_DB: dogy
+      POSTGRES_USER: dogy
+      POSTGRES_PASSWORD: '${POSTGRES_PASSWORD:?defina no .env}'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U dogy']
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+    volumes:
+      - db_data:/var/lib/postgresql
+
+  redis:
+    image: redis:8.12.2
+    mem_limit: 512m
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+
+volumes:
+  dogy:
+  https_data:
+  https_config:
+  db_data:
+  redis_data:

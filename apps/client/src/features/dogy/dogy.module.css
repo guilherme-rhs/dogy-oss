@@ -1,0 +1,716 @@
+.page {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px 8px calc(48px + env(safe-area-inset-bottom, 0px));
+
+  @media (max-width: 47.99em) {
+    padding-inline: 0;
+  }
+}
+
+/* The list of tasks. It changes with its own width, as the menu can be open. */
+.itemList {
+  container-type: inline-size;
+}
+
+@container (max-width: 760px) {
+  .itemList [data-column="person"] {
+    display: none;
+  }
+}
+
+@container (max-width: 620px) {
+  .itemList thead {
+    display: none;
+  }
+
+  .itemList tbody,
+  .itemList table {
+    display: block;
+  }
+
+  .itemList tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 12px 4px;
+  }
+
+  .itemList td {
+    padding: 0;
+  }
+
+  .itemList td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .itemList [data-column="person"]:not(:empty) {
+    display: block;
+    grid-column: 1 / -1;
+  }
+}
+
+.itemOpen {
+  width: 100%;
+
+  @media (max-width: 61.99em), (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+
+.narrow {
+  max-width: 900px;
+}
+
+.title {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.documentTitle {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.sectionTitle {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The color of each type is the same in lists, links and the graph. */
+.entity {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--entity-text);
+  background: var(--entity-bg);
+}
+
+.doc {
+  --entity-text: light-dark(#1d4ed8, #9db8ff);
+  --entity-bg: light-dark(#e8eefd, #1d2a4d);
+}
+
+.task {
+  --entity-text: light-dark(#0f766e, #6fd6cc);
+  --entity-bg: light-dark(#e6f4f2, #12332f);
+}
+
+.meeting {
+  --entity-text: light-dark(#9a3412, #ffb08c);
+  --entity-bg: light-dark(#fdeee6, #43241a);
+}
+
+.context {
+  --entity-text: light-dark(#6d28d9, #c9aefc);
+  --entity-bg: light-dark(#f1ebfd, #33234f);
+}
+
+.example {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: light-dark(#854d0e, #f2cf7a);
+  background: light-dark(#fef6dc, #3b3015);
+}
+
+/* The fields over a board or a map. On phones, two columns. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+
+  & > :has([data-wide]) {
+    flex: 0 1 264px;
+    min-width: 170px;
+  }
+
+  & :global(.mantine-Input-input) {
+    text-overflow: ellipsis;
+  }
+
+  @media (max-width: 61.99em) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  @media (max-width: 47.99em) {
+    & > :is([data-wide], :has([data-wide])) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+/* Board */
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(240px, 1fr));
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+
+  /* One column at a time, with the edge of the next one in sight. */
+  @media (max-width: 47.99em) {
+    grid-template-columns: repeat(4, min(86%, 340px));
+    margin-inline: -8px;
+    padding-inline: 8px;
+    scroll-padding-inline: 8px;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+
+    & .column {
+      scroll-snap-align: start;
+    }
+  }
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 60vh;
+  padding: 10px 8px;
+  border-radius: 8px;
+  background: light-dark(#f6f7f9, var(--mantine-color-dark-7));
+  transition: background-color 120ms ease-out;
+}
+
+.columnOver {
+  background: light-dark(#e6f4f2, #12332f);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.cards {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cardBox {
+  position: relative;
+}
+
+/* Changes the status with no drag, where a finger does the work. */
+.cardMenu {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: none;
+}
+
+.cardTop {
+  min-height: 18px;
+}
+
+@media (max-width: 61.99em), (pointer: coarse) {
+  .cardMenu {
+    display: flex;
+  }
+
+  .cardTop {
+    min-height: 28px;
+    padding-right: 34px;
+  }
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid light-dark(#dee2e6, var(--mantine-color-dark-4));
+  border-radius: 8px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: light-dark(#fff, var(--mantine-color-dark-6));
+  cursor: grab;
+  transition: border-color 120ms ease-out;
+
+  @mixin hover {
+    border-color: light-dark(#aeb8c0, var(--mantine-color-dark-2));
+  }
+
+  &:focus-visible {
+    outline: 2px solid light-dark(#0f766e, #6fd6cc);
+    outline-offset: 1px;
+  }
+
+  &[data-dragging] {
+    opacity: 0.45;
+  }
+
+  &[data-edge]::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: light-dark(#0f766e, #6fd6cc);
+  }
+
+  &[data-edge="top"]::after {
+    top: -6px;
+  }
+
+  &[data-edge="bottom"]::after {
+    bottom: -6px;
+  }
+}
+
+.cardLink svg {
+  flex: none;
+}
+
+.cardLink {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--entity-text);
+}
+
+.cardFoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  padding-top: 10px;
+  border-top: 1px solid light-dark(#eceff1, var(--mantine-color-dark-5));
+}
+
+.due {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+/* Lists of rows: the meetings, and today on the home page */
+
+.rows {
+  border-top: 1px solid light-dark(#dee2e6, var(--mantine-color-dark-4));
+}
+
+/* The right side of a row. On phones, it goes under the title. */
+.rowInfo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+
+  @media (max-width: 35.99em) {
+    width: 100%;
+    padding-left: 36px;
+  }
+}
+
+.row {
+  @media (max-width: 35.99em) {
+    flex-wrap: wrap;
+    row-gap: 4px;
+
+    & > :nth-child(2) {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+  }
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px;
+  border-bottom: 1px solid light-dark(#dee2e6, var(--mantine-color-dark-4));
+  color: inherit;
+  text-decoration: none;
+
+  @mixin hover {
+    background: light-dark(#f6f7f9, var(--mantine-color-dark-6));
+  }
+}
+
+/* Meeting */
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 32px;
+  align-items: start;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.panel {
+  min-width: 0;
+  padding: 16px 20px;
+  border-radius: 8px;
+  background: light-dark(#f6f7f9, var(--mantine-color-dark-7));
+}
+
+.recordingDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #b42318;
+  animation: pulse 1.2s ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.35;
+  }
+}
+
+.speech {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 112px;
+  gap: 12px;
+  align-items: start;
+  padding: 10px 12px;
+  border-radius: 8px;
+
+  &[data-playing] {
+    background: light-dark(#e6f4f2, #12332f);
+  }
+
+  & [data-make-task] {
+    opacity: 0;
+  }
+
+  &:hover [data-make-task],
+  & [data-make-task]:focus-visible {
+    opacity: 1;
+  }
+
+  /* Touch screens have no hover, so the button always shows. */
+  @media (hover: none), (max-width: 61.99em) {
+    & [data-make-task] {
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 47.99em) {
+    grid-template-columns: 28px minmax(0, 1fr);
+    padding-inline: 4px;
+
+    & > :nth-child(3) {
+      grid-column: 2;
+      justify-self: start;
+      min-height: 44px;
+    }
+  }
+}
+
+.time {
+  @media (max-width: 61.99em), (pointer: coarse) {
+    padding: 12px 8px;
+    margin: -12px -8px;
+  }
+
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.linkName {
+  @media (max-width: 61.99em), (pointer: coarse) {
+    display: block;
+    padding-block: 12px;
+    margin-block: -8px;
+  }
+}
+
+.tallLink {
+  @media (max-width: 61.99em), (pointer: coarse) {
+    min-height: 44px;
+  }
+
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Graph */
+
+.brain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 16px;
+
+  @media (max-width: 1000px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.graphFrame {
+  position: relative;
+  height: calc(100vh - 210px);
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid light-dark(#dee2e6, var(--mantine-color-dark-4));
+  border-radius: 8px;
+
+  /* On small screens, the panel under the graph stays in sight. */
+  @media (max-width: 1000px) {
+    height: clamp(260px, 100dvh - 380px, 640px);
+    min-height: 0;
+  }
+}
+
+.brainPanel {
+  @media (max-width: 1000px) {
+    max-height: max(240px, 45dvh);
+    overflow-y: auto;
+    scroll-margin-bottom: 12px;
+  }
+}
+
+.graph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.graphTools {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  gap: 4px;
+}
+
+.edge {
+  stroke: light-dark(#b4bec6, #565d66);
+  stroke-width: 1.2;
+  transition: opacity 120ms ease-out;
+
+  &[data-kind="subpagina"] {
+    stroke-dasharray: 4 4;
+  }
+
+  &[data-strong] {
+    stroke: light-dark(#5b6673, #b8c0c8);
+    stroke-width: 2;
+  }
+
+  &[data-kind="entre-espacos"] {
+    stroke: light-dark(#b45309, #f5b454);
+    stroke-width: 2;
+    stroke-dasharray: 12 5 2 5;
+  }
+
+  &[data-faded] {
+    opacity: 0.2;
+  }
+}
+
+/* The area of a space in the general map */
+.group {
+  fill: currentColor;
+  fill-opacity: 0.07;
+  stroke: currentColor;
+  stroke-opacity: 0.4;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+
+  &[data-faded] {
+    opacity: 0.3;
+  }
+}
+
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+}
+
+.node {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 120ms ease-out;
+
+  & circle {
+    fill: var(--entity-text);
+    stroke: var(--mantine-color-body);
+    stroke-width: 2;
+  }
+
+  & svg {
+    color: light-dark(#fff, var(--mantine-color-dark-8));
+  }
+
+  &[data-node="space"] circle {
+    fill: currentColor;
+  }
+
+  &:focus-visible circle,
+  &[data-selected] circle {
+    stroke: light-dark(#1f2933, #fff);
+  }
+
+  &[data-faded] {
+    opacity: 0.2;
+  }
+}
+
+.initials {
+  font-size: 20px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: #fff;
+  pointer-events: none;
+}
+
+.nodeLabel {
+  pointer-events: none;
+  text-anchor: middle;
+  fill: light-dark(#1f2933, #d5dae0);
+  paint-order: stroke;
+  stroke: var(--mantine-color-body);
+  stroke-width: 3px;
+  transition: opacity 120ms ease-out;
+
+  &[data-faded] {
+    opacity: 0.2;
+  }
+}
+
+/* The pages of a space, in the side panel */
+
+.tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & .tree {
+    margin-left: 11px;
+    padding-left: 8px;
+    border-left: 1px solid light-dark(#dee2e6, var(--mantine-color-dark-4));
+  }
+}
+
+.treeLink {
+  @media (max-width: 61.99em), (pointer: coarse) {
+    min-height: 44px;
+  }
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  @mixin hover {
+    background: light-dark(#e9ecef, var(--mantine-color-dark-5));
+  }
+}
+
+/* Non-tech text of a page */
+
+.plain {
+  max-width: 852px;
+  margin: 0 auto;
+  padding: 72px 24px 96px;
+
+  @media (max-width: 47.99em) {
+    padding: 64px 8px 96px;
+  }
+}
+
+.plainText {
+  max-width: 68ch;
+  font-size: 16px;
+  line-height: 1.65;
+
+  & h3 {
+    margin: 28px 0 8px;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  & p {
+    margin: 0 0 14px;
+  }
+
+  & ul,
+  & ol {
+    margin: 0 0 14px;
+    padding-left: 22px;
+  }
+}
+
+.plainCompact {
+  font-size: 14px;
+  line-height: 1.55;
+
+  & h3 {
+    margin: 14px 0 4px;
+    font-size: 14px;
+  }
+
+  & p,
+  & ul,
+  & ol {
+    margin-bottom: 6px;
+  }
+}
+
+/* Disables its fields, and does not change the layout. */
+.fields {
+  display: contents;
+}

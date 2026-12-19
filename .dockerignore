@@ -1,0 +1,13 @@
+**/node_modules
+**/.git
+**/dist
+/data
+**/.env*
+!.env.example
+**/.nx
+
+# Backups
+**/*.dump
+**/*.sql
+!**/migrations/**/*.sql
+/arquivos

@@ -1,0 +1,42 @@
+/* The confirm modal repeats these rules in theme/modals-provider.module.css. */
+
+/* Sticks to the bottom of the scrolling body and spans its padding to reach the modal edges. */
+.root {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-md);
+  margin: var(--mb-padding, var(--dds-space-modal)) calc(var(--mb-padding, var(--dds-space-modal)) * -1)
+    calc(var(--mb-padding, var(--dds-space-modal)) * -1);
+  padding: var(--dds-modal-footer-padding-y) var(--mb-padding, var(--dds-space-modal));
+  border-top: rem(1px) solid transparent;
+
+  background-color: var(--dds-surface-subtle);
+  border-top-color: var(--dds-line-header);
+}
+
+/* On phones the dialog fills the screen, also under the home bar. See theme/responsive.css. */
+@media (max-width: 47.99em), (max-height: 31.24em) and (max-width: 61.99em) {
+  .root {
+    gap: var(--mantine-spacing-xs);
+    margin-bottom: calc(var(--mb-padding) * -1 - env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--dds-modal-footer-padding-y) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Hidden when its conditional actions are all absent. */
+.root:not(:has(button, a, input)) {
+  display: none;
+}
+
+/* The left slot pushes the actions to the right. */
+.left {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin-inline-end: auto;
+}

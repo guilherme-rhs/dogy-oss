@@ -1,0 +1,107 @@
+.header {
+    height: 100%;
+    margin-bottom: rem(120px);
+    background-color: var(--mantine-color-body);
+    border-bottom: rem(1px) solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+    padding-left: var(--mantine-spacing-md);
+    padding-right: var(--mantine-spacing-md);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+
+    @media (max-width: 61.99em) {
+        min-width: rem(44px);
+        min-height: rem(44px);
+        justify-content: center;
+
+        &[data-in-space] {
+            display: none;
+        }
+    }
+}
+
+.start,
+.space {
+    min-width: 0;
+}
+
+.bar,
+.start,
+.end {
+    @media (max-width: 61.99em) {
+        gap: rem(4px);
+        flex-shrink: 0;
+    }
+}
+
+.start {
+    @media (max-width: 61.99em) {
+        flex: 1;
+    }
+}
+
+/* A long name takes two lines beside the other buttons. */
+.space {
+    @media (max-width: 47.99em) {
+        & :global(.mantine-Button-root) {
+            padding-inline: rem(6px) rem(4px);
+        }
+
+        & :global(.mantine-Button-label) {
+            white-space: normal;
+        }
+
+        & :global(.mantine-Text-root) {
+            padding: 0 0 0 rem(8px);
+            font-size: rem(13px);
+            line-height: 1.2;
+            overflow-wrap: anywhere;
+            -webkit-line-clamp: 2;
+        }
+    }
+}
+
+.topMenu {
+    @media (max-width: 61.99em) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: rem(44px);
+        min-height: rem(44px);
+    }
+}
+
+/* Only the picture, so the name of the space fits. */
+.topMenuText {
+    @media (max-width: 47.99em) {
+        display: none;
+    }
+}
+
+.brandIcon {
+    display: flex;
+    align-items: center;
+}
+
+.link {
+    display: block;
+    line-height: 1;
+    padding: rem(8px) rem(12px);
+    border-radius: var(--mantine-radius-sm);
+    text-decoration: none;
+    color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-0));
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 500;
+    user-select: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+
+    @mixin hover {
+        background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+    }
+}

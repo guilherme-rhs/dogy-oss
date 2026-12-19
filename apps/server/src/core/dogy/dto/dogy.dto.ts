@@ -1,0 +1,187 @@
+import {
+  ArrayMaxSize,
+  ArrayNotEmpty,
+  IsArray,
+  IsIn,
+  IsISO8601,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
+import { OmitType, PartialType } from '@nestjs/mapped-types';
+
+const ITEM_TYPES = ['tarefa', 'historia', 'bug', 'ideia'];
+const ITEM_STATUSES = ['a_fazer', 'fazendo', 'revisao', 'feito'];
+const ITEM_PRIORITIES = ['baixa', 'media', 'alta', 'urgente'];
+const ENTITY_TYPES = ['doc', 'task', 'meeting', 'context'] as const;
+export type EntityType = (typeof ENTITY_TYPES)[number];
+
+export class IdDto {
+  @IsUUID()
+  id: string;
+}
+
+export class SpaceFilterDto {
+  @IsOptional()
+  @IsUUID()
+  spaceId?: string;
+}
+
+export class CreateItemDto {
+  @IsUUID()
+  spaceId: string;
+
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(300)
+  title: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20000)
+  description?: string | null;
+
+  @ValidateIf((dto) => dto.type !== undefined)
+  @IsIn(ITEM_TYPES)
+  type?: string;
+
+  @ValidateIf((dto) => dto.status !== undefined)
+  @IsIn(ITEM_STATUSES)
+  status?: string;
+
+  @ValidateIf((dto) => dto.priority !== undefined)
+  @IsIn(ITEM_PRIORITIES)
+  priority?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  assigneeName?: string | null;
+
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsISO8601({ strict: true })
+  dueDate?: string | null;
+}
+
+export class UpdateItemDto extends PartialType(
+  OmitType(CreateItemDto, ['spaceId']),
+) {
+  @IsUUID()
+  id: string;
+}
+
+export class MoveItemDto {
+  @IsUUID()
+  id: string;
+
+  @IsIn(ITEM_STATUSES)
+  status: string;
+
+  @IsNumber()
+  position: number;
+}
+
+export class CreateMeetingDto {
+  @IsUUID()
+  spaceId: string;
+
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(300)
+  title: string;
+
+  @IsISO8601()
+  startsAt: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  participants?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50000)
+  notes?: string | null;
+}
+
+export class UpdateMeetingDto extends PartialType(
+  OmitType(CreateMeetingDto, ['spaceId']),
+) {
+  @IsUUID()
+  id: string;
+}
+
+export class ImportTranscriptDto {
+  @IsUUID()
+  meetingId: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(900_000)
+  content: string;
+}
+
+export class TaskFromExcerptDto extends OmitType(CreateItemDto, ['spaceId']) {
+  @IsUUID()
+  meetingId: string;
+
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(200)
+  @IsUUID(undefined, { each: true })
+  segmentIds: string[];
+}
+
+export class CreateContextDto {
+  @IsUUID()
+  spaceId: string;
+
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(80)
+  name: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string | null;
+}
+
+export class EntityDto {
+  @IsIn(ENTITY_TYPES)
+  type: EntityType;
+
+  @IsUUID()
+  id: string;
+}
+
+export class CreateLinkDto {
+  @IsIn(ENTITY_TYPES)
+  sourceType: EntityType;
+
+  @IsUUID()
+  sourceId: string;
+
+  @IsIn(ENTITY_TYPES)
+  targetType: EntityType;
+
+  @IsUUID()
+  targetId: string;
+}
+
+export class PageIdDto {
+  @IsUUID()
+  pageId: string;
+}
+
+export class SavePageVersionDto extends PageIdDto {
+  @IsString()
+  @MaxLength(100000)
+  content: string;
+}

@@ -1,0 +1,227 @@
+/*
+ * Phones, tablets and touch screens.
+ * Three sizes of screen, the same in all the app:
+ *   up to 47.99em (767 px): phone. Dialogs fill the screen.
+ *   up to 61.99em (991 px): the menu is a drawer, see global-app-shell.tsx.
+ *   from 62em: the menu stays open beside the page.
+ * A touch screen gets large targets at any size.
+ */
+
+/* iOS does not shrink the page for the keyboard. lib/visual-viewport.ts does it. */
+:root {
+  --visual-height: 100dvh;
+  --visual-top: 0px;
+}
+
+@media (max-width: 61.99em), (pointer: coarse) {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Below 16 px, iOS zooms into the field. */
+  .mantine-Input-input,
+  .mantine-InputPlaceholder-placeholder,
+  .mantine-PillsInputField-field,
+  .mantine-Spotlight-search {
+    font-size: 16px;
+  }
+
+  .mantine-Input-input {
+    min-height: 44px;
+  }
+
+  .mantine-Button-root,
+  .mantine-Menu-item,
+  .mantine-Combobox-option,
+  .mantine-Select-option,
+  .mantine-MultiSelect-option,
+  .mantine-Autocomplete-option,
+  .mantine-Tabs-tab,
+  .mantine-NavLink-root,
+  .mantine-Pagination-control {
+    min-height: 44px;
+  }
+
+  .mantine-ActionIcon-root,
+  .mantine-CloseButton-root {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .mantine-Button-root {
+    min-width: 44px;
+  }
+
+  /* The field around these is the target. */
+  .mantine-Input-section .mantine-ActionIcon-root,
+  .mantine-Input-section .mantine-CloseButton-root,
+  .mantine-Pill-remove {
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  .mantine-SegmentedControl-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+  }
+
+  .mantine-Chip-label {
+    min-height: 40px;
+  }
+
+  .mantine-Checkbox-labelWrapper,
+  .mantine-Radio-labelWrapper,
+  .mantine-Switch-labelWrapper {
+    min-height: 32px;
+    justify-content: center;
+  }
+
+  /* Dropdowns never go past the screen. */
+  .mantine-Popover-dropdown,
+  .mantine-Menu-dropdown {
+    max-width: calc(100vw - 16px);
+  }
+
+  .mantine-Menu-dropdown {
+    max-height: calc(var(--visual-height) - 70px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* Lying down, a menu under the page's own header has even less room. */
+@media (max-height: 31.24em) and (max-width: 61.99em) {
+  .mantine-Menu-dropdown {
+    max-height: calc(var(--visual-height) - 122px);
+  }
+}
+
+/* Phones, also lying down. */
+@media (max-width: 47.99em), (max-height: 31.24em) and (max-width: 61.99em) {
+  .mantine-Modal-inner:not(:has(.dogy-confirm)) {
+    inset: var(--visual-top) 0 auto;
+    width: 100%;
+    height: var(--visual-height);
+    padding: 0;
+  }
+
+  .mantine-Modal-content:not(.dogy-confirm) {
+    flex: 1 0 100%;
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+    overscroll-behavior: contain;
+  }
+
+  .mantine-Modal-content:not(.dogy-confirm) > .mantine-Modal-header {
+    padding-top: calc(
+      var(--dds-modal-header-padding) + env(safe-area-inset-top, 0px)
+    );
+    padding-left: calc(16px + env(safe-area-inset-left, 0px));
+    padding-right: calc(8px + env(safe-area-inset-right, 0px));
+    border-radius: 0;
+  }
+
+  .mantine-Modal-root {
+    --mb-padding: 16px;
+  }
+
+  .mantine-Modal-content:not(.dogy-confirm) > .mantine-Modal-body {
+    padding-left: calc(var(--mb-padding) + env(safe-area-inset-left, 0px));
+    padding-right: calc(var(--mb-padding) + env(safe-area-inset-right, 0px));
+    padding-bottom: calc(var(--mb-padding) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mantine-Spotlight-inner {
+    inset: var(--visual-top) 0 auto;
+    width: 100%;
+    height: var(--visual-height);
+    padding: 0;
+  }
+
+  .mantine-Spotlight-content {
+    flex: 1 0 100%;
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+@media (max-width: 47.99em) {
+  /* A table keeps its main columns. Nothing in it slides sideways. */
+  .mantine-TableScrollContainer-scrollContainerInner {
+    min-width: 0;
+  }
+
+  .mantine-Table-td,
+  .mantine-Table-th {
+    padding-inline: 8px;
+  }
+
+  .mantine-Table-td:first-of-type {
+    overflow-wrap: anywhere;
+  }
+
+  [data-phone-hide~="2"] :is(th, td):nth-child(2):not([colspan]),
+  [data-phone-hide~="3"] :is(th, td):nth-child(3):not([colspan]) {
+    display: none;
+  }
+
+  /* Or the row becomes a card: the title, then the space. */
+  [data-phone-stack] :is(table, tbody) {
+    display: block;
+  }
+
+  [data-phone-stack] tr {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding-block: 8px;
+  }
+
+  [data-phone-stack] td {
+    padding-block: 2px;
+    border: 0;
+  }
+
+  [data-phone-stack] td + td {
+    padding-left: 38px;
+  }
+
+  .mantine-Tabs-list {
+    min-width: 0;
+  }
+
+  .mantine-Tabs-tab {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 8px;
+    white-space: normal;
+  }
+
+  .mantine-Tabs-tabSection {
+    display: none;
+  }
+
+  .mantine-AppShell-main > .mantine-Container-root {
+    padding-inline: 0;
+  }
+
+  .mantine-Notifications-root {
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
