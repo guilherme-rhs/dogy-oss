@@ -1,13 +1,66 @@
-# Dogy
+<p align="center">
+  <img src="apps/client/public/icons/app-icon-192x192.png" width="96" alt="Logo da Dogy">
+</p>
 
-[English](README.en.md)
+<h1 align="center">Dogy</h1>
+
+<p align="center">
+  <strong>Documentos, tarefas, reuniões e o mapa que liga tudo, no seu computador. E a sua IA trabalha junto, pelo MCP.</strong>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue" alt="Licença AGPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white" alt="Docker Compose">
+  <img src="https://img.shields.io/badge/MCP-Claude%20Code%20%7C%20Cursor-6f42c1" alt="MCP">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-1.0.0-0f766e" alt="Versão 1.0.0">
+</p>
+
+<p align="center">
+  Criado por <a href="https://github.com/guilherme-rhs">@guilherme-rhs</a>, a partir do <a href="https://github.com/docmost/docmost">Docmost</a>
+</p>
+
+<p align="center">
+  <a href="README.en.md">English</a> ·
+  <a href="#instalar-no-seu-computador">Instalar</a> ·
+  <a href="#ligar-o-mcp">MCP</a> ·
+  <a href="#limites-conhecidos">Limites</a> ·
+  <a href="#licença">Licença</a>
+</p>
+
+<p align="center">
+  <img src="docs/img/gestao.png" alt="Gestão em kanban na Dogy, com dados de exemplo" width="900">
+</p>
 
 Documentos, gestão, reuniões e um mapa das ligações entre eles, organizados por espaço.
 Roda no seu computador ou no seu servidor. Programas de IA, como Claude Code e Cursor, podem
 ler e editar a sua Dogy por um endereço MCP (o padrão que esses programas usam para falar com outros).
 
-O projeto é novo: faça cópias de segurança e não o use como único lugar de algo importante.
-Leia também os [limites conhecidos](#limites-conhecidos).
+> [!WARNING]
+> O projeto é novo: faça cópias de segurança e não o use como único lugar de algo importante.
+> Leia também os [limites conhecidos](#limites-conhecidos).
+
+## O que ela faz
+
+| Parte | O que você ganha |
+| --- | --- |
+| **Documentos** | Páginas e subpáginas por espaço, com o editor do Docmost, histórico de versões e versões Tech e Não tech de cada documento. Importa e exporta HTML e Markdown. |
+| **Gestão** | Itens (história, tarefa, bug, ideia) em kanban ou lista, com prioridade, prazo e responsável. |
+| **Reuniões** | Grave ou anexe o áudio, importe a transcrição (txt, vtt, srt), anote resumo e decisões e crie uma tarefa a partir de uma fala. |
+| **Cérebro** | Um mapa das ligações entre documentos, tarefas, reuniões e contextos, por espaço ou de todos juntos. |
+| **MCP** | Claude Code, Cursor, Claude Desktop e outros leem e editam a Dogy com um token seu, que nunca passa do que você pode fazer. |
+| **Espaços** | Cada espaço mostra só o que é dele, com as permissões do núcleo: quem não é membro não vê, quem só lê não altera. |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/reuniao.png" alt="Reunião com transcrição, resumo e decisões"><br><sub>Reunião: áudio, transcrição, resumo, decisões e ligações.</sub></td>
+    <td width="50%"><img src="docs/img/cerebro.png" alt="Cérebro: mapa de ligações"><br><sub>Cérebro: o que está ligado a quê.</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/img/mcp.png" alt="Tela de tokens de acesso e MCP"><br><sub>Tokens de acesso: liga o MCP e mostra o passo a passo para cada programa.</sub></td>
+  </tr>
+</table>
+
+<sub>Prints da Dogy rodando com dados fictícios.</sub>
 
 ## Instalar no seu computador
 
@@ -143,6 +196,8 @@ docker compose exec -u root dogy chown -R node:node /app/data/storage
 segurança? Veja [SECURITY.md](SECURITY.md). Como o código se organiza: [DOGY.md](DOGY.md).
 
 ## Licença
+
+Criado por [@guilherme-rhs](https://github.com/guilherme-rhs).
 
 Dogy é software livre sob a [AGPL-3.0](LICENSE). É uma obra modificada, baseada no núcleo
 de código aberto do [Docmost](https://github.com/docmost/docmost) 0.98.1, com mudanças desde

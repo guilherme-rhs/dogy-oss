@@ -1,13 +1,66 @@
-# Dogy
+<p align="center">
+  <img src="apps/client/public/icons/app-icon-192x192.png" width="96" alt="Dogy logo">
+</p>
 
-[Português](README.md)
+<h1 align="center">Dogy</h1>
+
+<p align="center">
+  <strong>Documents, tasks, meetings and the map that links them, on your own computer. And your AI works alongside you, through MCP.</strong>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License AGPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white" alt="Docker Compose">
+  <img src="https://img.shields.io/badge/MCP-Claude%20Code%20%7C%20Cursor-6f42c1" alt="MCP">
+  <img src="https://img.shields.io/badge/version-1.0.0-0f766e" alt="Version 1.0.0">
+</p>
+
+<p align="center">
+  Created by <a href="https://github.com/guilherme-rhs">@guilherme-rhs</a>, built on <a href="https://github.com/docmost/docmost">Docmost</a>
+</p>
+
+<p align="center">
+  <a href="README.md">Português</a> ·
+  <a href="#install-on-your-computer">Install</a> ·
+  <a href="#turn-on-mcp">MCP</a> ·
+  <a href="#known-limits">Limits</a> ·
+  <a href="#license">License</a>
+</p>
+
+<p align="center">
+  <img src="docs/img/gestao.png" alt="Kanban board in Dogy, with sample data" width="900">
+</p>
 
 Documents, work items, meetings and a map of the links between them, organized by space.
 It runs on your computer or on your server. AI programs, such as Claude Code and Cursor, can read and
 edit your Dogy through an MCP address (the standard these programs use to talk to others).
 
-The project is new: make backups, and do not make it the only home of anything important.
-Some screens exist only in Portuguese. Read the [known limits](#known-limits) too.
+> [!WARNING]
+> The project is new: make backups, and do not make it the only home of anything important.
+> Some screens exist only in Portuguese. Read the [known limits](#known-limits) too.
+
+## What it does
+
+| Part | What you get |
+| --- | --- |
+| **Documents** | Pages and subpages per space, with the Docmost editor, version history and Tech and Non-tech versions of each document. Imports and exports HTML and Markdown. |
+| **Work items** | Items (story, task, bug, idea) on a kanban board or a list, with priority, due date and assignee. |
+| **Meetings** | Record or attach the audio, import the transcript (txt, vtt, srt), write the summary and decisions, and create a task from a line. |
+| **Brain** | A map of the links between documents, tasks, meetings and contexts, per space or all together. |
+| **MCP** | Claude Code, Cursor, Claude Desktop and others read and edit Dogy with your own token, which never goes beyond what you can do. |
+| **Spaces** | Each space shows only what belongs to it, with the core permissions: non-members see nothing, readers change nothing. |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/reuniao.png" alt="Meeting with transcript, summary and decisions"><br><sub>Meeting: audio, transcript, summary, decisions and links.</sub></td>
+    <td width="50%"><img src="docs/img/cerebro.png" alt="Brain: map of links"><br><sub>Brain: what is linked to what.</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/img/mcp.png" alt="Access tokens and MCP screen"><br><sub>Access tokens: turns on MCP and shows the steps for each program.</sub></td>
+  </tr>
+</table>
+
+<sub>Screenshots of Dogy running with fictional data. The screens are in Portuguese.</sub>
 
 ## Install on your computer
 
@@ -144,6 +197,8 @@ docker compose exec -u root dogy chown -R node:node /app/data/storage
 Did you find a security problem? See [SECURITY.md](SECURITY.md).
 
 ## License
+
+Created by [@guilherme-rhs](https://github.com/guilherme-rhs).
 
 Dogy is free software under the [AGPL-3.0](LICENSE). It is a modified work, based on the open source
 core of [Docmost](https://github.com/docmost/docmost) 0.98.1, with changes since December 2026.
