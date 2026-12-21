@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkItem } from "../dogy-api";
-import { columnOf, columnLabel, placeIn } from "./board-columns";
+import { BOARD_COLUMNS, columnOf, columnLabel, placeIn } from "./board-columns";
 import {
   DEFAULT_FILTERS,
   filterItems,
@@ -49,9 +49,19 @@ describe("automatic columns", () => {
     expect(columnOf(item({ status: "fazendo", plannedDate: "2026-12-30" }))).toBe(
       "fazendo",
     );
-    expect(columnOf(item({ status: "em_andamento" }))).toBe("em_andamento");
+    expect(columnLabel(item({ status: "fazendo" }))).toBe("Em andamento");
     expect(columnOf(item({ status: "revisao" }))).toBe("revisao");
     expect(columnLabel(item({ status: "feito" }))).toBe("Finalizado");
+  });
+
+  it("has five columns, with Fazendo and Em andamento as one", () => {
+    expect(BOARD_COLUMNS.map(({ label }) => label)).toEqual([
+      "Não planejado",
+      "Planejado",
+      "Em andamento",
+      "Revisão",
+      "Finalizado",
+    ]);
   });
 
   it("dropping in Planejado with no date sets today", () => {

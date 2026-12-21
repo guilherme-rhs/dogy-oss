@@ -6,7 +6,6 @@ export type BoardColumnId =
   | "nao_planejado"
   | "planejado"
   | "fazendo"
-  | "em_andamento"
   | "revisao"
   | "feito";
 
@@ -17,8 +16,8 @@ export const BOARD_COLUMNS: {
 }[] = [
   { value: "nao_planejado", label: "Não planejado", color: "gray" },
   { value: "planejado", label: "Planejado", color: "blue" },
-  { value: "fazendo", label: "Fazendo", color: "yellow" },
-  { value: "em_andamento", label: "Em andamento", color: "orange" },
+  // Stored as "fazendo"; "Fazendo" and "Em andamento" are one column.
+  { value: "fazendo", label: "Em andamento", color: "orange" },
   { value: "revisao", label: "Revisão", color: "violet" },
   { value: "feito", label: "Finalizado", color: "green" },
 ];

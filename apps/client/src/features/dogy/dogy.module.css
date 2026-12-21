@@ -170,14 +170,14 @@
 
 .board {
   display: grid;
-  grid-template-columns: repeat(6, minmax(240px, 1fr));
+  grid-template-columns: repeat(5, minmax(240px, 1fr));
   gap: 12px;
   overflow-x: auto;
   padding-bottom: 12px;
 
   /* One column at a time, with the edge of the next one in sight. */
   @media (max-width: 47.99em) {
-    grid-template-columns: repeat(6, min(86%, 340px));
+    grid-template-columns: repeat(5, min(86%, 340px));
     margin-inline: -8px;
     padding-inline: 8px;
     scroll-padding-inline: 8px;

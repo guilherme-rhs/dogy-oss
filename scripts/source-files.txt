@@ -1731,6 +1731,7 @@ apps/server/src/database/migrations/20261219T150000-dogy-token-uses-date.ts
 apps/server/src/database/migrations/20261221T120000-dogy-page-color.ts
 apps/server/src/database/migrations/20261221T140000-dogy-page-icon-image.ts
 apps/server/src/database/migrations/20261221T160000-dogy-projects.ts
+apps/server/src/database/migrations/20261221T170000-dogy-one-in-progress.ts
 apps/server/src/database/pagination/cursor-pagination.spec.ts
 apps/server/src/database/pagination/cursor-pagination.ts
 apps/server/src/database/pagination/pagination-options.ts

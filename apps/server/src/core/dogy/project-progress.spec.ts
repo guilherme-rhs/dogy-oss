@@ -27,9 +27,9 @@ describe('progressOf', () => {
     expect(progressOf([item('feito')]).percent).toBe(100);
   });
 
-  it('counts both in-progress statuses as active', () => {
+  it('counts only the Em andamento column as active', () => {
     expect(
-      progressOf([item('fazendo'), item('em_andamento'), item('revisao')])
+      progressOf([item('fazendo'), item('fazendo'), item('revisao'), item('a_fazer')])
         .active,
     ).toBe(2);
   });
@@ -39,7 +39,7 @@ describe('currentFeatureId', () => {
   it('is the feature with the most work in progress', () => {
     const items = [
       item('fazendo', 'a'),
-      item('em_andamento', 'b'),
+      item('fazendo', 'b'),
       item('fazendo', 'b'),
       item('feito', 'a'),
       item('feito', 'a'),

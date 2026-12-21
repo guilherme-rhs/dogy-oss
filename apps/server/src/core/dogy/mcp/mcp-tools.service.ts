@@ -64,7 +64,7 @@ const taskFields = {
     .enum(['tarefa', 'historia', 'bug', 'ideia', 'melhoria'])
     .optional(),
   status: z
-    .enum(['a_fazer', 'fazendo', 'em_andamento', 'revisao', 'feito'])
+    .enum(['a_fazer', 'fazendo', 'revisao', 'feito'])
     .optional(),
   prioridade: z.enum(['baixa', 'media', 'alta', 'urgente']).optional(),
   responsavel: z.string().max(80).nullable().optional(),

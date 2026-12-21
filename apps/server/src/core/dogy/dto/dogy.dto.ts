@@ -19,7 +19,6 @@ const ITEM_TYPES = ['tarefa', 'historia', 'bug', 'ideia', 'melhoria'];
 const ITEM_STATUSES = [
   'a_fazer',
   'fazendo',
-  'em_andamento',
   'revisao',
   'feito',
 ];
@@ -74,7 +73,7 @@ export class CreateItemDto {
   @IsISO8601({ strict: true })
   dueDate?: string | null;
 
-  /** With a planned date, a card to do is "Planejado"; without, "Não planejado". */
+  /** With a planned date, a card to do is "Planejado"; without, "NÃ£o planejado". */
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   @IsISO8601({ strict: true })

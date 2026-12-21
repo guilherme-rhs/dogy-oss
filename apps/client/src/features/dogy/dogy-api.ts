@@ -11,8 +11,8 @@ import api from "@/lib/api-client";
 export type EntityType = "doc" | "task" | "meeting" | "context";
 export type ItemStatus =
   | "a_fazer"
+  /** Shown as "Em andamento". */
   | "fazendo"
-  | "em_andamento"
   | "revisao"
   | "feito";
 export type ItemType = "tarefa" | "historia" | "bug" | "ideia" | "melhoria";

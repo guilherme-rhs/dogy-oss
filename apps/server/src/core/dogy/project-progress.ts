@@ -4,8 +4,8 @@
 /** The status of a finished work item. */
 export const DONE_STATUS = 'feito';
 
-/** Statuses of work in progress. */
-export const ACTIVE_STATUSES: readonly string[] = ['fazendo', 'em_andamento'];
+/** Statuses of work in progress: the "Em andamento" column. */
+export const ACTIVE_STATUSES: readonly string[] = ['fazendo'];
 
 export interface ProgressItem {
   status: string;

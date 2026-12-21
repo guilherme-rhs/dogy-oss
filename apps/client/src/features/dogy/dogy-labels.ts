@@ -19,8 +19,7 @@ import type {
 
 export const STATUSES: { value: ItemStatus; label: string; color: string }[] = [
   { value: "a_fazer", label: "A fazer", color: "blue" },
-  { value: "fazendo", label: "Fazendo", color: "yellow" },
-  { value: "em_andamento", label: "Em andamento", color: "orange" },
+  { value: "fazendo", label: "Em andamento", color: "orange" },
   { value: "revisao", label: "Revisão", color: "violet" },
   { value: "feito", label: "Finalizado", color: "green" },
 ];
