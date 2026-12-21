@@ -1,0 +1,236 @@
+/* Dogy: side panel that shows an attached file. */
+
+.panel {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.headerName {
+  min-width: 0;
+  flex: 1;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-radius: var(--mantine-radius-sm);
+  background: light-dark(#eceef1, var(--mantine-color-dark-7));
+  border: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  position: relative;
+}
+
+.frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #fff;
+}
+
+.center {
+  height: 100%;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: var(--mantine-spacing-lg);
+  text-align: center;
+}
+
+.image {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 12px;
+  object-fit: contain;
+}
+
+.text {
+  margin: 0;
+  padding: 12px 14px;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--mantine-color-body);
+  min-height: 100%;
+}
+
+.note {
+  padding: 6px 10px;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+
+/* Spreadsheets */
+
+.sheetTabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  overflow-x: auto;
+  background: light-dark(#eceef1, var(--mantine-color-dark-7));
+}
+
+.sheet {
+  border-collapse: collapse;
+  font-size: 13px;
+  background: var(--mantine-color-body);
+  min-width: 100%;
+}
+
+.sheet th,
+.sheet td {
+  border: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  padding: 3px 8px;
+  white-space: pre-wrap;
+  max-width: 320px;
+  vertical-align: top;
+}
+
+.sheet thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
+  font-weight: 500;
+  color: var(--mantine-color-dimmed);
+  text-align: center;
+}
+
+.withTabs thead th {
+  top: 44px;
+}
+
+.sheet tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
+  font-weight: 500;
+  color: var(--mantine-color-dimmed);
+  text-align: right;
+  min-width: 36px;
+}
+
+.sheet thead th:first-child {
+  left: 0;
+  z-index: 3;
+}
+
+.numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Slides */
+
+.slides {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 12px;
+}
+
+.slideLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+
+.slide {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  container-type: inline-size;
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  border-radius: 4px;
+  color: #000;
+  font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif;
+}
+
+.slideItem {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  background-size: cover;
+  background-position: center;
+}
+
+.slideText {
+  margin: 0;
+  line-height: 1.2;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.slideBullet {
+  display: inline-block;
+  margin-right: 0.45em;
+}
+
+.slideImage {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+}
+
+.slideMissing {
+  border: 1px dashed rgba(0, 0, 0, 0.3);
+  background: rgba(0, 0, 0, 0.04);
+  align-items: center;
+  justify-content: center;
+  font-size: 2cqw;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.slideTable {
+  width: 100%;
+  height: 100%;
+  border-collapse: collapse;
+}
+
+.slideTable td {
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  padding: 0.4cqw 0.8cqw;
+  vertical-align: top;
+}
+
+.notes {
+  margin-top: 6px;
+  font-size: var(--mantine-font-size-sm);
+  white-space: pre-wrap;
+  color: var(--mantine-color-text);
+}
+
+/* Word documents (the pages live in a shadow root; this is only the host) */
+
+.docxHost {
+  display: block;
+  overflow: hidden;
+}

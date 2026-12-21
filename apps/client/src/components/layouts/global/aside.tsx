@@ -17,6 +17,9 @@ const TableOfContents = lazy(() =>
     "@/features/editor/components/table-of-contents/table-of-contents.tsx"
   ).then((m) => ({ default: m.TableOfContents })),
 );
+const FilePreviewPanel = lazy(
+  () => import("@/features/dogy/file-preview/file-preview-panel.tsx"),
+);
 const PageDetailsAside = lazy(() =>
   import("@/features/page-details/components/page-details-aside.tsx").then(
     (m) => ({ default: m.PageDetailsAside }),
@@ -61,6 +64,17 @@ export default function Aside() {
     default:
       component = null;
       title = null;
+  }
+
+  // Dogy: an attached file fills the whole panel and brings its own header.
+  if (tab === "file") {
+    return (
+      <Box style={{ height: "100%", display: "flex", flexDirection: "column" }}>
+        <Suspense fallback={null}>
+          <FilePreviewPanel />
+        </Suspense>
+      </Box>
+    );
   }
 
   return (

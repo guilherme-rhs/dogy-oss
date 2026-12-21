@@ -9,15 +9,18 @@ import { useTranslation } from "react-i18next";
 import { isInternalFileUrl } from "@dogy/editor-ext";
 import {
   IconFileTypePdf,
+  IconLayoutSidebarRight,
   IconPaperclip,
   IconTrash,
 } from "@tabler/icons-react";
+import { useOpenFilePreview } from "@/features/dogy/file-preview/file-preview-atom.ts";
 
 export default function PdfView(props: NodeViewProps) {
   const { t } = useTranslation();
   const { editor, node, getPos, selected, updateAttributes } = props;
   const { src, placeholder, width: nodeWidth, height: nodeHeight } = node.attrs;
   const [hasError, setHasError] = useState(false);
+  const openPreview = useOpenFilePreview();
   const isEditable = useEditorState({
     editor,
     selector: ({ editor }) => editor?.isEditable ?? false,
@@ -155,8 +158,27 @@ export default function PdfView(props: NodeViewProps) {
               }
             }}
           />
-          {isEditable && (
-            <div className={classes.hoverMenu}>
+          <div className={classes.hoverMenu}>
+            <Tooltip position="top" label={t("Open in side panel")} withinPortal>
+              <ActionIcon
+                size="sm"
+                variant="filled"
+                color="dark"
+                onClick={() =>
+                  openPreview({
+                    url: src,
+                    name: node.attrs.name || "documento.pdf",
+                    mime: "application/pdf",
+                    size: node.attrs.size,
+                  })
+                }
+                aria-label={t("Open in side panel")}
+              >
+                <IconLayoutSidebarRight size={14} />
+              </ActionIcon>
+            </Tooltip>
+            {isEditable && (
+              <>
               <Tooltip position="top" label={t("Convert to attachment")} withinPortal>
                 <ActionIcon
                   size="sm"
@@ -179,8 +201,9 @@ export default function PdfView(props: NodeViewProps) {
                   <IconTrash size={14} />
                 </ActionIcon>
               </Tooltip>
-            </div>
-          )}
+              </>
+            )}
+          </div>
         </ResizableWrapper>
       </div>
     </NodeViewWrapper>

@@ -35,6 +35,11 @@
     margin-top: 45px;
     height: calc(100dvh - var(--app-shell-header-offset, 0rem) - 45px);
   }
+
+  /* Dogy: an open file uses the whole width of a phone. */
+  .aside[data-wide] {
+    width: 100vw;
+  }
 }
 
 .mobileOverlay {

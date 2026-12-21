@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SettingsSidebar from "@/components/settings/settings-sidebar.tsx";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import {
   asideStateAtom,
   desktopSidebarAtom,
@@ -19,6 +19,11 @@ import GlobalSidebar from "@/components/layouts/global/global-sidebar.tsx";
 import { ASIDE_PANEL_ID } from "@/hooks/use-toggle-aside.tsx";
 import { MAIN_CONTENT_ID, SkipToMain } from "@/components/ui/skip-to-main.tsx";
 import { useMobilePanels } from "@/components/layouts/global/hooks/hooks/use-mobile-panels.ts";
+import { useViewportSize } from "@mantine/hooks";
+import {
+  FILE_ASIDE_TAB,
+  filePreviewWideAtom,
+} from "@/features/dogy/file-preview/file-preview-atom.ts";
 
 export default function GlobalAppShell({
   children,
@@ -35,6 +40,15 @@ export default function GlobalAppShell({
   const [sidebarWidth, setSidebarWidth] = useAtom(sidebarWidthAtom);
   const [isResizing, setIsResizing] = useState(false);
   const sidebarRef = useRef(null);
+  // Dogy: a file needs more room than comments; the panel grows to about half the screen.
+  const isFileAside = asideTab === FILE_ASIDE_TAB;
+  const fileWide = useAtomValue(filePreviewWideAtom);
+  const { width: viewportWidth } = useViewportSize();
+  const asideWidth = isFileAside
+    ? Math.round(
+        Math.max(420, Math.min(fileWide ? 1200 : 860, (viewportWidth || 1280) * (fileWide ? 0.66 : 0.46))),
+      )
+    : 350;
 
   const startResizing = React.useCallback((mouseDownEvent) => {
     mouseDownEvent.preventDefault();
@@ -117,7 +131,7 @@ export default function GlobalAppShell({
       }}
       aside={
         isPageRoute && {
-          width: 350,
+          width: asideWidth,
           breakpoint: "md",
           collapsed: { mobile: !isAsideOpen, desktop: !isAsideOpen },
         }
@@ -185,6 +199,7 @@ export default function GlobalAppShell({
           tabIndex={-1}
           className={classes.aside}
           data-closed={!isAsideOpen || undefined}
+          data-wide={isFileAside || undefined}
           p="md"
           withBorder={false}
           aria-label={
@@ -194,7 +209,9 @@ export default function GlobalAppShell({
                 ? t("Table of contents")
                 : asideTab === "details"
                     ? t("Details")
-                    : undefined
+                    : isFileAside
+                      ? t("File preview")
+                      : undefined
           }
         >
           {!sessionPending && <Aside />}
