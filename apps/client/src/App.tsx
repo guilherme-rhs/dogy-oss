@@ -55,6 +55,7 @@ const SpaceTrash = lazyWithPrefetch(() => import("@/pages/space/space-trash.tsx"
 const FavoritesPage = lazyWithPrefetch(() => import("@/pages/favorites/favorites-page"));
 const UserProfilePage = lazyWithPrefetch(() => import("@/pages/user/user-profile-page"));
 const Management = lazyWithPrefetch(() => import("@/pages/dogy/management"));
+const Projects = lazyWithPrefetch(() => import("@/pages/dogy/projects"));
 const Meetings = lazyWithPrefetch(() => import("@/pages/dogy/meetings"));
 const MeetingPage = lazyWithPrefetch(() => import("@/pages/dogy/meeting"));
 const Brain = lazyWithPrefetch(() => import("@/pages/dogy/brain"));
@@ -152,6 +153,7 @@ export default function App() {
           <Route path={"/s/:spaceSlug/trash"} element={<SpaceTrash />} />
           <Route element={<SpaceModule />}>
             <Route path={"/s/:spaceSlug/gestao"} element={<Management />} />
+            <Route path={"/s/:spaceSlug/projetos"} element={<Projects />} />
             <Route path={"/s/:spaceSlug/reunioes"} element={<Meetings />} />
             <Route
               path={"/s/:spaceSlug/reunioes/:meetingId"}

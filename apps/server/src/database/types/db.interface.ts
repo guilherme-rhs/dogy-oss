@@ -4,9 +4,11 @@ import {
   DogyAccessTokens,
   DogyAccessTokenUses,
   DogyContexts,
+  DogyFeatures,
   DogyLinks,
   DogyMeetings,
   DogyPageVersions,
+  DogyProjects,
   DogyTranscriptSegments,
   DogyWorkItems,
 } from '@dogy/db/types/dogy.types';
@@ -14,6 +16,8 @@ import {
 export interface DbInterface extends DB {
   pageEmbeddings: PageEmbeddings;
   dogyWorkItems: DogyWorkItems;
+  dogyProjects: DogyProjects;
+  dogyFeatures: DogyFeatures;
   dogyMeetings: DogyMeetings;
   dogyTranscriptSegments: DogyTranscriptSegments;
   dogyContexts: DogyContexts;

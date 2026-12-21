@@ -26,8 +26,29 @@ export interface DogyWorkItems extends DogyBase {
   priority: Generated<string>;
   assigneeName: string | null;
   dueDate: ColumnType<Date | null, string | null, string | null>;
+  plannedDate: ColumnType<Date | null, string | null, string | null>;
+  projectId: string | null;
+  featureId: string | null;
   position: Generated<number>;
   isExample: Generated<boolean>;
+  deletedAt: Timestamp | null;
+}
+
+export interface DogyProjects extends DogyBase {
+  spaceId: string;
+  pageId: string | null;
+  name: string;
+  ownerName: string | null;
+  summary: string | null;
+  isExample: Generated<boolean>;
+  deletedAt: Timestamp | null;
+}
+
+export interface DogyFeatures extends DogyBase {
+  projectId: string;
+  pageId: string | null;
+  name: string;
+  position: Generated<number>;
   deletedAt: Timestamp | null;
 }
 

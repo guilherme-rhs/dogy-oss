@@ -1,5 +1,6 @@
 import {
   IconAffiliate,
+  IconFolders,
   IconLayoutKanban,
   IconMicrophone,
 } from "@tabler/icons-react";
@@ -9,6 +10,7 @@ import { getSpaceUrl } from "@/lib/config";
 
 export const SPACE_MODULES = [
   { path: "gestao", label: "Gestão", icon: IconLayoutKanban, kind: "kanban" },
+  { path: "projetos", label: "Projetos", icon: IconFolders, kind: "projects" },
   {
     path: "reunioes",
     label: "Reuniões",

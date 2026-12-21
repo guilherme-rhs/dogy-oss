@@ -200,6 +200,9 @@ apps/client/src/features/dogy/components/node-summary.tsx
 apps/client/src/features/dogy/components/page-tools.tsx
 apps/client/src/features/dogy/components/plain-text.tsx
 apps/client/src/features/dogy/components/plain-version.tsx
+apps/client/src/features/dogy/components/project-badge.tsx
+apps/client/src/features/dogy/components/project-icon.tsx
+apps/client/src/features/dogy/components/project-panel.tsx
 apps/client/src/features/dogy/components/small-parts.tsx
 apps/client/src/features/dogy/components/space-module.tsx
 apps/client/src/features/dogy/components/transcript.tsx
@@ -229,6 +232,12 @@ apps/client/src/features/dogy/page-icon-image/page-icon-image.ts
 apps/client/src/features/dogy/page-icon-image/use-page-icon-image.tsx
 apps/client/src/features/dogy/place-labels.ts
 apps/client/src/features/dogy/space-modules.ts
+apps/client/src/features/dogy/work/board-columns.ts
+apps/client/src/features/dogy/work/doc-tree.test.ts
+apps/client/src/features/dogy/work/doc-tree.ts
+apps/client/src/features/dogy/work/use-refresh-page-tree.ts
+apps/client/src/features/dogy/work/work-filters.ts
+apps/client/src/features/dogy/work/work.test.ts
 apps/client/src/features/editor/atoms/editor-atoms.ts
 apps/client/src/features/editor/collab-socket.test.ts
 apps/client/src/features/editor/collab-socket.ts
@@ -1038,6 +1047,7 @@ apps/client/src/pages/dogy/management.tsx
 apps/client/src/pages/dogy/meeting.tsx
 apps/client/src/pages/dogy/meetings.tsx
 apps/client/src/pages/dogy/old-address.tsx
+apps/client/src/pages/dogy/projects.tsx
 apps/client/src/pages/favorites/favorites-page.tsx
 apps/client/src/pages/label/label-page.test.tsx
 apps/client/src/pages/label/label-page.tsx
@@ -1382,6 +1392,8 @@ apps/server/src/core/dogy/mcp/mcp-pages.service.ts
 apps/server/src/core/dogy/mcp/mcp-tools.service.ts
 apps/server/src/core/dogy/mcp/mcp.controller.spec.ts
 apps/server/src/core/dogy/mcp/mcp.controller.ts
+apps/server/src/core/dogy/project-progress.spec.ts
+apps/server/src/core/dogy/project-progress.ts
 apps/server/src/core/dogy/transcription/transcript-parser.spec.ts
 apps/server/src/core/dogy/transcription/transcript-parser.ts
 apps/server/src/core/dogy/transcription/transcription.provider.ts
@@ -1718,6 +1730,7 @@ apps/server/src/database/migrations/20261219T090000-dogy-access-tokens.ts
 apps/server/src/database/migrations/20261219T150000-dogy-token-uses-date.ts
 apps/server/src/database/migrations/20261221T120000-dogy-page-color.ts
 apps/server/src/database/migrations/20261221T140000-dogy-page-icon-image.ts
+apps/server/src/database/migrations/20261221T160000-dogy-projects.ts
 apps/server/src/database/pagination/cursor-pagination.spec.ts
 apps/server/src/database/pagination/cursor-pagination.ts
 apps/server/src/database/pagination/pagination-options.ts

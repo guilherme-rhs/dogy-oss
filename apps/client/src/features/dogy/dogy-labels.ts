@@ -5,6 +5,7 @@ import {
   IconFileText,
   IconHash,
   IconMicrophone,
+  IconTrendingUp,
   IconUserCheck,
 } from "@tabler/icons-react";
 import dayjs from "dayjs";
@@ -19,8 +20,9 @@ import type {
 export const STATUSES: { value: ItemStatus; label: string; color: string }[] = [
   { value: "a_fazer", label: "A fazer", color: "blue" },
   { value: "fazendo", label: "Fazendo", color: "yellow" },
-  { value: "revisao", label: "Em revisão", color: "violet" },
-  { value: "feito", label: "Feito", color: "green" },
+  { value: "em_andamento", label: "Em andamento", color: "orange" },
+  { value: "revisao", label: "Revisão", color: "violet" },
+  { value: "feito", label: "Finalizado", color: "green" },
 ];
 
 export const TYPES: Record<
@@ -31,7 +33,17 @@ export const TYPES: Record<
   historia: { label: "História", icon: IconUserCheck, color: "blue" },
   bug: { label: "Bug", icon: IconBug, color: "red" },
   ideia: { label: "Ideia", icon: IconBulb, color: "yellow" },
+  melhoria: { label: "Melhoria", icon: IconTrendingUp, color: "indigo" },
 };
+
+/** The kinds of work offered for new items. The others stay for old ones. */
+export const WORK_TYPES: ItemType[] = ["tarefa", "bug", "melhoria"];
+
+/** Type options for an item: the work types, plus its own old type. */
+export const typeOptions = (current?: ItemType) =>
+  [...WORK_TYPES, ...(current && !WORK_TYPES.includes(current) ? [current] : [])].map(
+    (value) => ({ value, label: TYPES[value].label }),
+  );
 
 export const PRIORITIES: Record<
   ItemPriority,

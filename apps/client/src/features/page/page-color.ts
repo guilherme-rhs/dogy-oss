@@ -31,13 +31,20 @@ export const PAGE_COLOR_LABELS: Record<PageColor, string> = {
   gray: "Gray",
 };
 
-export type PageKind = "page" | "folder" | "kanban" | "meeting" | "brain";
+export type PageKind =
+  | "page"
+  | "folder"
+  | "kanban"
+  | "projects"
+  | "meeting"
+  | "brain";
 
 /** Automatic color of each kind. Pages and folders are tree pages; the others are space modules. */
 export const PAGE_KIND_COLORS: Record<PageKind, PageColor> = {
   page: "gray",
   folder: "blue",
   kanban: "green",
+  projects: "indigo",
   meeting: "orange",
   brain: "purple",
 };

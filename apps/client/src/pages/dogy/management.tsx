@@ -1,34 +1,45 @@
 import { useState } from "react";
 import {
+  ActionIcon,
   Box,
   Button,
   Group,
+  MultiSelect,
   SegmentedControl,
   Select,
   Table,
   Text,
   TextInput,
   Title,
+  Tooltip,
   UnstyledButton,
 } from "@mantine/core";
 import { useLocalStorage } from "@mantine/hooks";
 import {
+  IconFilterOff,
   IconLayoutKanban,
   IconList,
   IconPlus,
   IconSearch,
+  IconSortAscending,
+  IconSortDescending,
 } from "@tabler/icons-react";
+import dayjs from "dayjs";
 import { useSearchParams } from "react-router-dom";
 import { DocumentTitle } from "@/components/ui/document-title.tsx";
 import { Board } from "@/features/dogy/components/board";
 import { ItemModal } from "@/features/dogy/components/item-modal";
+import { ProjectIcon } from "@/features/dogy/components/project-icon";
 import {
   ExampleBadge,
   ItemTypeIcon,
 } from "@/features/dogy/components/small-parts";
 import {
+  ItemPriority,
+  Project,
   useItems,
   useMoveItem,
+  useProjects,
   WorkItem,
   WorkItemInput,
 } from "@/features/dogy/dogy-api";
@@ -37,37 +48,95 @@ import {
   formatDay,
   isLate,
   PRIORITIES,
-  STATUSES,
   toOptions,
   TYPES,
 } from "@/features/dogy/dogy-labels";
+import {
+  BOARD_COLUMNS,
+  BoardColumnId,
+  columnOf,
+  placeIn,
+} from "@/features/dogy/work/board-columns";
+import {
+  DEFAULT_FILTERS,
+  filterItems,
+  NOBODY,
+  peopleOf,
+  PRIORITY_RANK,
+  SortBy,
+  sortItems,
+  WorkFilters,
+  withDefaults,
+} from "@/features/dogy/work/work-filters";
 import classes from "@/features/dogy/dogy.module.css";
+
+const today = () => dayjs().format("YYYY-MM-DD");
+
+const SORT_OPTIONS: { value: SortBy; label: string }[] = [
+  { value: "manual", label: "Ordem manual" },
+  { value: "priority", label: "Prioridade" },
+  { value: "plannedDate", label: "Data planejada" },
+  { value: "dueDate", label: "Prazo" },
+  { value: "status", label: "Status" },
+  { value: "assignee", label: "Responsável" },
+];
+
+const PRIORITY_OPTIONS = (Object.keys(PRIORITIES) as ItemPriority[])
+  .sort((a, b) => PRIORITY_RANK[a] - PRIORITY_RANK[b])
+  .map((value) => ({ value, label: PRIORITIES[value].label }));
 
 export default function Management() {
   const { space, canEdit } = useCurrentSpace();
   const { data: items = [], isPending, isError } = useItems(space.id);
+  const { data: projects = [] } = useProjects(space.id);
   const [params, setParams] = useSearchParams();
   const [draft, setDraft] = useState<Partial<WorkItemInput> | null>(null);
   const [view, setView] = useLocalStorage({
     key: "dogyItemsView",
     defaultValue: "quadro",
   });
-  const [search, setSearch] = useState("");
-  const [type, setType] = useState<string | null>(null);
-  const [priority, setPriority] = useState<string | null>(null);
+  const [savedFilters, setSavedFilters] = useLocalStorage<WorkFilters>({
+    key: `dogyGestaoFiltros:${space.id}`,
+    defaultValue: DEFAULT_FILTERS,
+    getInitialValueInEffect: false,
+  });
+  const filters = withDefaults(savedFilters);
+  const setFilter = <K extends keyof WorkFilters>(key: K, value: WorkFilters[K]) =>
+    setSavedFilters((current) => {
+      const next = { ...withDefaults(current), [key]: value };
+      // A feature belongs to one project.
+      if (key === "projectId") next.featureId = null;
+      return next;
+    });
 
-  const text = search.trim().toLocaleLowerCase();
-  const shown = items.filter(
-    (item) =>
-      (!type || item.type === type) &&
-      (!priority || item.priority === priority) &&
-      (!text ||
-        `dog-${item.number} ${item.title} ${item.assigneeName ?? ""}`
-          .toLocaleLowerCase()
-          .includes(text)),
-  );
+  // A filter on a deleted project or feature shows nothing: drop it.
+  const project = projects.find((p) => p.id === filters.projectId);
+  const shownFilters: WorkFilters = {
+    ...filters,
+    projectId: project ? project.id : null,
+    featureId: project?.features.some((f) => f.id === filters.featureId)
+      ? filters.featureId
+      : null,
+  };
+
+  const shown = filterItems(items, shownFilters);
+  const sorted = sortItems(shown, filters.sortBy, filters.descending);
+  const people = peopleOf(items);
+  const filtered =
+    filters.search.trim() !== "" ||
+      !!filters.type ||
+      filters.priorities.length > 0 ||
+      filters.people.length > 0 ||
+      !!shownFilters.projectId;
+
   const openItem = items.find((item) => item.id === params.get("item"));
   const handleOpen = (item: WorkItem) => setParams({ item: item.id });
+  const handleAdd = (column: BoardColumnId) =>
+    setDraft({
+      ...placeIn(column, { status: "a_fazer", plannedDate: null }, today()),
+      projectId: shownFilters.projectId,
+      featureId: shownFilters.featureId,
+    });
 
   return (
     <div className={classes.page}>
@@ -82,7 +151,7 @@ export default function Management() {
         {canEdit && (
           <Button
             leftSection={<IconPlus size={16} />}
-            onClick={() => setDraft({})}
+            onClick={() => handleAdd("nao_planejado")}
           >
             Novo item
           </Button>
@@ -118,27 +187,107 @@ export default function Management() {
           aria-label="Buscar tarefa"
           placeholder="Buscar tarefa ou pessoa"
           leftSection={<IconSearch size={15} />}
-          value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
+          value={filters.search}
+          onChange={(event) => setFilter("search", event.currentTarget.value)}
         />
+        <Select
+          aria-label="Filtrar por projeto"
+          placeholder="Todos os projetos"
+          clearable
+          searchable
+          w={{ base: "100%", md: 190 }}
+          data={projects.map((p) => ({ value: p.id, label: p.name }))}
+          value={shownFilters.projectId}
+          onChange={(value) => setFilter("projectId", value)}
+          nothingFoundMessage="Nenhum projeto"
+        />
+        {project && (
+          <Select
+            aria-label="Filtrar por feature"
+            placeholder="Todas as features"
+            clearable
+            w={{ base: "100%", md: 190 }}
+            data={project.features.map((f) => ({ value: f.id, label: f.name }))}
+            value={shownFilters.featureId}
+            onChange={(value) => setFilter("featureId", value)}
+          />
+        )}
         <Select
           aria-label="Filtrar por tipo"
           placeholder="Todos os tipos"
           clearable
-          w={{ base: "100%", md: 175 }}
+          w={{ base: "100%", md: 160 }}
           data={toOptions(TYPES)}
-          value={type}
-          onChange={(value) => setType(value as string | null)}
+          value={filters.type}
+          onChange={(value) => setFilter("type", value)}
         />
-        <Select
+        <MultiSelect
           aria-label="Filtrar por prioridade"
-          placeholder="Toda prioridade"
+          placeholder={filters.priorities.length ? undefined : "Toda prioridade"}
           clearable
-          w={{ base: "100%", md: 180 }}
-          data={toOptions(PRIORITIES)}
-          value={priority}
-          onChange={(value) => setPriority(value as string | null)}
+          w={{ base: "100%", md: 220 }}
+          data={PRIORITY_OPTIONS}
+          value={filters.priorities}
+          onChange={(value) => setFilter("priorities", value as ItemPriority[])}
         />
+        <MultiSelect
+          aria-label="Filtrar por responsável"
+          placeholder={filters.people.length ? undefined : "Todas as pessoas"}
+          clearable
+          searchable
+          w={{ base: "100%", md: 240 }}
+          data={[
+            { value: NOBODY, label: "Sem responsável" },
+            ...people.map((name) => ({ value: name, label: name })),
+          ]}
+          value={filters.people}
+          onChange={(value) => setFilter("people", value)}
+          nothingFoundMessage="Ninguém com esse nome"
+        />
+        {view === "lista" && (
+          <Group gap={4} wrap="nowrap">
+            <Select
+              aria-label="Ordenar por"
+              allowDeselect={false}
+              w={{ base: "100%", md: 170 }}
+              data={SORT_OPTIONS}
+              value={filters.sortBy}
+              onChange={(value) => value && setFilter("sortBy", value as SortBy)}
+            />
+            <Tooltip label={filters.descending ? "Decrescente" : "Crescente"}>
+              <ActionIcon
+                variant="default"
+                size="lg"
+                aria-label={
+                  filters.descending ? "Ordem decrescente" : "Ordem crescente"
+                }
+                onClick={() => setFilter("descending", !filters.descending)}
+              >
+                {filters.descending ? (
+                  <IconSortDescending size={16} />
+                ) : (
+                  <IconSortAscending size={16} />
+                )}
+              </ActionIcon>
+            </Tooltip>
+          </Group>
+        )}
+        {filtered && (
+          <Button
+            variant="subtle"
+            color="gray"
+            leftSection={<IconFilterOff size={15} />}
+            onClick={() =>
+              setSavedFilters((current) => ({
+                ...DEFAULT_FILTERS,
+                sortBy: withDefaults(current).sortBy,
+                descending: withDefaults(current).descending,
+              }))
+            }
+          >
+            Limpar filtros
+          </Button>
+        )}
       </Box>
 
       {isError ? (
@@ -149,10 +298,15 @@ export default function Management() {
           readOnly={!canEdit}
           items={shown}
           onOpen={handleOpen}
-          onAdd={(status) => setDraft({ status })}
+          onAdd={handleAdd}
         />
       ) : (
-        <ItemTable items={shown} readOnly={!canEdit} onOpen={handleOpen} />
+        <ItemTable
+          items={sorted}
+          projects={projects}
+          readOnly={!canEdit}
+          onOpen={handleOpen}
+        />
       )}
 
       {openItem && (
@@ -177,14 +331,17 @@ export default function Management() {
 
 function ItemTable({
   items,
+  projects,
   readOnly,
   onOpen,
 }: {
   items: WorkItem[];
+  projects: Project[];
   readOnly: boolean;
   onOpen: (item: WorkItem) => void;
 }) {
   const moveItem = useMoveItem();
+  const projectById = new Map(projects.map((p) => [p.id, p]));
 
   if (items.length === 0) {
     return <Text c="dimmed">Nenhuma tarefa aqui.</Text>;
@@ -195,70 +352,101 @@ function ItemTable({
         <Table.Thead>
           <Table.Tr>
             <Table.Th>Tarefa</Table.Th>
-            <Table.Th w={150}>Status</Table.Th>
-            <Table.Th w={110}>Prioridade</Table.Th>
-            <Table.Th w={150} data-column="person">
+            <Table.Th w={160}>Status</Table.Th>
+            <Table.Th w={100}>Prioridade</Table.Th>
+            <Table.Th w={140} data-column="person">
               Responsável
             </Table.Th>
-            <Table.Th w={110}>Prazo</Table.Th>
+            <Table.Th w={180} data-column="person">
+              Projeto
+            </Table.Th>
+            <Table.Th w={100}>Planejada</Table.Th>
+            <Table.Th w={100}>Prazo</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          {items.map((item) => (
-            <Table.Tr key={item.id}>
-              <Table.Td>
-                <UnstyledButton
-                  className={classes.itemOpen}
-                  onClick={() => onOpen(item)}
-                >
-                  <Group gap="xs" wrap="nowrap">
-                    <ItemTypeIcon type={item.type} />
-                    <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>
-                      DOG-{item.number}
-                    </Text>
-                    <Text size="sm" fw={500}>
-                      {item.title}
-                    </Text>
-                    <ExampleBadge show={item.isExample} />
-                  </Group>
-                </UnstyledButton>
-              </Table.Td>
-              <Table.Td>
-                <Select
-                  size="xs"
-                  aria-label={`Status de DOG-${item.number}`}
-                  allowDeselect={false}
-                  disabled={readOnly}
-                  data={STATUSES}
-                  value={item.status}
-                  onChange={(value) => {
-                    const status = STATUSES.find((s) => s.value === value);
-                    if (!status) return;
-                    moveItem.mutate({
-                      id: item.id,
-                      status: status.value,
-                      position: item.position,
-                    });
-                  }}
-                />
-              </Table.Td>
-              <Table.Td>
-                <Text size="sm" c={PRIORITIES[item.priority].color}>
-                  {PRIORITIES[item.priority].label}
-                </Text>
-              </Table.Td>
-              <Table.Td data-column="person">
-                {item.assigneeName && (
-                  <Text size="sm">{item.assigneeName}</Text>
-                )}
-              </Table.Td>
-              <Table.Td>
-                <Text size="sm" c={isLate(item) ? "red" : undefined}>
-                  {item.dueDate && formatDay(item.dueDate)}
-                </Text>
-              </Table.Td>
-            </Table.Tr>
-          ))}
+          {items.map((item) => {
+            const project = projectById.get(item.projectId);
+            const feature = project?.features.find(
+              (f) => f.id === item.featureId,
+            );
+            return (
+              <Table.Tr key={item.id}>
+                <Table.Td>
+                  <UnstyledButton
+                    className={classes.itemOpen}
+                    onClick={() => onOpen(item)}
+                  >
+                    <Group gap="xs" wrap="nowrap">
+                      <ItemTypeIcon type={item.type} />
+                      <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>
+                        DOG-{item.number}
+                      </Text>
+                      <Text size="sm" fw={500}>
+                        {item.title}
+                      </Text>
+                      <ExampleBadge show={item.isExample} />
+                    </Group>
+                  </UnstyledButton>
+                </Table.Td>
+                <Table.Td>
+                  <Select
+                    size="xs"
+                    aria-label={`Status de DOG-${item.number}`}
+                    allowDeselect={false}
+                    disabled={readOnly}
+                    data={BOARD_COLUMNS}
+                    value={columnOf(item)}
+                    onChange={(value) => {
+                      const column = BOARD_COLUMNS.find((c) => c.value === value);
+                      if (!column) return;
+                      moveItem.mutate({
+                        id: item.id,
+                        ...placeIn(column.value, item, today()),
+                        position: item.position,
+                      });
+                    }}
+                  />
+                </Table.Td>
+                <Table.Td>
+                  <Text size="sm" c={PRIORITIES[item.priority].color}>
+                    {PRIORITIES[item.priority].label}
+                  </Text>
+                </Table.Td>
+                <Table.Td data-column="person">
+                  {item.assigneeName && (
+                    <Text size="sm">{item.assigneeName}</Text>
+                  )}
+                </Table.Td>
+                <Table.Td data-column="person">
+                  {project && (
+                    <Group gap={6} wrap="nowrap">
+                      <ProjectIcon project={project} size={14} />
+                      <Text size="sm" lineClamp={1}>
+                        {project.name}
+                        {feature && (
+                          <Text span size="sm" c="dimmed">
+                            {" "}
+                            › {feature.name}
+                          </Text>
+                        )}
+                      </Text>
+                    </Group>
+                  )}
+                </Table.Td>
+                <Table.Td>
+                  <Text size="sm">
+                    {item.plannedDate && formatDay(item.plannedDate)}
+                  </Text>
+                </Table.Td>
+                <Table.Td>
+                  <Text size="sm" c={isLate(item) ? "red" : undefined}>
+                    {item.dueDate && formatDay(item.dueDate)}
+                  </Text>
+                </Table.Td>
+              </Table.Tr>
+            );
+          })}
         </Table.Tbody>
       </Table>
     </div>

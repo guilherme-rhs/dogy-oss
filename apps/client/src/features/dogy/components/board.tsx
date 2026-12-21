@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ActionIcon, Avatar, Group, Menu, Text } from "@mantine/core";
 import {
   IconCalendar,
+  IconCalendarEvent,
   IconCheck,
   IconDotsVertical,
   IconFlag,
   IconPlus,
 } from "@tabler/icons-react";
+import dayjs from "dayjs";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import {
   draggable,
@@ -20,9 +22,10 @@ import {
 import clsx from "clsx";
 import {
   GraphNode,
-  ItemStatus,
+  Project,
   useGraph,
   useMoveItem,
+  useProjects,
   WorkItem,
 } from "../dogy-api";
 import {
@@ -30,9 +33,15 @@ import {
   formatShortDay,
   isLate,
   PRIORITIES,
-  STATUSES,
   TYPES,
 } from "../dogy-labels";
+import {
+  BOARD_COLUMNS,
+  BoardColumnId,
+  columnOf,
+  placeIn,
+} from "../work/board-columns";
+import { ProjectIcon } from "./project-icon";
 import { ExampleBadge, ItemTypeIcon } from "./small-parts";
 import classes from "../dogy.module.css";
 
@@ -40,8 +49,10 @@ interface Props {
   items: WorkItem[];
   readOnly?: boolean;
   onOpen: (item: WorkItem) => void;
-  onAdd: (status: ItemStatus) => void;
+  onAdd: (column: BoardColumnId) => void;
 }
+
+const today = () => dayjs().format("YYYY-MM-DD");
 
 /** The position that puts a card before `nextIndex` in a column. */
 export function positionAt(column: WorkItem[], nextIndex: number): number {
@@ -62,6 +73,11 @@ export function Board({
 }: Props & { spaceId: string }) {
   const { mutate: moveItem } = useMoveItem();
   const { data: graph } = useGraph(spaceId);
+  const { data: projects = [] } = useProjects(spaceId);
+  const projectById = useMemo(
+    () => new Map(projects.map((project) => [project.id, project])),
+    [projects],
+  );
 
   // The first doc, meeting or context that each item is linked to.
   const linked = useMemo(() => {
@@ -85,12 +101,13 @@ export function Board({
         onDrop: ({ source, location }) => {
           const targets = location.current.dropTargets;
           const id = source.data.id as string;
-          const status = targets.find((target) => target.data.status)?.data
-            .status as ItemStatus | undefined;
-          if (!status) return;
+          const moved = items.find((item) => item.id === id);
+          const target = targets.find((target) => target.data.column)?.data
+            .column as BoardColumnId | undefined;
+          if (!target || !moved) return;
 
           const column = items.filter(
-            (item) => item.status === status && item.id !== id,
+            (item) => columnOf(item) === target && item.id !== id,
           );
           const overCard = targets.find((target) => target.data.overId);
           if (overCard?.data.overId === id) return;
@@ -99,7 +116,11 @@ export function Board({
             index = column.findIndex((i) => i.id === overCard.data.overId);
             if (extractClosestEdge(overCard.data) === "bottom") index += 1;
           }
-          moveItem({ id, status, position: positionAt(column, index) });
+          moveItem({
+            id,
+            ...placeIn(target, moved, today()),
+            position: positionAt(column, index),
+          });
         },
       }),
     [items, moveItem],
@@ -107,20 +128,23 @@ export function Board({
 
   return (
     <div className={classes.board}>
-      {STATUSES.map((status) => (
+      {BOARD_COLUMNS.map((column) => (
         <Column
-          key={status.value}
-          {...status}
-          items={items.filter((item) => item.status === status.value)}
+          key={column.value}
+          {...column}
+          items={items.filter((item) => columnOf(item) === column.value)}
           linked={linked}
+          projects={projectById}
           readOnly={readOnly}
           onOpen={onOpen}
           onAdd={onAdd}
-          onMove={(item, status) => {
-            const last = items.filter((other) => other.status === status);
+          onMove={(item, target) => {
+            const last = items.filter(
+              (other) => columnOf(other) === target && other.id !== item.id,
+            );
             moveItem({
               id: item.id,
-              status,
+              ...placeIn(target, item, today()),
               position: positionAt(last, last.length),
             });
           }}
@@ -130,7 +154,7 @@ export function Board({
   );
 }
 
-type MoveHandler = (item: WorkItem, status: ItemStatus) => void;
+type MoveHandler = (item: WorkItem, column: BoardColumnId) => void;
 
 function Column({
   value,
@@ -138,16 +162,18 @@ function Column({
   color,
   items,
   linked,
+  projects,
   readOnly,
   onOpen,
   onAdd,
   onMove,
 }: Props & {
   onMove: MoveHandler;
-  value: ItemStatus;
+  value: BoardColumnId;
   label: string;
   color: string;
   linked: Map<string, GraphNode>;
+  projects: Map<string, Project>;
 }) {
   const ref = useRef<HTMLElement>(null);
   const [isOver, setIsOver] = useState(false);
@@ -157,7 +183,7 @@ function Column({
       dropTargetForElements({
         element: ref.current,
         canDrop: ({ source }) => source.data.kind === "dogy-item",
-        getData: () => ({ status: value }),
+        getData: () => ({ column: value }),
         onDragEnter: () => setIsOver(true),
         onDragLeave: () => setIsOver(false),
         onDrop: () => setIsOver(false),
@@ -202,6 +228,7 @@ function Column({
             key={item.id}
             item={item}
             linked={linked.get(item.id)}
+            project={projects.get(item.projectId)}
             readOnly={readOnly}
             onOpen={onOpen}
             onMove={onMove}
@@ -215,6 +242,7 @@ function Column({
 function Card({
   item,
   linked,
+  project,
   readOnly,
   onOpen,
   onMove,
@@ -222,6 +250,7 @@ function Card({
   onMove: MoveHandler;
   item: WorkItem;
   linked?: GraphNode;
+  project?: Project;
   readOnly?: boolean;
   onOpen: (item: WorkItem) => void;
 }) {
@@ -261,6 +290,8 @@ function Card({
   );
 
   const priority = PRIORITIES[item.priority];
+  const feature = project?.features.find((f) => f.id === item.featureId);
+  const current = columnOf(item);
   const LinkedIcon = linked && ENTITIES[linked.type].icon;
   return (
     <div className={classes.cardBox}>
@@ -290,6 +321,14 @@ function Card({
         <Text size="sm" fw={600} lineClamp={3}>
           {item.title}
         </Text>
+        {project && (
+          <span className={classes.cardProject}>
+            <ProjectIcon project={project} size={14} />
+            <Text span size="xs" truncate>
+              {feature ? `${project.name} › ${feature.name}` : project.name}
+            </Text>
+          </span>
+        )}
         {linked && LinkedIcon && (
           <span className={clsx(classes.cardLink, classes[linked.type])}>
             <LinkedIcon size={14} />
@@ -302,11 +341,22 @@ function Card({
           <Text size="xs" c={priority.color} className={classes.due}>
             <IconFlag size={13} /> {priority.label}
           </Text>
+          {item.plannedDate && (
+            <Text
+              size="xs"
+              c="dimmed"
+              className={classes.due}
+              title="Data planejada"
+            >
+              <IconCalendarEvent size={13} /> {formatShortDay(item.plannedDate)}
+            </Text>
+          )}
           {item.dueDate && (
             <Text
               size="xs"
               c={isLate(item) ? "red.8" : "dimmed"}
               className={classes.due}
+              title="Prazo"
             >
               <IconCalendar size={13} /> {formatShortDay(item.dueDate)}
             </Text>
@@ -336,10 +386,10 @@ function Card({
           </Menu.Target>
           <Menu.Dropdown>
             <Menu.Label>Mudar status</Menu.Label>
-            {STATUSES.map(({ value, label, color }) => (
+            {BOARD_COLUMNS.map(({ value, label, color }) => (
               <Menu.Item
                 key={value}
-                disabled={value === item.status}
+                disabled={value === current}
                 leftSection={
                   <span
                     className={classes.dot}
@@ -349,7 +399,7 @@ function Card({
                     }}
                   />
                 }
-                rightSection={value === item.status && <IconCheck size={16} />}
+                rightSection={value === current && <IconCheck size={16} />}
                 onClick={() => onMove(item, value)}
               >
                 {label}

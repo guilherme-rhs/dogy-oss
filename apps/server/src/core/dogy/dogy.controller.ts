@@ -22,9 +22,11 @@ import { FileInterceptor } from '../../common/interceptors/file.interceptor';
 import { DogyService } from './dogy.service';
 import {
   CreateContextDto,
+  CreateFeatureDto,
   CreateItemDto,
   CreateLinkDto,
   CreateMeetingDto,
+  CreateProjectDto,
   EntityDto,
   IdDto,
   ImportTranscriptDto,
@@ -35,6 +37,7 @@ import {
   TaskFromExcerptDto,
   UpdateItemDto,
   UpdateMeetingDto,
+  UpdateProjectDto,
 } from './dto/dogy.dto';
 
 const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
@@ -74,6 +77,54 @@ export class DogyController {
   @Post('items/delete')
   deleteItem(@Body() dto: IdDto, @AuthUser() user: User) {
     return this.dogy.deleteItem(dto.id, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('projects')
+  listProjects(@Body() dto: SpaceFilterDto, @AuthUser() user: User) {
+    return this.dogy.listProjects(user, dto.spaceId);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('projects/create')
+  createProject(@Body() dto: CreateProjectDto, @AuthUser() user: User) {
+    return this.dogy.createProject(dto, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('projects/update')
+  updateProject(@Body() dto: UpdateProjectDto, @AuthUser() user: User) {
+    return this.dogy.updateProject(dto, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('projects/delete')
+  deleteProject(@Body() dto: IdDto, @AuthUser() user: User) {
+    return this.dogy.deleteProject(dto.id, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('projects/docs')
+  projectDocs(@Body() dto: IdDto, @AuthUser() user: User) {
+    return this.dogy.projectDocs(dto.id, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('projects/of-page')
+  projectOfPage(@Body() dto: PageIdDto, @AuthUser() user: User) {
+    return this.dogy.projectOfPage(dto.pageId, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('features/create')
+  createFeature(@Body() dto: CreateFeatureDto, @AuthUser() user: User) {
+    return this.dogy.createFeature(dto, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('features/delete')
+  deleteFeature(@Body() dto: IdDto, @AuthUser() user: User) {
+    return this.dogy.deleteFeature(dto.id, user);
   }
 
   @HttpCode(HttpStatus.OK)

@@ -15,6 +15,7 @@ import {
   stepLayout,
 } from "../force-layout";
 import { LabelInput, placeLabels, showInFull } from "../place-labels";
+import { projectColor } from "./project-icon";
 import classes from "../dogy.module.css";
 
 /** A space in the general map: the middle of the group with its content. */
@@ -524,7 +525,15 @@ export function GraphView({ graph, selectedId, onSelect, onOpen }: Props) {
                   data-node={node.type}
                   className={clsx(classes.node, classes[node.type])}
                   style={
-                    node.type === "space" ? { color: node.color } : undefined
+                    node.type === "space"
+                      ? { color: node.color }
+                      : node.projectId
+                        ? ({
+                            "--entity-text": projectColor({
+                              color: node.projectColor,
+                            }),
+                          } as React.CSSProperties)
+                        : undefined
                   }
                   transform={`translate(${place.x} ${place.y})`}
                   role="button"

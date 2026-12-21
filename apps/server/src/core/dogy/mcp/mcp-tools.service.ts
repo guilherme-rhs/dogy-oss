@@ -60,8 +60,12 @@ const pageId = z
 const title = z.string().trim().min(1).max(300);
 const taskFields = {
   descricao: z.string().max(20_000).nullable().optional(),
-  tipo: z.enum(['tarefa', 'historia', 'bug', 'ideia']).optional(),
-  status: z.enum(['a_fazer', 'fazendo', 'revisao', 'feito']).optional(),
+  tipo: z
+    .enum(['tarefa', 'historia', 'bug', 'ideia', 'melhoria'])
+    .optional(),
+  status: z
+    .enum(['a_fazer', 'fazendo', 'em_andamento', 'revisao', 'feito'])
+    .optional(),
   prioridade: z.enum(['baixa', 'media', 'alta', 'urgente']).optional(),
   responsavel: z.string().max(80).nullable().optional(),
   prazo: z.iso.date().nullable().optional().describe('AAAA-MM-DD'),

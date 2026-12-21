@@ -18,12 +18,15 @@ import {
   SpaceCaslSubject,
 } from '../casl/interfaces/space-ability.type';
 import { PageAccessService } from '../page/page-access/page-access.service';
+import { PageService } from '../page/services/page.service';
 import { StorageService } from '../../integrations/storage/storage.service';
 import {
   CreateContextDto,
+  CreateFeatureDto,
   CreateItemDto,
   CreateLinkDto,
   CreateMeetingDto,
+  CreateProjectDto,
   EntityType,
   ImportTranscriptDto,
   MoveItemDto,
@@ -31,7 +34,9 @@ import {
   TaskFromExcerptDto,
   UpdateItemDto,
   UpdateMeetingDto,
+  UpdateProjectDto,
 } from './dto/dogy.dto';
+import { currentFeatureId, progressOf } from './project-progress';
 import { parseTranscript } from './transcription/transcript-parser';
 import {
   TRANSCRIPTION_PROVIDER,
@@ -77,6 +82,10 @@ export interface GraphNode extends GraphNodeSpace {
   /** Only pages have these. */
   createdAt?: Date;
   excerpt?: string | null;
+  /** The project of the node, when it has one. */
+  projectId?: string | null;
+  /** The color picked on the project's root page, if any. */
+  projectColor?: string | null;
 }
 
 @Injectable()
@@ -88,6 +97,7 @@ export class DogyService {
     private readonly pagePermissionRepo: PagePermissionRepo,
     private readonly pageRepo: PageRepo,
     private readonly pageAccess: PageAccessService,
+    private readonly pageService: PageService,
     private readonly storage: StorageService,
     @Inject(TRANSCRIPTION_PROVIDER)
     private readonly transcription: TranscriptionProvider,
@@ -134,12 +144,19 @@ export class DogyService {
         'status',
         'priority',
         'assigneeName',
+        'dogyWorkItems.projectId',
+        'dogyWorkItems.featureId',
         'position',
         'isExample',
         'dogyWorkItems.createdAt',
         'dogyWorkItems.updatedAt',
       ])
       .select(sql<string | null>`to_char(due_date, 'YYYY-MM-DD')`.as('dueDate'))
+      .select(
+        sql<string | null>`to_char(planned_date, 'YYYY-MM-DD')`.as(
+          'plannedDate',
+        ),
+      )
       .where('dogyWorkItems.workspaceId', '=', user.workspaceId)
       .where('dogyWorkItems.deletedAt', 'is', null)
       .where(
@@ -207,6 +224,12 @@ export class DogyService {
     origin?: { meetingId: string; excerpt: string },
   ) {
     await this.assertCanEditSpace(user, dto.spaceId);
+    const place = await this.checkPlace(
+      user,
+      dto.spaceId,
+      dto.projectId,
+      dto.featureId,
+    );
     const status = dto.status ?? 'a_fazer';
     const id = await this.db.transaction().execute(async (trx) => {
       // One creation at a time per workspace, so numbers do not repeat.
@@ -238,6 +261,8 @@ export class DogyService {
           priority: dto.priority ?? 'media',
           assigneeName: dto.assigneeName?.trim() || null,
           dueDate: dto.dueDate || null,
+          plannedDate: dto.plannedDate || null,
+          ...place,
         })
         .returning('id')
         .executeTakeFirstOrThrow();
@@ -261,11 +286,24 @@ export class DogyService {
   }
 
   async updateItem(dto: UpdateItemDto, user: User) {
-    const { id, ...changes } = dto;
-    await this.assertCanEditSpace(user, (await this.getItem(id, user)).spaceId);
+    const { id, projectId, featureId, ...changes } = dto;
+    const item = await this.getItem(id, user);
+    await this.assertCanEditSpace(user, item.spaceId);
+    let place = {};
+    if (projectId !== undefined || featureId !== undefined) {
+      const project = projectId !== undefined ? projectId : item.projectId;
+      // A new project drops the feature of the old one.
+      const feature =
+        featureId !== undefined
+          ? featureId
+          : project === item.projectId
+            ? item.featureId
+            : null;
+      place = await this.checkPlace(user, item.spaceId, project, feature);
+    }
     await this.db
       .updateTable('dogyWorkItems')
-      .set({ ...changes, updatedAt: new Date() })
+      .set({ ...changes, ...place, updatedAt: new Date() })
       .where('id', '=', id)
       .where('workspaceId', '=', user.workspaceId)
       .execute();
@@ -284,6 +322,437 @@ export class DogyService {
       .where('id', '=', id)
       .where('workspaceId', '=', user.workspaceId)
       .execute();
+  }
+
+
+  /**
+   * The project and feature of a work item. A feature sets its project; both
+   * must be in the item's space.
+   */
+  private async checkPlace(
+    user: User,
+    spaceId: string,
+    projectId: string | null | undefined,
+    featureId: string | null | undefined,
+  ): Promise<{ projectId: string | null; featureId: string | null }> {
+    if (featureId) {
+      const feature = await this.db
+        .selectFrom('dogyFeatures')
+        .innerJoin('dogyProjects', 'dogyProjects.id', 'dogyFeatures.projectId')
+        .select(['dogyFeatures.projectId', 'dogyProjects.spaceId'])
+        .where('dogyFeatures.id', '=', featureId)
+        .where('dogyFeatures.workspaceId', '=', user.workspaceId)
+        .where('dogyFeatures.deletedAt', 'is', null)
+        .where('dogyProjects.deletedAt', 'is', null)
+        .executeTakeFirst();
+      if (
+        !feature ||
+        feature.spaceId !== spaceId ||
+        (projectId && projectId !== feature.projectId)
+      ) {
+        throw new BadRequestException('This feature is not in this project');
+      }
+      return { projectId: feature.projectId, featureId };
+    }
+    if (projectId) {
+      const project = await this.findProjectRow(projectId, user);
+      if (project.spaceId !== spaceId) {
+        throw new BadRequestException('This project is in another space');
+      }
+    }
+    return { projectId: projectId ?? null, featureId: null };
+  }
+
+  // Projects and features. A project is tied to a top-level page of its
+  // space, and takes its name, icon and color from it; each feature is a
+  // subpage of that page.
+
+  private async findProjectRow(id: string, user: User) {
+    const project = await this.db
+      .selectFrom('dogyProjects')
+      .selectAll()
+      .where('id', '=', id)
+      .where('workspaceId', '=', user.workspaceId)
+      .where('deletedAt', 'is', null)
+      .where('spaceId', 'in', this.spaceMemberRepo.getUserSpaceIdsQuery(user.id))
+      .executeTakeFirst();
+    if (!project) throw new NotFoundException('Project not found');
+    return project;
+  }
+
+  /** Page ids the user may open, of the ones given. */
+  private async openablePages(ids: (string | null)[], user: User) {
+    const pageIds = [...new Set(ids.filter(Boolean))];
+    if (pageIds.length === 0) return new Set<string>();
+    return new Set(
+      await this.pagePermissionRepo.filterAccessiblePageIds({
+        pageIds,
+        userId: user.id,
+      }),
+    );
+  }
+
+  async listProjects(user: User, spaceId?: string, onlyId?: string) {
+    await this.assertMember(user, spaceId);
+    const projects = await this.db
+      .selectFrom('dogyProjects')
+      .innerJoin('spaces', 'spaces.id', 'dogyProjects.spaceId')
+      .leftJoin('pages', (join) =>
+        join
+          .onRef('pages.id', '=', 'dogyProjects.pageId')
+          .on('pages.deletedAt', 'is', null),
+      )
+      .select([
+        'dogyProjects.id',
+        'dogyProjects.spaceId',
+        'spaces.slug as spaceSlug',
+        'spaces.name as spaceName',
+        'dogyProjects.name as ownName',
+        'pages.id as pageId',
+        'pages.slugId as pageSlugId',
+        'pages.title as pageTitle',
+        'pages.icon',
+        'pages.iconImage',
+        'pages.color',
+        'dogyProjects.ownerName',
+        'dogyProjects.summary',
+        'dogyProjects.isExample',
+        'dogyProjects.createdAt',
+      ])
+      .where('dogyProjects.workspaceId', '=', user.workspaceId)
+      .where('dogyProjects.deletedAt', 'is', null)
+      .where(
+        'dogyProjects.spaceId',
+        'in',
+        this.spaceMemberRepo.getUserSpaceIdsQuery(user.id),
+      )
+      .$if(!!spaceId, (qb) => qb.where('dogyProjects.spaceId', '=', spaceId))
+      .$if(!!onlyId, (qb) => qb.where('dogyProjects.id', '=', onlyId))
+      .orderBy('dogyProjects.createdAt')
+      .orderBy('dogyProjects.id')
+      .execute();
+    if (projects.length === 0) return [];
+    const ids = projects.map((project) => project.id);
+    const [features, items] = await Promise.all([
+      this.db
+        .selectFrom('dogyFeatures')
+        .leftJoin('pages', (join) =>
+          join
+            .onRef('pages.id', '=', 'dogyFeatures.pageId')
+            .on('pages.deletedAt', 'is', null),
+        )
+        .select([
+          'dogyFeatures.id',
+          'dogyFeatures.projectId',
+          'dogyFeatures.name as ownName',
+          'pages.id as pageId',
+          'pages.slugId as pageSlugId',
+          'pages.title as pageTitle',
+          'dogyFeatures.position',
+        ])
+        .where('dogyFeatures.projectId', 'in', ids)
+        .where('dogyFeatures.deletedAt', 'is', null)
+        .orderBy('dogyFeatures.position')
+        .orderBy('dogyFeatures.id')
+        .execute(),
+      this.db
+        .selectFrom('dogyWorkItems')
+        .select(['status', 'projectId', 'featureId'])
+        .where('projectId', 'in', ids)
+        .where('workspaceId', '=', user.workspaceId)
+        .where('deletedAt', 'is', null)
+        .execute(),
+    ]);
+    const openable = await this.openablePages(
+      [...projects, ...features].map((row) => row.pageId),
+      user,
+    );
+    // A page the user may not open shows nothing of itself.
+    const pageOf = <T extends { pageId: string | null; pageSlugId: string | null; pageTitle: string | null; ownName: string }>(
+      row: T,
+    ) => {
+      const open = !!row.pageId && openable.has(row.pageId);
+      return {
+        name: (open && row.pageTitle?.trim()) || row.ownName,
+        pageId: open ? row.pageId : null,
+        pageSlugId: open ? row.pageSlugId : null,
+      };
+    };
+    return projects.map(({ ownName, pageTitle, icon, iconImage, color, ...project }) => {
+      const page = pageOf({ ...project, ownName, pageTitle });
+      const own = items.filter((item) => item.projectId === project.id);
+      const projectFeatures = features.filter(
+        (feature) => feature.projectId === project.id,
+      );
+      const currentId = currentFeatureId(
+        projectFeatures.map((feature) => feature.id),
+        own,
+      );
+      return {
+        ...project,
+        ...page,
+        icon: page.pageId ? icon : null,
+        iconImage: page.pageId ? iconImage : null,
+        color: page.pageId ? color : null,
+        ...progressOf(own),
+        currentFeatureId: currentId,
+        features: projectFeatures.map((feature) => ({
+          id: feature.id,
+          position: feature.position,
+          ...pageOf(feature),
+          ...progressOf(own.filter((item) => item.featureId === feature.id)),
+        })),
+      };
+    });
+  }
+
+  async getProject(id: string, user: User) {
+    const [project] = await this.listProjects(user, undefined, id);
+    if (!project) throw new NotFoundException('Project not found');
+    return project;
+  }
+
+  async createProject(dto: CreateProjectDto, user: User) {
+    await this.assertCanEditSpace(user, dto.spaceId);
+    let pageId: string;
+    let name = dto.name?.trim();
+    if (dto.pageId) {
+      const page = await this.findPage(dto.pageId, user);
+      if (page.spaceId !== dto.spaceId || page.parentPageId) {
+        throw new BadRequestException(
+          'Pick a top-level page of this space',
+        );
+      }
+      await this.pageAccess.validateCanEdit(page, user);
+      const taken = await this.db
+        .selectFrom('dogyProjects')
+        .select('id')
+        .where('pageId', '=', page.id)
+        .where('deletedAt', 'is', null)
+        .executeTakeFirst();
+      if (taken) {
+        throw new BadRequestException('This page already has a project');
+      }
+      pageId = page.id;
+      name = name || page.title?.trim() || 'Projeto';
+    } else {
+      if (!name) throw new BadRequestException('Give the project a name');
+      const page = await this.pageService.create(user.id, user.workspaceId, {
+        spaceId: dto.spaceId,
+        title: name,
+      });
+      pageId = page.id;
+    }
+    const { id } = await this.db
+      .insertInto('dogyProjects')
+      .values({
+        workspaceId: user.workspaceId,
+        spaceId: dto.spaceId,
+        creatorId: user.id,
+        pageId,
+        name,
+        ownerName: dto.ownerName?.trim() || null,
+        summary: dto.summary?.trim() || null,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    return this.getProject(id, user);
+  }
+
+  async updateProject(dto: UpdateProjectDto, user: User) {
+    const { id, ...changes } = dto;
+    const project = await this.findProjectRow(id, user);
+    await this.assertCanEditSpace(user, project.spaceId);
+    await this.db
+      .updateTable('dogyProjects')
+      .set({
+        ...(changes.ownerName !== undefined && {
+          ownerName: changes.ownerName?.trim() || null,
+        }),
+        ...(changes.summary !== undefined && {
+          summary: changes.summary?.trim() || null,
+        }),
+        updatedAt: new Date(),
+      })
+      .where('id', '=', id)
+      .execute();
+    return this.getProject(id, user);
+  }
+
+  /** The pages stay: only the project and its features go. */
+  async deleteProject(id: string, user: User) {
+    const project = await this.findProjectRow(id, user);
+    await this.assertCanEditSpace(user, project.spaceId);
+    await this.db.transaction().execute(async (trx) => {
+      const now = new Date();
+      await trx
+        .updateTable('dogyProjects')
+        .set({ deletedAt: now })
+        .where('id', '=', id)
+        .execute();
+      await trx
+        .updateTable('dogyFeatures')
+        .set({ deletedAt: now })
+        .where('projectId', '=', id)
+        .execute();
+      await trx
+        .updateTable('dogyWorkItems')
+        .set({ projectId: null, featureId: null })
+        .where('projectId', '=', id)
+        .execute();
+    });
+  }
+
+  async createFeature(dto: CreateFeatureDto, user: User) {
+    const project = await this.findProjectRow(dto.projectId, user);
+    await this.assertCanEditSpace(user, project.spaceId);
+    const name = dto.name.trim();
+    let pageId: string | null = null;
+    const parent = project.pageId
+      ? await this.pageRepo.findById(project.pageId)
+      : null;
+    if (parent && !parent.deletedAt) {
+      await this.pageAccess.validateCanEdit(parent, user);
+      const page = await this.pageService.create(user.id, user.workspaceId, {
+        spaceId: project.spaceId,
+        title: name,
+        parentPageId: parent.id,
+      });
+      pageId = page.id;
+    }
+    const { last } = await this.db
+      .selectFrom('dogyFeatures')
+      .select(sql<number>`coalesce(max(position), 0)`.as('last'))
+      .where('projectId', '=', project.id)
+      .executeTakeFirstOrThrow();
+    await this.db
+      .insertInto('dogyFeatures')
+      .values({
+        workspaceId: user.workspaceId,
+        creatorId: user.id,
+        projectId: project.id,
+        pageId,
+        name,
+        position: last + 1000,
+      })
+      .execute();
+    return this.getProject(project.id, user);
+  }
+
+  /** The subpage stays: only the feature goes. */
+  async deleteFeature(id: string, user: User) {
+    const feature = await this.db
+      .selectFrom('dogyFeatures')
+      .select(['projectId'])
+      .where('id', '=', id)
+      .where('workspaceId', '=', user.workspaceId)
+      .where('deletedAt', 'is', null)
+      .executeTakeFirst();
+    if (!feature) throw new NotFoundException('Feature not found');
+    const project = await this.findProjectRow(feature.projectId, user);
+    await this.assertCanEditSpace(user, project.spaceId);
+    await this.db.transaction().execute(async (trx) => {
+      await trx
+        .updateTable('dogyFeatures')
+        .set({ deletedAt: new Date() })
+        .where('id', '=', id)
+        .execute();
+      await trx
+        .updateTable('dogyWorkItems')
+        .set({ featureId: null })
+        .where('featureId', '=', id)
+        .execute();
+    });
+  }
+
+  /** The pages under the project's root page that the user may open. */
+  async projectDocs(id: string, user: User) {
+    const project = await this.findProjectRow(id, user);
+    if (!project.pageId) return [];
+    const { rows } = await sql<{
+      id: string;
+      slugId: string;
+      title: string | null;
+      icon: string | null;
+      parentPageId: string | null;
+      position: string | null;
+    }>`
+      with recursive tree as (
+        select id, 0 as depth from pages
+        where id = ${project.pageId} and deleted_at is null
+        union all
+        select p.id, tree.depth + 1 from pages p
+        join tree on p.parent_page_id = tree.id
+        where p.deleted_at is null and tree.depth < 20
+      )
+      select p.id, p.slug_id as "slugId", p.title, p.icon,
+        p.parent_page_id as "parentPageId", p.position
+      from pages p join tree on tree.id = p.id
+      where p.is_base = false
+      limit 2000
+    `.execute(this.db);
+    const openable = await this.openablePages(
+      rows.map((row) => row.id),
+      user,
+    );
+    return rows
+      .filter((row) => openable.has(row.id))
+      .sort((a, b) =>
+        (a.position ?? '') < (b.position ?? '')
+          ? -1
+          : (a.position ?? '') > (b.position ?? '')
+            ? 1
+            : 0,
+      )
+      .map((row) => ({ ...row, isRoot: row.id === project.pageId }));
+  }
+
+  /** The project of a page: the one of the page itself or of a page above it. */
+  async projectOfPage(pageId: string, user: User) {
+    const page = await this.findPage(pageId, user);
+    await this.pageAccess.validateCanView(page, user);
+    const { rows } = await sql<{ id: string; depth: number }>`
+      with recursive up as (
+        select id, parent_page_id, 0 as depth from pages where id = ${page.id}
+        union all
+        select p.id, p.parent_page_id, up.depth + 1 from pages p
+        join up on p.id = up.parent_page_id
+        where up.depth < 50
+      )
+      select id, depth from up
+    `.execute(this.db);
+    const ids = rows.map((row) => row.id);
+    const [project, feature] = await Promise.all([
+      this.db
+        .selectFrom('dogyProjects')
+        .select('id')
+        .where('pageId', 'in', ids)
+        .where('workspaceId', '=', user.workspaceId)
+        .where('deletedAt', 'is', null)
+        .executeTakeFirst(),
+      this.db
+        .selectFrom('dogyFeatures')
+        .select(['id', 'pageId'])
+        .where('pageId', 'in', ids)
+        .where('workspaceId', '=', user.workspaceId)
+        .where('deletedAt', 'is', null)
+        .execute(),
+    ]);
+    if (!project) return null;
+    const details = await this.listProjects(user, undefined, project.id);
+    if (!details[0]) return null;
+    const { features, ...rest } = details[0];
+    // The nearest feature page above (or at) this page.
+    const depthOf = new Map(rows.map((row) => [row.id, row.depth]));
+    const nearest = feature
+      .filter((f) => features.some((own) => own.id === f.id))
+      .sort((a, b) => depthOf.get(a.pageId) - depthOf.get(b.pageId))[0];
+    return {
+      project: rest,
+      feature: nearest
+        ? (features.find((own) => own.id === nearest.id) ?? null)
+        : null,
+    };
   }
 
   // Meetings
@@ -602,6 +1071,7 @@ export class DogyService {
       this.listMeetings(user, spaceId),
       this.listContexts(user, spaceId),
     ]);
+    const projectOf = await this.projectColors(user, docs);
     const space = (row: GraphNodeSpace): GraphNodeSpace => ({
       spaceId: row.spaceId,
       spaceSlug: row.spaceSlug,
@@ -617,6 +1087,7 @@ export class DogyService {
         createdAt: doc.createdAt,
         excerpt: doc.excerpt,
         ...space(doc),
+        ...projectOf.doc(doc.id),
       })),
       ...items.map((item) => ({
         id: item.id,
@@ -625,6 +1096,7 @@ export class DogyService {
         url: `/s/${item.spaceSlug}/gestao?item=${item.id}`,
         isExample: item.isExample,
         ...space(item),
+        ...projectOf.task(item.projectId),
       })),
       ...meetings.map((meeting) => ({
         id: meeting.id,
@@ -644,6 +1116,47 @@ export class DogyService {
       })),
     ];
     return { docs, nodes: new Map(nodes.map((node) => [node.id, node])) };
+  }
+
+  /**
+   * The project of each task and page, with its color, so that the map paints
+   * a project's dots in the project's color.
+   */
+  private async projectColors(
+    user: User,
+    docs: { id: string; parentPageId: string | null }[],
+  ) {
+    const projects = await this.db
+      .selectFrom('dogyProjects')
+      .leftJoin('pages', 'pages.id', 'dogyProjects.pageId')
+      .select(['dogyProjects.id', 'dogyProjects.pageId', 'pages.color'])
+      .where('dogyProjects.workspaceId', '=', user.workspaceId)
+      .where('dogyProjects.deletedAt', 'is', null)
+      .execute();
+    const byId = new Map(projects.map((project) => [project.id, project]));
+    const byPage = new Map(
+      projects
+        .filter((project) => project.pageId)
+        .map((project) => [project.pageId, project]),
+    );
+    const parentOf = new Map(docs.map((doc) => [doc.id, doc.parentPageId]));
+    const none = {};
+    const paint = (project?: { id: string; color: string | null }) =>
+      project
+        ? { projectId: project.id, projectColor: project.color ?? null }
+        : none;
+    return {
+      task: (projectId: string | null) => paint(byId.get(projectId)),
+      doc: (pageId: string) => {
+        let id: string | null = pageId;
+        for (let depth = 0; id && depth < 50; depth++) {
+          const project = byPage.get(id);
+          if (project) return paint(project);
+          id = parentOf.get(id) ?? null;
+        }
+        return none;
+      },
+    };
   }
 
   async graph(user: User, spaceId?: string) {

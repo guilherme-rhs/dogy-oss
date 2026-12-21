@@ -12,18 +12,26 @@ import {
   TextInput,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
+import dayjs from "dayjs";
 import { useAtomValue } from "jotai";
 import { userAtom } from "@/features/user/atoms/current-user-atom";
 import {
   useCreateItem,
   useDeleteItem,
   useItems,
+  useProjects,
   useTaskFromExcerpt,
   useUpdateItem,
   WorkItem,
   WorkItemInput,
 } from "../dogy-api";
-import { PRIORITIES, STATUSES, toOptions, TYPES } from "../dogy-labels";
+import { PRIORITIES, toOptions, typeOptions } from "../dogy-labels";
+import {
+  BOARD_COLUMNS,
+  BoardColumnId,
+  columnOf,
+  placeIn,
+} from "../work/board-columns";
 import { ModalFooter } from "@/components/ui/modal-footer.tsx";
 import { LinksPanel } from "./links-panel";
 import { ExampleBadge } from "./small-parts";
@@ -56,6 +64,7 @@ export function ItemModal({
   const createFromExcerpt = useTaskFromExcerpt();
   const updateItem = useUpdateItem();
   const deleteItem = useDeleteItem();
+  const { data: projects = [] } = useProjects(spaceId);
 
   const form = useForm({
     initialValues: {
@@ -66,11 +75,29 @@ export function ItemModal({
       priority: item.priority ?? "media",
       assigneeName: item.assigneeName ?? "",
       dueDate: item.dueDate ?? "",
+      plannedDate: item.plannedDate ?? "",
+      projectId: item.projectId ?? null,
+      featureId: item.featureId ?? null,
     },
     validate: {
       title: (value) => (value.trim() ? null : "Dê um título à tarefa"),
     },
   });
+
+  const column = columnOf({
+    status: form.values.status,
+    plannedDate: form.values.plannedDate || null,
+  });
+  const setColumn = (value: string | null) => {
+    if (!value) return;
+    const placed = placeIn(
+      value as BoardColumnId,
+      { status: form.values.status, plannedDate: form.values.plannedDate || null },
+      dayjs().format("YYYY-MM-DD"),
+    );
+    form.setValues({ status: placed.status, plannedDate: placed.plannedDate ?? "" });
+  };
+  const project = projects.find((p) => p.id === form.values.projectId);
 
   const people = [
     ...new Set([user?.name, ...items.map((other) => other.assigneeName)]),
@@ -83,6 +110,7 @@ export function ItemModal({
       description: values.description || null,
       assigneeName: values.assigneeName.trim() || null,
       dueDate: values.dueDate || null,
+      plannedDate: values.plannedDate || null,
     };
     try {
       if (saved) {
@@ -141,14 +169,15 @@ export function ItemModal({
               <Select
                 label="Tipo"
                 allowDeselect={false}
-                data={toOptions(TYPES)}
+                data={typeOptions(item.type)}
                 {...form.getInputProps("type")}
               />
               <Select
                 label="Status"
                 allowDeselect={false}
-                data={STATUSES}
-                {...form.getInputProps("status")}
+                data={BOARD_COLUMNS}
+                value={column}
+                onChange={setColumn}
               />
               <Select
                 label="Prioridade"
@@ -158,11 +187,46 @@ export function ItemModal({
               />
             </SimpleGrid>
             <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+              <Select
+                label="Projeto"
+                placeholder="Sem projeto"
+                clearable
+                searchable
+                data={projects.map((p) => ({ value: p.id, label: p.name }))}
+                nothingFoundMessage="Nenhum projeto"
+                value={form.values.projectId}
+                onChange={(value) =>
+                  form.setValues({ projectId: value, featureId: null })
+                }
+              />
+              <Select
+                label="Feature"
+                placeholder={project ? "Sem feature" : "Escolha o projeto"}
+                clearable
+                disabled={!project}
+                data={(project?.features ?? []).map((f) => ({
+                  value: f.id,
+                  label: f.name,
+                }))}
+                {...form.getInputProps("featureId")}
+              />
+            </SimpleGrid>
+            <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="sm">
               <Autocomplete
                 label="Responsável"
                 data={people}
                 maxLength={80}
                 {...form.getInputProps("assigneeName")}
+              />
+              <TextInput
+                label="Data planejada"
+                type="date"
+                description={
+                  form.values.status === "a_fazer"
+                    ? "Com data, vai para Planejado"
+                    : undefined
+                }
+                {...form.getInputProps("plannedDate")}
               />
               <TextInput
                 label="Prazo"

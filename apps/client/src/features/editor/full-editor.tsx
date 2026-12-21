@@ -1,4 +1,5 @@
 import { PageIconImage } from "@/features/dogy/page-icon-image/page-icon-image-view";
+import { ProjectBadge } from "@/features/dogy/components/project-badge";
 import { EditorSpaceContext } from "@/features/editor/components/recently-updated/editor-space-context";
 import classes from "@/features/editor/styles/editor.module.css";
 import React, { useEffect } from "react";
@@ -148,6 +149,7 @@ export function FullEditor({
           />
         </div>
       </div>
+      {spaceSlug && <ProjectBadge pageId={pageId} spaceSlug={spaceSlug} />}
       <PageByline
         pageId={pageId}
         creator={creator}

@@ -15,8 +15,14 @@ import {
 } from 'class-validator';
 import { OmitType, PartialType } from '@nestjs/mapped-types';
 
-const ITEM_TYPES = ['tarefa', 'historia', 'bug', 'ideia'];
-const ITEM_STATUSES = ['a_fazer', 'fazendo', 'revisao', 'feito'];
+const ITEM_TYPES = ['tarefa', 'historia', 'bug', 'ideia', 'melhoria'];
+const ITEM_STATUSES = [
+  'a_fazer',
+  'fazendo',
+  'em_andamento',
+  'revisao',
+  'feito',
+];
 const ITEM_PRIORITIES = ['baixa', 'media', 'alta', 'urgente'];
 const ENTITY_TYPES = ['doc', 'task', 'meeting', 'context'] as const;
 export type EntityType = (typeof ENTITY_TYPES)[number];
@@ -67,6 +73,20 @@ export class CreateItemDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   @IsISO8601({ strict: true })
   dueDate?: string | null;
+
+  /** With a planned date, a card to do is "Planejado"; without, "Não planejado". */
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsISO8601({ strict: true })
+  plannedDate?: string | null;
+
+  @IsOptional()
+  @IsUUID()
+  projectId?: string | null;
+
+  @IsOptional()
+  @IsUUID()
+  featureId?: string | null;
 }
 
 export class UpdateItemDto extends PartialType(
@@ -85,6 +105,63 @@ export class MoveItemDto {
 
   @IsNumber()
   position: number;
+
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsISO8601({ strict: true })
+  plannedDate?: string | null;
+}
+
+export class CreateProjectDto {
+  @IsUUID()
+  spaceId: string;
+
+  /** Needed when no page is given; else the page's title is used. */
+  @IsOptional()
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(200)
+  name?: string;
+
+  /** A top-level page of the space to tie the project to. */
+  @IsOptional()
+  @IsUUID()
+  pageId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  ownerName?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  summary?: string | null;
+}
+
+export class UpdateProjectDto {
+  @IsUUID()
+  id: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  ownerName?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  summary?: string | null;
+}
+
+export class CreateFeatureDto {
+  @IsUUID()
+  projectId: string;
+
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(200)
+  name: string;
 }
 
 export class CreateMeetingDto {

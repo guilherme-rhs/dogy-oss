@@ -9,8 +9,13 @@ import { notifications } from "@mantine/notifications";
 import api from "@/lib/api-client";
 
 export type EntityType = "doc" | "task" | "meeting" | "context";
-export type ItemStatus = "a_fazer" | "fazendo" | "revisao" | "feito";
-export type ItemType = "tarefa" | "historia" | "bug" | "ideia";
+export type ItemStatus =
+  | "a_fazer"
+  | "fazendo"
+  | "em_andamento"
+  | "revisao"
+  | "feito";
+export type ItemType = "tarefa" | "historia" | "bug" | "ideia" | "melhoria";
 export type ItemPriority = "baixa" | "media" | "alta" | "urgente";
 
 /** Where a row lives. The server fills it in. */
@@ -30,8 +35,55 @@ export interface WorkItem extends InSpace {
   priority: ItemPriority;
   assigneeName: string | null;
   dueDate: string | null;
+  /** With it, a card to do is "Planejado"; without, "Não planejado". */
+  plannedDate: string | null;
+  projectId: string | null;
+  featureId: string | null;
   position: number;
   isExample: boolean;
+}
+
+export interface Progress {
+  total: number;
+  done: number;
+  /** Finished work over all work, from 0 to 100. */
+  percent: number;
+  /** Work in progress. */
+  active: number;
+}
+
+export interface Feature extends Progress {
+  id: string;
+  name: string;
+  pageId: string | null;
+  pageSlugId: string | null;
+  position: number;
+}
+
+/** Name, icon and color come from the project's root page. */
+export interface Project extends InSpace, Progress {
+  id: string;
+  name: string;
+  pageId: string | null;
+  pageSlugId: string | null;
+  icon: string | null;
+  iconImage: string | null;
+  color: string | null;
+  ownerName: string | null;
+  summary: string | null;
+  isExample: boolean;
+  createdAt: string;
+  currentFeatureId: string | null;
+  features: Feature[];
+}
+
+export interface ProjectDoc {
+  id: string;
+  slugId: string;
+  title: string | null;
+  icon: string | null;
+  parentPageId: string | null;
+  isRoot: boolean;
 }
 
 export type WorkItemInput = Partial<
@@ -73,6 +125,9 @@ export interface GraphNode extends InSpace {
   /** Only pages have these. */
   createdAt?: string;
   excerpt?: string | null;
+  projectId?: string | null;
+  /** The color picked on the project's root page, if any. */
+  projectColor?: string | null;
 }
 
 export interface GraphEdge {
@@ -130,6 +185,32 @@ export const useItems = (spaceId?: string) =>
   useQuery({
     queryKey: ["dogy", "items", spaceId],
     queryFn: () => post<WorkItem[]>("items", { spaceId }),
+  });
+
+export const useProjects = (spaceId?: string) =>
+  useQuery({
+    queryKey: ["dogy", "projects", spaceId],
+    queryFn: () => post<Project[]>("projects", { spaceId }),
+  });
+
+export const useProjectDocs = (id: string | undefined) =>
+  useQuery({
+    queryKey: ["dogy", "project-docs", id],
+    queryFn: () => post<ProjectDoc[]>("projects/docs", { id }),
+    enabled: !!id,
+    // Pages change outside the Dogy queries.
+    staleTime: 0,
+  });
+
+export const useProjectOfPage = (pageId: string | undefined) =>
+  useQuery({
+    queryKey: ["dogy", "project-of-page", pageId],
+    queryFn: () =>
+      post<{ project: Project; feature: Feature | null } | null>(
+        "projects/of-page",
+        { pageId },
+      ),
+    enabled: !!pageId,
   });
 
 export const useMeetings = (spaceId?: string) =>
@@ -249,8 +330,12 @@ export const useDeleteItem = () =>
 
 export const useMoveItem = () =>
   useDogyMutation(
-    (input: { id: string; status: ItemStatus; position: number }) =>
-      post<WorkItem>("items/move", input),
+    (input: {
+      id: string;
+      status: ItemStatus;
+      position: number;
+      plannedDate?: string | null;
+    }) => post<WorkItem>("items/move", input),
     "Não foi possível mover. O cartão voltou ao lugar.",
     {
       // Show the card in its new place before the server answers.
@@ -263,6 +348,50 @@ export const useMoveItem = () =>
               .sort((a, b) => a.position - b.position),
         ),
     },
+  );
+
+export const useCreateProject = () =>
+  useDogyMutation(
+    (input: {
+      spaceId: string;
+      name?: string;
+      pageId?: string;
+      ownerName?: string | null;
+      summary?: string | null;
+    }) => post<Project>("projects/create", input),
+    "Não foi possível criar o projeto.",
+    {
+      getMessage: (err) =>
+        isAxiosError(err) && err.response?.status === 400
+          ? "Essa página já tem um projeto, ou não é uma página do primeiro nível."
+          : undefined,
+    },
+  );
+
+export const useUpdateProject = () =>
+  useDogyMutation(
+    (input: { id: string; ownerName?: string | null; summary?: string | null }) =>
+      post<Project>("projects/update", input),
+    "Não foi possível salvar o projeto.",
+  );
+
+export const useDeleteProject = () =>
+  useDogyMutation(
+    (id: string) => post<void>("projects/delete", { id }),
+    "Não foi possível excluir o projeto.",
+  );
+
+export const useCreateFeature = () =>
+  useDogyMutation(
+    (input: { projectId: string; name: string }) =>
+      post<Project>("features/create", input),
+    "Não foi possível criar a feature.",
+  );
+
+export const useDeleteFeature = () =>
+  useDogyMutation(
+    (id: string) => post<void>("features/delete", { id }),
+    "Não foi possível excluir a feature.",
   );
 
 type MeetingInput = {
