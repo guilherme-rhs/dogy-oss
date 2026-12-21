@@ -229,3 +229,15 @@ button[aria-expanded="false"] .chevron {
 .dropLine[data-edge="bottom"] {
     bottom: -1px;
 }
+
+/* Dogy: the thin line beside the children of an open page, in its color. */
+.guide {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    border-radius: 1px;
+    opacity: 0.55;
+    pointer-events: none;
+}

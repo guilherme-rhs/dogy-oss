@@ -36,6 +36,17 @@ import { getPageBreadcrumbs } from "@/features/page/services/page-service.ts";
 import { extractPageSlugId } from "@/lib";
 import { DocTree, type RenderRowProps } from "./doc-tree";
 import { SpaceTreeRow } from "./space-tree-row";
+import { pageColorVar, resolvePageColor } from "@/features/page/page-color";
+
+// Picked color, else the parent's, else the color of the page type.
+function getSpaceRowColor(node: SpaceTreeNode, inherited: string | null) {
+  const resolved = resolvePageColor({
+    color: node.color,
+    inheritedColor: inherited,
+    hasChildren: node.hasChildren || node.children?.length > 0,
+  });
+  return { color: pageColorVar(resolved.color), passDown: resolved.passDown };
+}
 
 interface SpaceTreeProps {
   spaceId: string;
@@ -320,6 +331,7 @@ export default function SpaceTree({
           selectedId={selectedId}
           pendingSelectionId={pressedId ?? pendingPage?.id}
           renderRow={renderRow}
+          getRowColor={getSpaceRowColor}
           onMove={handleMove}
           onToggle={handleToggle}
           readOnly={readOnly || sortBy !== "tree"}

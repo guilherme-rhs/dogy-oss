@@ -52,6 +52,7 @@ export function SpaceTreeRow({
   node,
   isOpen,
   hasChildren,
+  color,
   toggleOpen,
   rowRef,
   tabIndex,
@@ -142,12 +143,22 @@ export function SpaceTreeRow({
         isOpen={isOpen}
         hasChildren={hasChildren}
         onToggle={toggleOpen}
+        color={color}
       />
 
       <div data-page-action onClick={handleEmojiIconClick} style={{ marginRight: "4px" }}>
         <EmojiPicker
           onEmojiSelect={(emoji) => updateIcon(emoji.native)}
-          icon={node.icon || <DefaultPageIcon isBase={node.isBase} />}
+          icon={
+            node.icon || (
+              <DefaultPageIcon
+                isBase={node.isBase}
+                isFolder={hasChildren}
+                isOpen={isOpen}
+                color={color}
+              />
+            )
+          }
           readOnly={!canEdit}
           removeEmojiAction={() => updateIcon(null)}
           actionIconProps={{ tabIndex: -1 }}
@@ -176,9 +187,10 @@ interface PageArrowProps {
   isOpen: boolean;
   hasChildren: boolean;
   onToggle: () => void;
+  color?: string;
 }
 
-function PageArrow({ isOpen, hasChildren, onToggle }: PageArrowProps) {
+function PageArrow({ isOpen, hasChildren, onToggle, color }: PageArrowProps) {
   const { t } = useTranslation();
 
   if (!hasChildren) {
@@ -193,6 +205,7 @@ function PageArrow({ isOpen, hasChildren, onToggle }: PageArrowProps) {
           alignItems: "center",
           justifyContent: "center",
           flexShrink: 0,
+          color,
         }}
       >
         <IconPointFilled size={8} />
@@ -215,7 +228,12 @@ function PageArrow({ isOpen, hasChildren, onToggle }: PageArrowProps) {
         onToggle();
       }}
     >
-      <IconChevronDown className={classes.chevron} stroke={2} size={18} />
+      <IconChevronDown
+        className={classes.chevron}
+        stroke={2}
+        size={18}
+        style={color ? { color } : undefined}
+      />
     </ActionIcon>
   );
 }

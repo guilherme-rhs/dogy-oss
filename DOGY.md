@@ -25,6 +25,8 @@ por filtro. Páginas sem título ganham um número só na tela.
 - Reuniões: áudio, transcrição importada (txt, vtt, srt) e tarefa criada de um trecho.
 - Cérebro: grafo das ligações entre documentos, tarefas, reuniões e contextos.
 - Versões Tech e Não tech de cada documento.
+- Cores das páginas: automática pelo tipo (página, pasta) ou escolhida no menu da página,
+  herdada pelas subpáginas, na barra lateral, no título e nos cartões do espaço (coluna `pages.color`).
 
 O código novo está em `apps/server/src/core/dogy`, `apps/client/src/features/dogy` e
 `apps/client/src/pages/dogy`.

@@ -43,7 +43,7 @@ ler e editar a sua Dogy por um endereço MCP (o padrão que esses programas usam
 
 | Parte | O que você ganha |
 | --- | --- |
-| **Documentos** | Páginas e subpáginas por espaço, com o editor do Docmost, histórico de versões e versões Tech e Não tech de cada documento. Importa e exporta HTML e Markdown. |
+| **Documentos** | Páginas e subpáginas por espaço, com o editor do Docmost, histórico de versões e versões Tech e Não tech de cada documento. Importa e exporta HTML e Markdown. Cada página tem uma cor (automática pelo tipo ou escolhida), que as subpáginas herdam. |
 | **Gestão** | Itens (história, tarefa, bug, ideia) em kanban ou lista, com prioridade, prazo e responsável. |
 | **Reuniões** | Grave ou anexe o áudio, importe a transcrição (txt, vtt, srt), anote resumo e decisões e crie uma tarefa a partir de uma fala. |
 | **Cérebro** | Um mapa das ligações entre documentos, tarefas, reuniões e contextos, por espaço ou de todos juntos. |
@@ -54,6 +54,9 @@ ler e editar a sua Dogy por um endereço MCP (o padrão que esses programas usam
   <tr>
     <td width="50%"><img src="docs/img/reuniao.png" alt="Reunião com transcrição, resumo e decisões"><br><sub>Reunião: áudio, transcrição, resumo, decisões e ligações.</sub></td>
     <td width="50%"><img src="docs/img/cerebro.png" alt="Cérebro: mapa de ligações"><br><sub>Cérebro: o que está ligado a quê.</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/img/cores.png" alt="Páginas e pastas coloridas na barra lateral e na visão geral do espaço"><br><sub>Cores das páginas: pastas e subpáginas com a mesma cor, na barra lateral e nos cartões.</sub></td>
   </tr>
   <tr>
     <td colspan="2"><img src="docs/img/mcp.png" alt="Tela de tokens de acesso e MCP"><br><sub>Tokens de acesso: liga o MCP e mostra o passo a passo para cada programa.</sub></td>

@@ -12,6 +12,12 @@ import {
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 
+export const PAGE_COLORS = [
+  'red', 'orange', 'yellow', 'green', 'teal',
+  'blue', 'indigo', 'purple', 'pink', 'gray',
+] as const;
+export type PageColor = (typeof PAGE_COLORS)[number];
+
 export type ContentOperation = 'append' | 'prepend' | 'replace';
 
 export class UpdatePageDto extends PartialType(CreatePageDto) {
@@ -28,6 +34,11 @@ export class UpdatePageDto extends PartialType(CreatePageDto) {
   @Min(0)
   @Max(100)
   coverPosition?: number | null;
+
+  // Null goes back to the automatic color.
+  @IsOptional()
+  @IsIn(PAGE_COLORS)
+  color?: PageColor | null;
 
   @IsOptional()
   content?: string | object;

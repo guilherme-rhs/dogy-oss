@@ -8,9 +8,14 @@ import type { ISpace } from "@/features/space/types/space.types";
 import { getSpaceUrl } from "@/lib/config";
 
 export const SPACE_MODULES = [
-  { path: "gestao", label: "Gestão", icon: IconLayoutKanban },
-  { path: "reunioes", label: "Reuniões", icon: IconMicrophone },
-  { path: "cerebro", label: "Cérebro", icon: IconAffiliate },
+  { path: "gestao", label: "Gestão", icon: IconLayoutKanban, kind: "kanban" },
+  {
+    path: "reunioes",
+    label: "Reuniões",
+    icon: IconMicrophone,
+    kind: "meeting",
+  },
+  { path: "cerebro", label: "Cérebro", icon: IconAffiliate, kind: "brain" },
 ] as const;
 
 /** The map of all the user's spaces. */

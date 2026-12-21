@@ -36,6 +36,7 @@ export class PageRepo {
     'slugId',
     'title',
     'icon',
+    'color',
     'coverPhoto',
     'coverPosition',
     'coverAttribution',
@@ -66,6 +67,7 @@ export class PageRepo {
       includeContributors?: boolean;
       includeDeletedBy?: boolean;
       includeHasChildren?: boolean;
+      includeInheritedColor?: boolean;
       withLock?: boolean;
       trx?: KyselyTransaction;
     },
@@ -89,6 +91,9 @@ export class PageRepo {
       .$if(opts?.includeTextContent, (qb) => qb.select('textContent'))
       .$if(opts?.includeHasChildren, (qb) =>
         qb.select((eb) => this.withHasChildren(eb)),
+      )
+      .$if(opts?.includeInheritedColor, (qb) =>
+        qb.select((eb) => this.withInheritedColor(eb)),
       );
 
     if (opts?.includeCreator) {
@@ -366,7 +371,12 @@ export class PageRepo {
     const query = this.db
       .selectFrom('pages')
       .select(this.baseFields)
-      .select((eb) => [this.withSpace(eb), this.withLastUpdatedBy(eb)])
+      .select((eb) => [
+        this.withSpace(eb),
+        this.withLastUpdatedBy(eb),
+        this.withHasChildren(eb),
+        this.withInheritedColor(eb),
+      ])
       .where('spaceId', '=', spaceId)
       .where('deletedAt', 'is', null);
 
@@ -420,7 +430,12 @@ export class PageRepo {
     const query = this.db
       .selectFrom('pages')
       .select(this.baseFields)
-      .select((eb) => [this.withSpace(eb), this.withLastUpdatedBy(eb)])
+      .select((eb) => [
+        this.withSpace(eb),
+        this.withLastUpdatedBy(eb),
+        this.withHasChildren(eb),
+        this.withInheritedColor(eb),
+      ])
       .where(
         'spaceId',
         'in',
@@ -449,7 +464,11 @@ export class PageRepo {
     let query = this.db
       .selectFrom('pages')
       .select(this.baseFields)
-      .select((eb) => this.withSpace(eb))
+      .select((eb) => [
+        this.withSpace(eb),
+        this.withHasChildren(eb),
+        this.withInheritedColor(eb),
+      ])
       .where('creatorId', '=', creatorId)
       .where('deletedAt', 'is', null);
 
@@ -636,6 +655,21 @@ export class PageRepo {
     ).as('contributors');
   }
 
+  // Dogy: the nearest color picked on an ancestor; null when none has one.
+  withInheritedColor(_eb: ExpressionBuilder<DB, 'pages'>) {
+    return sql<string | null>`(
+      with recursive up as (
+        select p.parent_page_id, p.color, 1 as depth
+        from pages p where p.id = pages.parent_page_id
+        union all
+        select p.parent_page_id, p.color, up.depth + 1
+        from pages p join up on p.id = up.parent_page_id
+        where up.color is null and up.depth < 100
+      )
+      select color from up where color is not null limit 1
+    )`.as('inheritedColor');
+  }
+
   withHasChildren(eb: ExpressionBuilder<DB, 'pages'>) {
     return eb
       .selectFrom('pages as child')
@@ -685,6 +719,7 @@ export class PageRepo {
             'slugId',
             'title',
             'icon',
+            'color',
             'coverPhoto',
             'coverPosition',
             'coverAttribution',
@@ -716,6 +751,7 @@ export class PageRepo {
                 'p.slugId',
                 'p.title',
                 'p.icon',
+                'p.color',
                 'p.coverPhoto',
                 'p.coverPosition',
                 'p.coverAttribution',

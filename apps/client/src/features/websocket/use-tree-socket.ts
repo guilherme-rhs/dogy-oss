@@ -38,10 +38,11 @@ export const useTreeSocket = () => {
       switch (event.operation) {
         case "updateOne":
           if (event.entity[0] === "pages" && event.payload) {
-            const { title, icon, isBase, updatedAt } = event.payload;
+            const { title, icon, color, isBase, updatedAt } = event.payload;
             const patch: Partial<SpaceTreeNode> = {};
             if (title !== undefined) patch.name = title;
             if (icon !== undefined) patch.icon = icon;
+            if (color !== undefined) patch.color = color;
             if (isBase !== undefined) patch.isBase = isBase;
             if (updatedAt) patch.updatedAt = updatedAt;
             if (Object.keys(patch).length) {

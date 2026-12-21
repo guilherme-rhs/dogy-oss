@@ -91,6 +91,8 @@ export class PageController {
       includeLastUpdatedBy: true,
       includeContributors: true,
       includeDeletedBy: true,
+      includeHasChildren: true,
+      includeInheritedColor: true,
     });
 
     if (

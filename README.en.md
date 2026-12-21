@@ -43,7 +43,7 @@ edit your Dogy through an MCP address (the standard these programs use to talk t
 
 | Part | What you get |
 | --- | --- |
-| **Documents** | Pages and subpages per space, with the Docmost editor, version history and Tech and Non-tech versions of each document. Imports and exports HTML and Markdown. |
+| **Documents** | Pages and subpages per space, with the Docmost editor, version history and Tech and Non-tech versions of each document. Imports and exports HTML and Markdown. Each page has a color (automatic by type, or picked), which its subpages inherit. |
 | **Work items** | Items (story, task, bug, idea) on a kanban board or a list, with priority, due date and assignee. |
 | **Meetings** | Record or attach the audio, import the transcript (txt, vtt, srt), write the summary and decisions, and create a task from a line. |
 | **Brain** | A map of the links between documents, tasks, meetings and contexts, per space or all together. |
@@ -54,6 +54,9 @@ edit your Dogy through an MCP address (the standard these programs use to talk t
   <tr>
     <td width="50%"><img src="docs/img/reuniao.png" alt="Meeting with transcript, summary and decisions"><br><sub>Meeting: audio, transcript, summary, decisions and links.</sub></td>
     <td width="50%"><img src="docs/img/cerebro.png" alt="Brain: map of links"><br><sub>Brain: what is linked to what.</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/img/cores.png" alt="Colored pages and folders in the sidebar and the space overview"><br><sub>Page colors: folders and their subpages share a color, in the sidebar and on the cards.</sub></td>
   </tr>
   <tr>
     <td colspan="2"><img src="docs/img/mcp.png" alt="Access tokens and MCP screen"><br><sub>Access tokens: turns on MCP and shows the steps for each program.</sub></td>

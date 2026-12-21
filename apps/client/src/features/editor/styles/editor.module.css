@@ -181,3 +181,29 @@
     );
 }
 
+
+/* Dogy: a bar in the page color beside the title. */
+.titleAccent {
+    position: relative;
+
+    &[data-accent]::before {
+        content: "";
+        position: absolute;
+        left: calc(3rem - 16px);
+        top: 0.3em;
+        bottom: 0.3em;
+        width: 4px;
+        border-radius: 2px;
+        background-color: var(--page-accent);
+        pointer-events: none;
+        z-index: 1;
+
+        @media (max-width: $mantine-breakpoint-sm) {
+            left: 4px;
+        }
+
+        @media print {
+            display: none;
+        }
+    }
+}

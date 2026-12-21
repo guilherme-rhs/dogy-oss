@@ -18,3 +18,20 @@
   /* keeps the spaces around separators once text runs become flex items */
   white-space: pre;
 }
+
+/* Dogy: a thin bar in the page color, like a colored folder. */
+.entry[data-colored] {
+  position: relative;
+  padding-left: 10px;
+}
+
+.entry[data-colored]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  width: 3px;
+  border-radius: 2px;
+  background-color: var(--page-accent);
+}

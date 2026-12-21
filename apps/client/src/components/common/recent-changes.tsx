@@ -52,6 +52,7 @@ export default function RecentChanges({ spaceId }: Props) {
                     title={getPageTitle(page.title, page.isBase, t)}
                     icon={page.icon}
                     isBase={page.isBase}
+                    colorSource={page}
                     onMouseEnter={() => prefetchPage(page.id)}
                     onMouseLeave={cancelPagePrefetch}
                     meta={

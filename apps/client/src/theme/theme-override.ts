@@ -1,6 +1,7 @@
 import "@fontsource-variable/inter";
 import "./global.css";
 import "./responsive.css";
+import "./page-colors.css";
 import { rem } from "@mantine/core";
 import type { MantineThemeOverride } from "@mantine/core";
 import { dogyComponents } from "./components";

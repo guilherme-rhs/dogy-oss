@@ -7,6 +7,10 @@ export interface IPage {
   title: string;
   content: string;
   icon: string;
+  /** Dogy: picked color; null means automatic. */
+  color?: string | null;
+  /** Dogy: nearest color picked on an ancestor, when the server sends it. */
+  inheritedColor?: string | null;
   coverPhoto: string | null;
   coverPosition?: number | null;
   coverAttribution?: CoverAttribution | null;
@@ -87,6 +91,7 @@ export interface IPageInput {
   title: string;
   parentPageId: string;
   icon: string;
+  color: string | null;
   coverPhoto: string | null;
   coverPosition: number | null;
   position: string;

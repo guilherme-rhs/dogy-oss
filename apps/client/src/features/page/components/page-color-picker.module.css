@@ -1,0 +1,54 @@
+.picker {
+  padding: 4px 8px 6px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  justify-items: center;
+  gap: 8px;
+  padding-block: 4px;
+}
+
+.swatch {
+  cursor: pointer;
+  border: 0;
+}
+
+.auto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px 4px;
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-sm);
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+    }
+  }
+}
+
+.autoCheck {
+  margin-left: auto;
+}
+
+/* A finger needs more room. */
+@media (max-width: 61.99em), (pointer: coarse) {
+  /* 5 x 32px plus gaps must fit the 220px menu. */
+  .grid {
+    gap: 6px;
+  }
+
+  .swatch {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  .auto {
+    min-height: 44px;
+  }
+}

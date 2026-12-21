@@ -1353,5 +1353,8 @@
   "Installation code": "Código de instalação",
   "It is in the terminal where Dogy was installed, so that only you can create the first account.": "Está no terminal em que a Dogy foi instalada. Assim, só você cria a primeira conta.",
   "Enter the installation code": "Digite o código de instalação",
-  "Wrong installation code": "Código de instalação errado"
+  "Wrong installation code": "Código de instalação errado",
+  "Automatic": "Automática",
+  "Folder": "Pasta",
+  "Page color: {{color}}": "Cor da página: {{color}}"
 }

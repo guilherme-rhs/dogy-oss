@@ -743,11 +743,16 @@ apps/client/src/features/page/components/header/page-header-menu.tsx
 apps/client/src/features/page/components/header/page-header.module.css
 apps/client/src/features/page/components/header/page-header.tsx
 apps/client/src/features/page/components/move-page-modal.tsx
+apps/client/src/features/page/components/page-color-picker.module.css
+apps/client/src/features/page/components/page-color-picker.tsx
 apps/client/src/features/page/components/page-import-modal.tsx
 apps/client/src/features/page/hooks/use-delete-page-modal.tsx
+apps/client/src/features/page/hooks/use-page-color.ts
 apps/client/src/features/page/hooks/use-page-prefetch.test.tsx
 apps/client/src/features/page/hooks/use-page-prefetch.ts
 apps/client/src/features/page/hooks/use-restore-page-modal.tsx
+apps/client/src/features/page/page-color.test.ts
+apps/client/src/features/page/page-color.ts
 apps/client/src/features/page/page.utils.ts
 apps/client/src/features/page/queries/page-query.ts
 apps/client/src/features/page/queries/page-trash-favorites.test.tsx
@@ -1114,6 +1119,7 @@ apps/client/src/theme/notification-tone.ts
 apps/client/src/theme/notifications.module.css
 apps/client/src/theme/notifications.test.tsx
 apps/client/src/theme/notifications.tsx
+apps/client/src/theme/page-colors.css
 apps/client/src/theme/responsive.css
 apps/client/src/theme/theme-override.test.ts
 apps/client/src/theme/theme-override.ts
@@ -1690,6 +1696,7 @@ apps/server/src/database/migrations/20261218T120000-dogy-poc.ts
 apps/server/src/database/migrations/20261218T180000-dogy-spaces.ts
 apps/server/src/database/migrations/20261219T090000-dogy-access-tokens.ts
 apps/server/src/database/migrations/20261219T150000-dogy-token-uses-date.ts
+apps/server/src/database/migrations/20261221T120000-dogy-page-color.ts
 apps/server/src/database/pagination/cursor-pagination.spec.ts
 apps/server/src/database/pagination/cursor-pagination.ts
 apps/server/src/database/pagination/pagination-options.ts

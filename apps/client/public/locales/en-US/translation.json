@@ -1350,5 +1350,8 @@
   "Installation code": "Installation code",
   "It is in the terminal where Dogy was installed, so that only you can create the first account.": "It is in the terminal where Dogy was installed, so that only you can create the first account.",
   "Enter the installation code": "Enter the installation code",
-  "Wrong installation code": "Wrong installation code"
+  "Wrong installation code": "Wrong installation code",
+  "Automatic": "Automatic",
+  "Folder": "Folder",
+  "Page color: {{color}}": "Page color: {{color}}"
 }

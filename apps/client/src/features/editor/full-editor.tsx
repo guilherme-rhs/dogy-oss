@@ -59,6 +59,9 @@ export interface FullEditorProps {
   canComment?: boolean;
   hasCover?: boolean;
   showToolbar: boolean;
+  /** Dogy: CSS color of the page, shown beside the title. */
+  accentColor?: string;
+  accentLabel?: string;
 }
 
 export function FullEditor({
@@ -74,6 +77,8 @@ export function FullEditor({
   canComment,
   hasCover,
   showToolbar,
+  accentColor,
+  accentLabel,
 }: FullEditorProps) {
   const { t } = useTranslation();
   const handleImageLink = useImageLinkNavigation();
@@ -115,13 +120,24 @@ export function FullEditor({
             )}
           </div>
         )}
-        <MemoizedTitleEditor
-          pageId={pageId}
-          slugId={slugId}
-          title={title}
-          spaceSlug={spaceSlug}
-          editable={editable}
-        />
+        <div
+          className={classes.titleAccent}
+          data-accent={accentColor ? true : undefined}
+          style={
+            accentColor
+              ? ({ "--page-accent": accentColor } as React.CSSProperties)
+              : undefined
+          }
+          title={accentLabel}
+        >
+          <MemoizedTitleEditor
+            pageId={pageId}
+            slugId={slugId}
+            title={title}
+            spaceSlug={spaceSlug}
+            editable={editable}
+          />
+        </div>
       </div>
       <PageByline
         pageId={pageId}

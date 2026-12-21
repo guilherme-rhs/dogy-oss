@@ -21,6 +21,8 @@ import { DocumentTitle } from "@/components/ui/document-title.tsx";
 import { PageCover } from "@/features/page-cover/components/page-cover.tsx";
 import { PageFormattingToolbar } from "@/features/editor/components/fixed-toolbar/fixed-toolbar";
 import { useAudience } from "@/features/dogy/components/page-tools";
+import { usePageColor } from "@/features/page/hooks/use-page-color";
+import { pageColorVar } from "@/features/page/page-color";
 import { PlainVersion } from "@/features/dogy/components/plain-version";
 import {
   PageLoadingContent,
@@ -86,6 +88,7 @@ function PageContent({ pageSlug }: { pageSlug: string | undefined }) {
   const showPlain = audience === "nao_tech" && !page?.deletedAt;
 
   const layout = usePageLayout(page);
+  const pageColor = usePageColor(page);
   const loading =
     (isPending && !!pageId) ||
     (!!page && !pageError && !space && spaceQuery.isPending);
@@ -152,6 +155,12 @@ function PageContent({ pageSlug }: { pageSlug: string | undefined }) {
               canComment={canComment}
               hasCover={layout.hasCover}
               showToolbar={layout.showToolbar}
+              accentColor={pageColor ? pageColorVar(pageColor.color) : undefined}
+              accentLabel={
+                pageColor
+                  ? t(pageColor.kind === "folder" ? "Folder" : "Page")
+                  : undefined
+              }
             />
           )}
           <MemoizedHistoryModal pageId={page.id} />

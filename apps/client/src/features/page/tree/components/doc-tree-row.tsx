@@ -35,6 +35,8 @@ type Props<T extends object> = {
   node: TreeNode<T>;
   level: number;
   isLastSibling: boolean;
+  color?: string;
+  guides?: string[];
   openIds: ReadonlySet<string>;
   selectedId?: string;
   // Roving tabindex: the single row that currently carries tabIndex={0}.
@@ -57,6 +59,8 @@ type Props<T extends object> = {
 };
 
 const DRAG_TYPE = 'doc-tree-item';
+// Center of the 20 px chevron at the start of each row.
+const GUIDE_OFFSET = 10;
 const AUTO_EXPAND_MS = 500;
 
 function DocTreeRowInner<T extends object>(props: Props<T>) {
@@ -64,6 +68,8 @@ function DocTreeRowInner<T extends object>(props: Props<T>) {
     node,
     level,
     isLastSibling,
+    color,
+    guides,
     openIds,
     selectedId,
     activeId,
@@ -324,6 +330,17 @@ function DocTreeRowInner<T extends object>(props: Props<T>) {
       className={styles.rowWrapper}
       style={{ paddingLeft: level * indentPerLevel }}
     >
+      {guides?.map((guide, depth) => (
+        <span
+          key={depth}
+          aria-hidden
+          className={styles.guide}
+          style={{
+            left: depth * indentPerLevel + GUIDE_OFFSET,
+            backgroundColor: guide,
+          }}
+        />
+      ))}
       <div
         className={rowClassName ? `${styles.node} ${rowClassName}` : styles.node}
         data-dragging={isDragging || undefined}
@@ -344,6 +361,7 @@ function DocTreeRowInner<T extends object>(props: Props<T>) {
           isSelected,
           isDragging,
           isReceivingDrop: receivingDrop,
+          color,
           rowRef,
           tabIndex: activeId === node.id ? 0 : -1,
           treeItemProps,
@@ -375,6 +393,8 @@ function arePropsEqual<T extends object>(
   if (prev.node !== next.node) return false;
   if (prev.level !== next.level) return false;
   if (prev.isLastSibling !== next.isLastSibling) return false;
+  if (prev.color !== next.color) return false;
+  if ((prev.guides ?? []).join() !== (next.guides ?? []).join()) return false;
   if (prev.readOnly !== next.readOnly) return false;
   if (prev.contextId !== next.contextId) return false;
   if (prev.indentPerLevel !== next.indentPerLevel) return false;

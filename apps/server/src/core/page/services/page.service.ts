@@ -267,14 +267,14 @@ export class PageService {
     updatePageDto: UpdatePageDto,
     user: User,
   ): Promise<Page> {
-    const { title, icon, content, operation, format } = updatePageDto;
+    const { title, icon, color, content, operation, format } = updatePageDto;
     const hasContentUpdate = Boolean(content && operation && format);
     const coverFields = await this.resolveCoverFields(
       page,
       updatePageDto,
       user,
     );
-    const otherFields = { icon, ...coverFields };
+    const otherFields = { icon, color, ...coverFields };
 
     const edit = await executeTx(this.db, async (trx) => {
       const current = await this.pageRepo.findById(page.id, {
@@ -552,6 +552,7 @@ export class PageService {
         'slugId',
         'title',
         'icon',
+        'color',
         'coverPhoto',
         'position',
         'parentPageId',
@@ -1050,6 +1051,7 @@ export class PageService {
         slugId: pageFromMap.newSlugId,
         title: title,
         icon: page.icon,
+        color: page.color ?? null,
         coverPhoto,
         coverPosition: page.coverPosition,
         coverAttribution: page.coverAttribution,

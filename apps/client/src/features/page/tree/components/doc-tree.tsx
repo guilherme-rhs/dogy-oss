@@ -24,6 +24,8 @@ export type RenderRowProps<T extends object> = {
   isSelected: boolean;
   isDragging: boolean;
   isReceivingDrop: 'before' | 'after' | 'make-child' | null;
+  // Dogy: the row's color from getRowColor (a CSS color), if any.
+  color?: string;
 
   rowRef: Ref<HTMLElement>;
   // Roving tabindex: exactly one row in the tree carries tabIndex={0} (the
@@ -77,6 +79,13 @@ export type DocTreeProps<T extends object> = {
   onToggle: (id: string, isOpen: boolean) => void;
   onSelect?: (id: string) => void;
 
+  // Dogy: a color for each row, given what its parent passes down. The open
+  // rows draw a thin guide line in their color beside their children.
+  getRowColor?: (
+    node: TreeNode<T>,
+    inherited: string | null,
+  ) => { color: string; passDown: string | null };
+
   readOnly?: boolean;
   disableDrag?: (node: TreeNode<T>) => boolean;
   disableDrop?: (node: TreeNode<T>) => boolean;
@@ -103,6 +112,9 @@ type FlatRow<T extends object> = {
   node: TreeNode<T>;
   level: number;
   isLastSibling: boolean;
+  color?: string;
+  // Colors of the ancestors' guide lines, from the root down.
+  guides?: string[];
 };
 
 // DFS-walk the tree, emitting only the visible nodes (root nodes always, plus
@@ -112,19 +124,37 @@ function flattenVisible<T extends object>(
   data: TreeNode<T>[],
   openIds: ReadonlySet<string>,
   sortSiblings?: DocTreeProps<T>['sortSiblings'],
+  getRowColor?: DocTreeProps<T>['getRowColor'],
 ): FlatRow<T>[] {
   const out: FlatRow<T>[] = [];
-  const walk = (siblings: TreeNode<T>[], level: number) => {
+  const walk = (
+    siblings: TreeNode<T>[],
+    level: number,
+    inherited: string | null,
+    guides: string[] | undefined,
+  ) => {
     const nodes = sortSiblings ? sortSiblings(siblings) : siblings;
     for (let i = 0; i < nodes.length; i++) {
       const node = nodes[i];
-      out.push({ node, level, isLastSibling: i === nodes.length - 1 });
+      const resolved = getRowColor?.(node, inherited);
+      out.push({
+        node,
+        level,
+        isLastSibling: i === nodes.length - 1,
+        color: resolved?.color,
+        guides,
+      });
       if (openIds.has(node.id) && node.children?.length) {
-        walk(node.children, level + 1);
+        walk(
+          node.children,
+          level + 1,
+          resolved?.passDown ?? null,
+          resolved ? [...(guides ?? []), resolved.color] : undefined,
+        );
       }
     }
   };
-  walk(data, 0);
+  walk(data, 0, null, getRowColor ? [] : undefined);
   return out;
 }
 
@@ -149,6 +179,7 @@ function DocTreeInner<T extends object>(
     onMove,
     onToggle,
     onSelect,
+    getRowColor,
     readOnly = false,
     disableDrag,
     disableDrop,
@@ -202,8 +233,8 @@ function DocTreeInner<T extends object>(
 
   // Only expanded branches need to be ordered for the virtual list.
   const flat = useMemo(
-    () => flattenVisible(data, openIds, sortSiblings),
-    [data, openIds, sortSiblings],
+    () => flattenVisible(data, openIds, sortSiblings, getRowColor),
+    [data, openIds, sortSiblings, getRowColor],
   );
 
   // Membership lookup for the flat list. Used to validate activeId/selectedId
@@ -557,6 +588,8 @@ function DocTreeInner<T extends object>(
                 node={row.node}
                 level={row.level}
                 isLastSibling={row.isLastSibling}
+                color={row.color}
+                guides={row.guides}
                 openIds={openIds}
                 selectedId={pendingSelectionId ?? selectedId}
                 activeId={effectiveActiveId}

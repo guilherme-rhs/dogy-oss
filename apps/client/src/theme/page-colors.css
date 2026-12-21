@@ -1,0 +1,29 @@
+/*
+ * Dogy page colors (features/page/page-color.ts).
+ * Soft tones: a darker shade on the light theme, a lighter one on the dark theme.
+ */
+:root {
+  --dogy-page-red: var(--mantine-color-red-6);
+  --dogy-page-orange: var(--mantine-color-orange-6);
+  --dogy-page-yellow: var(--mantine-color-yellow-7);
+  --dogy-page-green: var(--mantine-color-green-6);
+  --dogy-page-teal: var(--mantine-color-teal-6);
+  --dogy-page-blue: var(--mantine-color-blue-6);
+  --dogy-page-indigo: var(--mantine-color-indigo-5);
+  --dogy-page-purple: var(--mantine-color-grape-6);
+  --dogy-page-pink: var(--mantine-color-pink-5);
+  --dogy-page-gray: var(--mantine-color-gray-6);
+}
+
+:root[data-mantine-color-scheme="dark"] {
+  --dogy-page-red: var(--mantine-color-red-4);
+  --dogy-page-orange: var(--mantine-color-orange-4);
+  --dogy-page-yellow: var(--mantine-color-yellow-4);
+  --dogy-page-green: var(--mantine-color-green-4);
+  --dogy-page-teal: var(--mantine-color-teal-4);
+  --dogy-page-blue: var(--mantine-color-blue-4);
+  --dogy-page-indigo: var(--mantine-color-indigo-3);
+  --dogy-page-purple: var(--mantine-color-grape-4);
+  --dogy-page-pink: var(--mantine-color-pink-4);
+  --dogy-page-gray: var(--mantine-color-dark-2);
+}

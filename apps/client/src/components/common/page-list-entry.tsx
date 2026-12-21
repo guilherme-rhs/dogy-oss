@@ -1,9 +1,10 @@
-import { ReactNode } from "react";
+import { CSSProperties, ReactNode } from "react";
 import { Text, UnstyledButton } from "@mantine/core";
 import { Link } from "react-router-dom";
 import { PageListIcon } from "@/components/common/page-list-icon";
 import rowClasses from "@/components/ui/clickable-table-row.module.css";
 import classes from "./page-list-entry.module.css";
+import { pageColorVar, resolvePageColor } from "@/features/page/page-color";
 
 type PageListEntryProps = {
   to: string;
@@ -11,6 +12,12 @@ type PageListEntryProps = {
   icon?: string | null;
   isBase?: boolean;
   meta: ReactNode;
+  /** Dogy: page color data; the entry shows the color when given. */
+  colorSource?: {
+    color?: string | null;
+    inheritedColor?: string | null;
+    hasChildren?: boolean;
+  };
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
 };
@@ -21,13 +28,27 @@ export function PageListEntry({
   icon,
   isBase,
   meta,
+  colorSource,
   onMouseEnter,
   onMouseLeave,
 }: PageListEntryProps) {
+  const resolved = colorSource ? resolvePageColor(colorSource) : null;
+  const color = resolved ? pageColorVar(resolved.color) : undefined;
   return (
-    <div className={classes.entry}>
+    <div
+      className={classes.entry}
+      data-colored={color ? true : undefined}
+      style={
+        color ? ({ "--page-accent": color } as CSSProperties) : undefined
+      }
+    >
       <span className={classes.icon}>
-        <PageListIcon icon={icon} isBase={isBase} />
+        <PageListIcon
+          icon={icon}
+          isBase={isBase}
+          isFolder={resolved?.kind === "folder"}
+          color={color}
+        />
       </span>
       <UnstyledButton
         className={rowClasses.link}

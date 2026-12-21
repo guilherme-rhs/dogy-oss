@@ -1,7 +1,13 @@
+import { useState } from "react";
 import { useSetAtom, useStore } from "jotai";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { ActionIcon, Menu, rem } from "@mantine/core";
+import { PageColorPicker } from "@/features/page/components/page-color-picker";
+import { useUpdatePageMutation } from "@/features/page/queries/page-query.ts";
+import localEmitter from "@/lib/local-emitter";
+import type { UpdateEvent } from "@/features/websocket/types";
+import type { PageColor } from "@/features/page/page-color";
 import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import {
@@ -70,6 +76,35 @@ export function NodeMenu({ node, canEdit }: NodeMenuProps) {
   const addFavorite = useAddFavoriteMutation();
   const removeFavorite = useRemoveFavoriteMutation();
   const isFavorited = favoriteIds.has(node.id);
+  const [menuOpened, setMenuOpened] = useState(false);
+  const updatePageMutation = useUpdatePageMutation();
+
+  const handleColor = (color: PageColor | null) => {
+    setMenuOpened(false);
+    const previous = node.color ?? null;
+    if (previous === color) return;
+    setData((tree) => treeModel.update(tree, node.id, { color }));
+    updatePageMutation
+      .mutateAsync({ pageId: node.id, color })
+      .then((data) => {
+        const event: UpdateEvent = {
+          operation: "updateOne",
+          spaceId: node.spaceId,
+          entity: ["pages"],
+          id: node.id,
+          payload: {
+            color,
+            parentPageId: data.parentPageId,
+            updatedAt: data.updatedAt,
+          },
+        };
+        localEmitter.emit("message", event);
+        emit(event);
+      })
+      .catch(() => {
+        setData((tree) => treeModel.update(tree, node.id, { color: previous }));
+      });
+  };
 
   const handleCopyLink = () => {
     const pageUrl =
@@ -130,7 +165,7 @@ export function NodeMenu({ node, canEdit }: NodeMenuProps) {
 
   return (
     <>
-      <Menu shadow="md" width={200}>
+      <Menu shadow="md" width={220} opened={menuOpened} onChange={setMenuOpened}>
         <Menu.Target>
           <ActionIcon
             variant="subtle"
@@ -224,6 +259,13 @@ export function NodeMenu({ node, canEdit }: NodeMenuProps) {
               >
                 {t("Copy to space")}
               </Menu.Item>
+
+              <Menu.Divider />
+              <Menu.Label>{t("Color")}</Menu.Label>
+              <PageColorPicker
+                value={node.color ?? null}
+                onChange={handleColor}
+              />
 
               <Menu.Divider />
               <Menu.Item
