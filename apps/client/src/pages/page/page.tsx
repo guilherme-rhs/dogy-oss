@@ -23,6 +23,7 @@ import { PageFormattingToolbar } from "@/features/editor/components/fixed-toolba
 import { useAudience } from "@/features/dogy/components/page-tools";
 import { usePageColor } from "@/features/page/hooks/use-page-color";
 import { pageColorVar } from "@/features/page/page-color";
+import { rootIconImage } from "@/features/dogy/page-icon-image/page-icon-image.ts";
 import { PlainVersion } from "@/features/dogy/components/plain-version";
 import {
   PageLoadingContent,
@@ -156,6 +157,7 @@ function PageContent({ pageSlug }: { pageSlug: string | undefined }) {
               hasCover={layout.hasCover}
               showToolbar={layout.showToolbar}
               accentColor={pageColor ? pageColorVar(pageColor.color) : undefined}
+              iconImage={rootIconImage(page)}
               accentLabel={
                 pageColor
                   ? t(pageColor.kind === "folder" ? "Folder" : "Page")

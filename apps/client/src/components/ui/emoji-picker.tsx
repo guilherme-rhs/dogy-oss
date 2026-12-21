@@ -3,6 +3,7 @@ import {
   ActionIcon,
   Popover,
   Button,
+  Group,
   useMantineColorScheme,
 } from "@mantine/core";
 import { useClickOutside, useDisclosure, useWindowEvent } from "@mantine/hooks";
@@ -30,6 +31,12 @@ export interface EmojiPickerInterface {
   onEmojiSelect: (emoji: any) => void;
   icon: ReactNode;
   removeEmojiAction?: () => void;
+  /** Dogy: picture icon actions, shown above the emoji list. */
+  imageActions?: {
+    onUpload: () => void;
+    onRemove?: () => void;
+    busy?: boolean;
+  };
   readOnly: boolean;
   actionIconProps?: {
     size?: string;
@@ -43,6 +50,7 @@ function EmojiPicker({
   onEmojiSelect,
   icon,
   removeEmojiAction,
+  imageActions,
   readOnly,
   actionIconProps,
 }: EmojiPickerInterface) {
@@ -134,6 +142,42 @@ function EmojiPicker({
       </Popover.Target>
       <Suspense fallback={null}>
         <Popover.Dropdown style={{ border: "none", boxShadow: "none" }} ref={setDropdown}>
+          {imageActions && (
+            <Group
+              gap="xs"
+              p="xs"
+              mb={4}
+              style={{
+                background: "var(--mantine-color-body)",
+                border: "1px solid var(--mantine-color-default-border)",
+                borderRadius: "var(--mantine-radius-md)",
+              }}
+            >
+              <Button
+                variant="light"
+                size="xs"
+                loading={imageActions.busy}
+                onClick={() => {
+                  handlers.close();
+                  imageActions.onUpload();
+                }}
+              >
+                {t("Upload image")}
+              </Button>
+              {imageActions.onRemove && (
+                <Button
+                  variant="default"
+                  size="xs"
+                  onClick={() => {
+                    handlers.close();
+                    imageActions.onRemove?.();
+                  }}
+                >
+                  {t("Remove image")}
+                </Button>
+              )}
+            </Group>
+          )}
           <Picker
             onEmojiSelect={handleEmojiSelect}
             perLine={8}

@@ -11,6 +11,7 @@ import { buildPageUrl, getPageTitle } from "@/features/page/page.utils";
 import { formattedDate } from "@/lib/time";
 import { useFavoritesQuery } from "@/features/favorite/queries/favorite-query";
 import { usePagePrefetch } from "@/features/page/hooks/use-page-prefetch";
+import { rootIconImage } from "@/features/dogy/page-icon-image/page-icon-image.ts";
 import { PageListEntry } from "@/components/common/page-list-entry";
 import { IconStar } from "@tabler/icons-react";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -64,6 +65,7 @@ export default function FavoritesPages({ spaceId }: Props) {
                       )}
                       title={getPageTitle(fav.page.title, fav.page.isBase, t)}
                       icon={fav.page.icon}
+                      iconImage={rootIconImage(fav.page)}
                       isBase={fav.page.isBase}
                       onMouseEnter={() => prefetchPage(fav.page.id)}
                       onMouseLeave={cancelPagePrefetch}

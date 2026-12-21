@@ -1377,5 +1377,7 @@
   "Slide {{n}} of {{total}}": "Slide {{n}} de {{total}}",
   "Hidden slide": "Slide oculto",
   "Speaker notes": "Anotações do apresentador",
-  "This presentation has no slides": "Esta apresentação não tem slides"
+  "This presentation has no slides": "Esta apresentação não tem slides",
+  "Could not save the icon picture": "Não foi possível salvar a imagem do ícone",
+  "Use a PNG, JPG, SVG or WebP picture up to 1 MB": "Use uma imagem PNG, JPG, SVG ou WebP de até 1 MB"
 }

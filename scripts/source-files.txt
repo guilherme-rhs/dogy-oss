@@ -222,6 +222,11 @@ apps/client/src/features/dogy/file-preview/preview-states.tsx
 apps/client/src/features/dogy/file-preview/sheet-viewer.tsx
 apps/client/src/features/dogy/file-preview/xlsx-reader.ts
 apps/client/src/features/dogy/force-layout.ts
+apps/client/src/features/dogy/page-icon-image/page-icon-image-view.tsx
+apps/client/src/features/dogy/page-icon-image/page-icon-image.module.css
+apps/client/src/features/dogy/page-icon-image/page-icon-image.test.ts
+apps/client/src/features/dogy/page-icon-image/page-icon-image.ts
+apps/client/src/features/dogy/page-icon-image/use-page-icon-image.tsx
 apps/client/src/features/dogy/place-labels.ts
 apps/client/src/features/dogy/space-modules.ts
 apps/client/src/features/editor/atoms/editor-atoms.ts
@@ -1497,6 +1502,8 @@ apps/server/src/core/page/page-cover.constants.ts
 apps/server/src/core/page/page-cover.types.ts
 apps/server/src/core/page/page-cover.utils.spec.ts
 apps/server/src/core/page/page-cover.utils.ts
+apps/server/src/core/page/page-icon-image.utils.spec.ts
+apps/server/src/core/page/page-icon-image.utils.ts
 apps/server/src/core/page/page-property-reader.ts
 apps/server/src/core/page/page-property.constants.ts
 apps/server/src/core/page/page.controller.duplicate.spec.ts
@@ -1710,6 +1717,7 @@ apps/server/src/database/migrations/20261218T180000-dogy-spaces.ts
 apps/server/src/database/migrations/20261219T090000-dogy-access-tokens.ts
 apps/server/src/database/migrations/20261219T150000-dogy-token-uses-date.ts
 apps/server/src/database/migrations/20261221T120000-dogy-page-color.ts
+apps/server/src/database/migrations/20261221T140000-dogy-page-icon-image.ts
 apps/server/src/database/pagination/cursor-pagination.spec.ts
 apps/server/src/database/pagination/cursor-pagination.ts
 apps/server/src/database/pagination/pagination-options.ts

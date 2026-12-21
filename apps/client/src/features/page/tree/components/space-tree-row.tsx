@@ -10,6 +10,9 @@ import {
 
 import EmojiPicker from "@/components/ui/emoji-picker.tsx";
 import { DefaultPageIcon } from "@/components/common/page-list-icon";
+import { PageIconImage } from "@/features/dogy/page-icon-image/page-icon-image-view";
+import { rootIconImage } from "@/features/dogy/page-icon-image/page-icon-image.ts";
+import { usePageIconImage } from "@/features/dogy/page-icon-image/use-page-icon-image";
 import { buildPageUrl } from "@/features/page/page.utils.ts";
 import { getPageTitle } from "@/features/page/page.utils";
 import { usePagePrefetch } from "@/features/page/hooks/use-page-prefetch";
@@ -66,6 +69,8 @@ export function SpaceTreeRow({
   const updatePageMutation = useUpdatePageMutation();
   const setTreeData = useSetAtom(treeDataAtom);
   const emit = useQueryEmit();
+  const iconImage = usePageIconImage(node);
+  const isRootPage = !node.parentPageId;
   const { prefetch: prefetchPage, cancel: cancelPagePrefetch } =
     usePagePrefetch();
   const [mobileSidebarOpened] = useAtom(mobileSidebarAtom);
@@ -149,20 +154,36 @@ export function SpaceTreeRow({
       <div data-page-action onClick={handleEmojiIconClick} style={{ marginRight: "4px" }}>
         <EmojiPicker
           onEmojiSelect={(emoji) => updateIcon(emoji.native)}
-          icon={
-            node.icon || (
+          icon={(() => {
+            const fallback = node.icon || (
               <DefaultPageIcon
                 isBase={node.isBase}
                 isFolder={hasChildren}
                 isOpen={isOpen}
                 color={color}
               />
-            )
-          }
+            );
+            const picture = rootIconImage(node);
+            return picture ? (
+              <PageIconImage src={picture} fallback={fallback} />
+            ) : (
+              fallback
+            );
+          })()}
           readOnly={!canEdit}
           removeEmojiAction={() => updateIcon(null)}
+          imageActions={
+            isRootPage && canEdit
+              ? {
+                  onUpload: iconImage.pick,
+                  onRemove: node.iconImage ? iconImage.remove : undefined,
+                  busy: iconImage.busy,
+                }
+              : undefined
+          }
           actionIconProps={{ tabIndex: -1 }}
         />
+        {isRootPage && canEdit && iconImage.input}
       </div>
 
       <span className={classes.text}>{getPageTitle(node.name, node.isBase, t)}</span>

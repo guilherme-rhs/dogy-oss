@@ -35,6 +35,13 @@ export class UpdatePageDto extends PartialType(CreatePageDto) {
   @Max(100)
   coverPosition?: number | null;
 
+  // Dogy: an uploaded picture used as the icon of a top-level page.
+  // Null removes it. Must be a cover-type upload of this same page.
+  @IsOptional()
+  @IsString()
+  @MaxLength(1024)
+  iconImage?: string | null;
+
   // Null goes back to the automatic color.
   @IsOptional()
   @IsIn(PAGE_COLORS)

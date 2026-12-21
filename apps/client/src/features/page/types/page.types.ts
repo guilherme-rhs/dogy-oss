@@ -9,6 +9,8 @@ export interface IPage {
   icon: string;
   /** Dogy: picked color; null means automatic. */
   color?: string | null;
+  /** Dogy: picture used as icon; shown only on top-level pages. */
+  iconImage?: string | null;
   /** Dogy: nearest color picked on an ancestor, when the server sends it. */
   inheritedColor?: string | null;
   coverPhoto: string | null;
@@ -92,6 +94,7 @@ export interface IPageInput {
   parentPageId: string;
   icon: string;
   color: string | null;
+  iconImage: string | null;
   coverPhoto: string | null;
   coverPosition: number | null;
   position: string;

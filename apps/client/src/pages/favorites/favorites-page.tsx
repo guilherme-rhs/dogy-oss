@@ -12,6 +12,7 @@ import { buildPageUrl, getPageTitle } from "@/features/page/page.utils";
 import { formattedDate } from "@/lib/time";
 import { useFavoritesQuery } from "@/features/favorite/queries/favorite-query";
 import { IconStar } from "@tabler/icons-react";
+import { rootIconImage } from "@/features/dogy/page-icon-image/page-icon-image.ts";
 import { PageListEntry } from "@/components/common/page-list-entry";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tag } from "@/components/ui/tag";
@@ -74,6 +75,7 @@ export default function FavoritesPage() {
                             t,
                           )}
                           icon={fav.page.icon}
+                          iconImage={rootIconImage(fav.page)}
                           isBase={fav.page.isBase}
                           meta={t("Starred {{time}}", {
                             time: formattedDate(new Date(fav.createdAt)),

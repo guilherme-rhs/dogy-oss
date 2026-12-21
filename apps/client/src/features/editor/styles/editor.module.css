@@ -182,6 +182,16 @@
 }
 
 
+/* Dogy: picture icon of a top-level page, above the title. */
+.titleIconImage {
+    padding: 0.5rem 3rem 0;
+
+    @media (max-width: $mantine-breakpoint-sm) {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+}
+
 /* Dogy: a bar in the page color beside the title. */
 .titleAccent {
     position: relative;

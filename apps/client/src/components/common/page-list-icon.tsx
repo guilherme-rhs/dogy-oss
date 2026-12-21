@@ -1,4 +1,5 @@
 import { ThemeIcon } from "@mantine/core";
+import { PageIconImage } from "@/features/dogy/page-icon-image/page-icon-image-view";
 import {
   IconFileDescription,
   IconFolder,
@@ -8,6 +9,8 @@ import {
 
 type Props = {
   icon?: string | null;
+  /** Dogy: picture icon of a top-level page (rootIconImage). */
+  iconImage?: string | null;
   isBase?: boolean;
   /** Dogy: a page with subpages shows a folder. */
   isFolder?: boolean;
@@ -21,7 +24,7 @@ export function DefaultPageIcon({
   isFolder,
   isOpen,
   color,
-}: Omit<Props, "icon">) {
+}: Omit<Props, "icon" | "iconImage">) {
   const Icon = isBase
     ? IconTable
     : isFolder
@@ -32,13 +35,22 @@ export function DefaultPageIcon({
   return <Icon size={18} style={color ? { color } : undefined} />;
 }
 
-export function PageListIcon({ icon, isBase, isFolder, color }: Props) {
-  if (icon) {
-    return <>{icon}</>;
-  }
-  return (
+export function PageListIcon({
+  icon,
+  iconImage,
+  isBase,
+  isFolder,
+  color,
+}: Props) {
+  const fallback = icon ? (
+    <>{icon}</>
+  ) : (
     <ThemeIcon variant="transparent" color="gray" size={18}>
       <DefaultPageIcon isBase={isBase} isFolder={isFolder} color={color} />
     </ThemeIcon>
   );
+  if (iconImage) {
+    return <PageIconImage src={iconImage} fallback={fallback} />;
+  }
+  return fallback;
 }

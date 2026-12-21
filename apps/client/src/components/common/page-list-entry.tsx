@@ -10,6 +10,8 @@ type PageListEntryProps = {
   to: string;
   title: string;
   icon?: string | null;
+  /** Dogy: picture icon of a top-level page (rootIconImage). */
+  iconImage?: string | null;
   isBase?: boolean;
   meta: ReactNode;
   /** Dogy: page color data; the entry shows the color when given. */
@@ -26,6 +28,7 @@ export function PageListEntry({
   to,
   title,
   icon,
+  iconImage,
   isBase,
   meta,
   colorSource,
@@ -45,6 +48,7 @@ export function PageListEntry({
       <span className={classes.icon}>
         <PageListIcon
           icon={icon}
+          iconImage={iconImage}
           isBase={isBase}
           isFolder={resolved?.kind === "folder"}
           color={color}

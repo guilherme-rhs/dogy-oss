@@ -1,3 +1,4 @@
+import { PageIconImage } from "@/features/dogy/page-icon-image/page-icon-image-view";
 import { EditorSpaceContext } from "@/features/editor/components/recently-updated/editor-space-context";
 import classes from "@/features/editor/styles/editor.module.css";
 import React, { useEffect } from "react";
@@ -62,6 +63,8 @@ export interface FullEditorProps {
   /** Dogy: CSS color of the page, shown beside the title. */
   accentColor?: string;
   accentLabel?: string;
+  /** Dogy: picture icon of a top-level page, shown above the title. */
+  iconImage?: string | null;
 }
 
 export function FullEditor({
@@ -79,6 +82,7 @@ export function FullEditor({
   showToolbar,
   accentColor,
   accentLabel,
+  iconImage,
 }: FullEditorProps) {
   const { t } = useTranslation();
   const handleImageLink = useImageLinkNavigation();
@@ -118,6 +122,11 @@ export function FullEditor({
             {isEditMode && (
               <AddCoverButton slugId={slugId} className={classes.addCover} />
             )}
+          </div>
+        )}
+        {iconImage && (
+          <div className={classes.titleIconImage}>
+            <PageIconImage src={iconImage} size={56} />
           </div>
         )}
         <div

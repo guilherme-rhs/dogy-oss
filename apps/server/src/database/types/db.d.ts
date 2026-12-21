@@ -377,6 +377,7 @@ export interface PageHistory {
 
 export interface Pages {
   color: string | null;
+  iconImage: string | null;
   content: Json | null;
   contributorIds: Generated<string[] | null>;
   coverAttribution: Json | null;

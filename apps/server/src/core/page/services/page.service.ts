@@ -80,6 +80,10 @@ import {
   queueCoverCleanup,
   remapCopiedCover,
 } from '../page-cover.utils';
+import {
+  ICON_IMAGE_MAX_BYTES,
+  detectIconImageMime,
+} from '../page-icon-image.utils';
 import { COVER_IMAGE_MIME_TYPES } from '../page-cover.constants';
 import { CoverFields } from '../page-cover.types';
 import { UnsplashService } from '../../../integrations/unsplash/unsplash.service';
@@ -274,7 +278,8 @@ export class PageService {
       updatePageDto,
       user,
     );
-    const otherFields = { icon, color, ...coverFields };
+    const iconImage = await this.resolveIconImage(page, updatePageDto);
+    const otherFields = { icon, iconImage, color, ...coverFields };
 
     const edit = await executeTx(this.db, async (trx) => {
       const current = await this.pageRepo.findById(page.id, {
@@ -346,6 +351,7 @@ export class PageService {
 
     if (edit || hasContentUpdate) {
       this.scheduleCoverCleanup(page, coverFields);
+      this.scheduleIconImageCleanup(page, iconImage);
       this.generalQueue
         .add(QueueJob.ADD_PAGE_WATCHERS, {
           userIds: [user.id],
@@ -420,9 +426,68 @@ export class PageService {
     };
   }
 
+  // Dogy: only top-level pages take a picture as their icon.
+  private async resolveIconImage(
+    page: Page,
+    dto: UpdatePageDto,
+  ): Promise<string | null | undefined> {
+    const value = dto.iconImage;
+    if (value === undefined || value === page.iconImage) return undefined;
+    if (value === null || value === '') return null;
+    if (page.parentPageId) {
+      throw new BadRequestException(
+        'Only top-level pages can use a picture as icon',
+      );
+    }
+    const url = await this.validateCoverFile(page, value, 'Invalid icon image');
+    await this.checkIconImageFile(value);
+    return url;
+  }
+
+  // The stored file must be a small, real PNG, JPEG or WebP picture.
+  private async checkIconImageFile(iconImage: string): Promise<void> {
+    const attachment = await this.attachmentRepo.findById(
+      getCoverAttachmentId(iconImage),
+    );
+    if (!attachment || Number(attachment.fileSize) > ICON_IMAGE_MAX_BYTES) {
+      throw new BadRequestException('The icon picture must be up to 1 MB');
+    }
+    let head: Buffer | null = null;
+    try {
+      head = await this.storageService.read(attachment.filePath);
+    } catch {
+      head = null;
+    }
+    if (
+      !head ||
+      head.length > ICON_IMAGE_MAX_BYTES ||
+      detectIconImageMime(head) !== attachment.mimeType
+    ) {
+      throw new BadRequestException('Invalid icon image');
+    }
+  }
+
+  private scheduleIconImageCleanup(
+    page: Page,
+    iconImage: string | null | undefined,
+  ): void {
+    if (iconImage === undefined) return;
+    const attachmentId = getCoverAttachmentId(page.iconImage);
+    if (!attachmentId || attachmentId === getCoverAttachmentId(iconImage)) {
+      return;
+    }
+    queueCoverCleanup(this.attachmentQueue, {
+      pageId: page.id,
+      attachmentId,
+    }).catch((err) =>
+      this.logger.warn(`Failed to queue icon cleanup: ${err.message}`),
+    );
+  }
+
   private async validateCoverFile(
     page: Page,
     coverPhoto: string,
+    errorMessage = 'Invalid cover photo',
   ): Promise<string> {
     const attachmentId = getCoverAttachmentId(coverPhoto);
     const attachment = attachmentId
@@ -437,7 +502,7 @@ export class PageService {
       attachment.pageId !== page.id ||
       !COVER_IMAGE_MIME_TYPES.includes(attachment.mimeType)
     ) {
-      throw new BadRequestException('Invalid cover photo');
+      throw new BadRequestException(errorMessage);
     }
 
     return buildCoverFileUrl(attachment);
@@ -552,6 +617,7 @@ export class PageService {
         'slugId',
         'title',
         'icon',
+        'iconImage',
         'color',
         'coverPhoto',
         'position',
@@ -1051,6 +1117,11 @@ export class PageService {
         slugId: pageFromMap.newSlugId,
         title: title,
         icon: page.icon,
+        iconImage: remapCopiedCover(
+          page.iconImage ?? null,
+          copiedAttachmentIds,
+          uuid7,
+        ),
         color: page.color ?? null,
         coverPhoto,
         coverPosition: page.coverPosition,

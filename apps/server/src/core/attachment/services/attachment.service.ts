@@ -542,6 +542,7 @@ export class AttachmentService {
 
     const stillUsed =
       getCoverAttachmentId(page.coverPhoto) === attachmentId ||
+      getCoverAttachmentId(page.iconImage) === attachmentId ||
       JSON.stringify(page.content ?? null).includes(attachmentId);
     if (stillUsed) return;
 

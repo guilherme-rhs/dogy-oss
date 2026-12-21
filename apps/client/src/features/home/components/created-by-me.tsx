@@ -10,6 +10,7 @@ import { buildPageUrl, getPageTitle } from "@/features/page/page.utils";
 import { formattedDate } from "@/lib/time";
 import { useCreatedByQuery } from "@/features/page/queries/page-query";
 import { usePagePrefetch } from "@/features/page/hooks/use-page-prefetch";
+import { rootIconImage } from "@/features/dogy/page-icon-image/page-icon-image.ts";
 import { PageListEntry } from "@/components/common/page-list-entry";
 import { IconFiles } from "@tabler/icons-react";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -61,6 +62,7 @@ export default function CreatedByMe({ spaceId }: Props) {
                     )}
                     title={getPageTitle(page.title, page.isBase, t)}
                     icon={page.icon}
+                    iconImage={rootIconImage(page)}
                     isBase={page.isBase}
                     colorSource={page}
                     onMouseEnter={() => prefetchPage(page.id)}

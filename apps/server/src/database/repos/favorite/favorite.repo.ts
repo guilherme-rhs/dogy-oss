@@ -312,6 +312,8 @@ export class FavoriteRepo {
           'pages.slugId',
           'pages.title',
           'pages.icon',
+          'pages.iconImage',
+          'pages.parentPageId',
           'pages.isBase',
           'pages.spaceId',
         ])

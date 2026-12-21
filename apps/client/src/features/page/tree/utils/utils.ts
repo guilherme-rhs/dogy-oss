@@ -30,6 +30,7 @@ export function toSpaceTreeNode(page: TreePage): SpaceTreeNode {
     name: page.title,
     icon: page.icon,
     color: page.color ?? null,
+    iconImage: page.iconImage ?? null,
     position: page.position,
     updatedAt: page.updatedAt,
     hasChildren: page.hasChildren ?? false,

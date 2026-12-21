@@ -1374,5 +1374,7 @@
   "Slide {{n}} of {{total}}": "Slide {{n}} of {{total}}",
   "Hidden slide": "Hidden slide",
   "Speaker notes": "Speaker notes",
-  "This presentation has no slides": "This presentation has no slides"
+  "This presentation has no slides": "This presentation has no slides",
+  "Could not save the icon picture": "Could not save the icon picture",
+  "Use a PNG, JPG, SVG or WebP picture up to 1 MB": "Use a PNG, JPG, SVG or WebP picture up to 1 MB"
 }

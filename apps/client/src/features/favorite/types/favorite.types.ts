@@ -14,6 +14,8 @@ export type IFavorite = {
     slugId: string;
     title: string;
     icon: string | null;
+    iconImage?: string | null;
+    parentPageId?: string | null;
     isBase: boolean;
     spaceId: string;
   };
