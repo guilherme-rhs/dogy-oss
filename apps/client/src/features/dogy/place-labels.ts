@@ -88,6 +88,7 @@ function options(input: LabelInput): Label[] {
 export function placeLabels(
   inputs: LabelInput[],
   frame: { left: number; right: number },
+  showAll = false,
 ): Label[] {
   const nodes = inputs.map(({ x, y, radius }) => ({
     left: x - radius,
@@ -111,8 +112,10 @@ export function placeLabels(
     const inside = all.filter(isInside);
     const place =
       inside.find(isFree) ??
-      (input.group &&
-        (inside.find(isClear) ?? all.find(isFree) ?? all.find(isClear)));
+      (input.group
+        ? (inside.find(isClear) ?? all.find(isFree) ?? all.find(isClear))
+        : undefined) ??
+      (showAll ? (inside[0] ?? near[0]) : undefined);
     if (place) placed.push(place);
   }
   return placed;
@@ -126,6 +129,7 @@ export function showInFull(
   labels: Label[],
   input: LabelInput,
   frame: { left: number; right: number },
+  showAll = false,
 ): Label[] {
   const old = labels.find(({ id }) => id === input.id);
   const full = options(input)[old?.side ?? 0];
@@ -136,7 +140,8 @@ export function showInFull(
   full.box = { ...full.box, left: left + move, right: right + move };
   return [
     ...labels.filter(
-      (label) => label.id !== input.id && !overlap(label.box, full.box),
+      (label) =>
+        label.id !== input.id && (showAll || !overlap(label.box, full.box)),
     ),
     full,
   ];

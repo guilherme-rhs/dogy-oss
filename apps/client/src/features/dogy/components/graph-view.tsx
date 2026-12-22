@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { ActionIcon, Tooltip } from "@mantine/core";
+import { ActionIcon, Button, Tooltip } from "@mantine/core";
 import { IconFocusCentered, IconMinus, IconPlus } from "@tabler/icons-react";
 import clsx from "clsx";
 import type { GraphEdge, GraphNode } from "../dogy-api";
@@ -58,16 +58,6 @@ const FINGER = 24;
 
 const clampScale = (scale: number) => Math.min(3, Math.max(0.1, scale));
 
-/** The same letters as in the space's avatar. */
-const initials = (name: string) => {
-  const [first, ...rest] = name
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .trim()
-    .split(" ");
-  const letters = rest.length > 0 ? first.charAt(0) + rest[0].charAt(0) : first;
-  return letters.slice(0, 2).toUpperCase();
-};
-
 /** Which labels take their place first. Inside a type, the most linked. */
 const LABEL_RANK = { space: 300, context: 200, doc: 100, meeting: 0, task: 0 };
 
@@ -93,7 +83,10 @@ export function GraphView({ graph, selectedId, onSelect, onOpen }: Props) {
   const movedByHandRef = useRef(false);
   const [tick, redraw] = useReducer((count: number) => count + 1, 0);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [showAllNames, setShowAllNames] = useState(false);
   const [view, setView] = useState<View>({ x: 0, y: 0, scale: 1 });
+  const [fittedScale, setFittedScale] = useState(1);
 
   /** The sides of the map after the last fit, at scale 1. */
   const [sides, setSides] = useState({ left: -Infinity, right: Infinity });
@@ -102,8 +95,9 @@ export function GraphView({ graph, selectedId, onSelect, onOpen }: Props) {
     const map = new Map<string, Set<string>>();
     for (const node of graph.nodes) map.set(node.id, new Set([node.id]));
     for (const { sourceId, targetId } of graph.edges) {
-      map.get(sourceId)?.add(targetId);
-      map.get(targetId)?.add(sourceId);
+      if (!map.has(sourceId) || !map.has(targetId)) continue;
+      map.get(sourceId).add(targetId);
+      map.get(targetId).add(sourceId);
     }
     return map;
   }, [graph]);
@@ -113,10 +107,8 @@ export function GraphView({ graph, selectedId, onSelect, onOpen }: Props) {
       new Map(
         graph.nodes.map((node) => {
           const links = neighbours.get(node.id).size - 1;
-          const radius =
-            node.type === "space"
-              ? 30
-              : (node.type === "context" ? 18 : 12) + Math.min(6, links);
+          const base = node.type === "space" ? 10 : 5;
+          const radius = base + Math.min(14, 2.4 * Math.sqrt(links));
           return [node.id, radius];
         }),
       ),
@@ -151,6 +143,7 @@ export function GraphView({ graph, selectedId, onSelect, onOpen }: Props) {
     movedByHandRef.current = false;
     const middle = (left + right) / 2;
     const half = box.width / 2 / scale;
+    setFittedScale(scale);
     setSides({ left: middle - half, right: middle + half });
     setView({
       x: -middle * scale,
@@ -278,6 +271,7 @@ export function GraphView({ graph, selectedId, onSelect, onOpen }: Props) {
   }, []);
 
   const handlePointerDown = (event: React.PointerEvent) => {
+    if (event.pointerType !== "mouse") setHoveredId(null);
     const fingers = fingersRef.current;
     if (event.isPrimary) fingers.clear();
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -392,20 +386,16 @@ export function GraphView({ graph, selectedId, onSelect, onOpen }: Props) {
     () => new Map(graph.nodes.map((node) => [node.id, node])),
     [graph],
   );
-  const focusId = hoveredId ?? selectedId;
-  const focus = focusId ? nodesById.get(focusId) : undefined;
-  const isSpaceFocus = focus?.type === "space";
-  const near = useMemo(() => {
-    if (!focus) return undefined;
-    // A space stands out with all that is in it.
-    return focus.type === "space"
-      ? new Set(
-          graph.nodes
-            .filter(({ spaceId }) => spaceId === focus.spaceId)
-            .map(({ id }) => id),
-        )
-      : neighbours.get(focus.id);
-  }, [focus, graph, neighbours]);
+  const focus =
+    nodesById.get(hoveredId) ??
+    nodesById.get(focusedId) ??
+    nodesById.get(selectedId);
+  const near = focus ? neighbours.get(focus.id) : undefined;
+  const zoomRatio = view.scale / fittedScale;
+  const labelOpacity = showAllNames
+    ? 1
+    : Math.max(0, Math.min(1, (zoomRatio - 1.12) / 0.6));
+  const showNamesAtZoom = labelOpacity > 0;
 
   // Labels keep their size on screen at every zoom, so their places are in
   // pixels, from the middle of the map.
@@ -422,6 +412,7 @@ export function GraphView({ graph, selectedId, onSelect, onOpen }: Props) {
     };
   };
   const freeLabels = useMemo(() => {
+    if (!showNamesAtZoom) return [];
     const rank = (node: MapNode) => LABEL_RANK[node.type] + radii.get(node.id);
     const groups = new Map(
       (isGrouped ? groupCircles(bodiesRef.current) : []).map((group) => [
@@ -442,16 +433,22 @@ export function GraphView({ graph, selectedId, onSelect, onOpen }: Props) {
           group: groups.get(node.id),
         })),
       { left: sides.left * view.scale, right: sides.right * view.scale },
+      showAllNames,
     );
-  }, [graph, tick, view.scale, sides]);
+  }, [graph, tick, view.scale, sides, showNamesAtZoom, showAllNames]);
   const halfWidth =
     (svgRef.current?.getBoundingClientRect().width ?? 0) / 2 || Infinity;
   const labels =
     focus && places.has(focus.id)
-      ? showInFull(freeLabels, labelOf(focus, fullName(focus)), {
-          left: -halfWidth - view.x,
-          right: halfWidth - view.x,
-        })
+      ? showInFull(
+          freeLabels,
+          labelOf(focus, fullName(focus)),
+          {
+            left: -halfWidth - view.x,
+            right: halfWidth - view.x,
+          },
+          showAllNames,
+        )
       : freeLabels;
 
   return (
@@ -491,9 +488,8 @@ export function GraphView({ graph, selectedId, onSelect, onOpen }: Props) {
               const a = places.get(sourceId);
               const b = places.get(targetId);
               if (!a || !b) return null;
-              const strong = isSpaceFocus
-                ? near.has(sourceId) && near.has(targetId)
-                : !!focus && (sourceId === focus.id || targetId === focus.id);
+              const strong =
+                !!focus && (sourceId === focus.id || targetId === focus.id);
               const crosses =
                 nodesById.get(sourceId).spaceId !==
                 nodesById.get(targetId).spaceId;
@@ -514,8 +510,6 @@ export function GraphView({ graph, selectedId, onSelect, onOpen }: Props) {
             {graph.nodes.map((node) => {
               const place = places.get(node.id);
               if (!place) return null;
-              const Icon =
-                node.type === "space" ? null : ENTITIES[node.type].icon;
               const kindLabel =
                 node.type === "space" ? "Espaço" : ENTITIES[node.type].label;
               return (
@@ -541,24 +535,25 @@ export function GraphView({ graph, selectedId, onSelect, onOpen }: Props) {
                   aria-label={`${kindLabel}: ${fullName(node)}`}
                   data-selected={node.id === selectedId || undefined}
                   data-faded={(near && !near.has(node.id)) || undefined}
-                  onPointerEnter={() => setHoveredId(node.id)}
-                  onPointerLeave={() => setHoveredId(null)}
-                  onFocus={() => setHoveredId(node.id)}
-                  onBlur={() => setHoveredId(null)}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") setHoveredId(node.id);
+                  }}
+                  onPointerLeave={() => {
+                    setHoveredId((id) => (id === node.id ? null : id));
+                  }}
+                  onFocus={(event) => {
+                    if (event.currentTarget.matches(":focus-visible"))
+                      setFocusedId(node.id);
+                  }}
+                  onBlur={() => setFocusedId(null)}
                   onKeyDown={(event) => {
-                    if (event.key !== "Enter") return;
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
                     if (node.id === selectedId) onOpen(node);
                     else onSelect(node);
                   }}
                 >
                   <circle r={radii.get(node.id)} />
-                  {Icon ? (
-                    <Icon x={-8} y={-8} size={16} />
-                  ) : (
-                    <text className={classes.initials} y={7}>
-                      {initials(node.label)}
-                    </text>
-                  )}
                 </g>
               );
             })}
@@ -573,7 +568,12 @@ export function GraphView({ graph, selectedId, onSelect, onOpen }: Props) {
                 fontSize={label.fontSize}
                 fontWeight={label.fontWeight}
                 data-label={label.id}
-                data-faded={(near && !near.has(label.id)) || undefined}
+                style={{
+                  opacity:
+                    label.id === focus?.id
+                      ? 1
+                      : labelOpacity * (near && !near.has(label.id) ? 0.2 : 1),
+                }}
               >
                 {label.text}
               </text>
@@ -581,7 +581,11 @@ export function GraphView({ graph, selectedId, onSelect, onOpen }: Props) {
           </g>
         </svg>
       </svg>
-      <div className={classes.graphTools}>
+      <div
+        className={classes.graphTools}
+        role="group"
+        aria-label="Controles do mapa"
+      >
         <Tooltip label="Aproximar">
           <ActionIcon
             variant="default"
@@ -604,6 +608,23 @@ export function GraphView({ graph, selectedId, onSelect, onOpen }: Props) {
           <ActionIcon variant="default" aria-label="Ver tudo" onClick={fit}>
             <IconFocusCentered size={16} />
           </ActionIcon>
+        </Tooltip>
+        <Tooltip
+          label={
+            showAllNames
+              ? "Voltar aos nomes automáticos"
+              : "Mostrar todos os nomes"
+          }
+        >
+          <Button
+            size="compact-sm"
+            variant={showAllNames ? "light" : "default"}
+            aria-label="Mostrar todos os nomes"
+            aria-pressed={showAllNames}
+            onClick={() => setShowAllNames((show) => !show)}
+          >
+            Nomes
+          </Button>
         </Tooltip>
       </div>
     </div>

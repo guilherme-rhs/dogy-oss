@@ -533,6 +533,11 @@
   left: 12px;
   display: flex;
   gap: 4px;
+
+  & button {
+    min-width: 40px;
+    min-height: 40px;
+  }
 }
 
 .edge {
@@ -593,10 +598,6 @@
     stroke-width: 2;
   }
 
-  & svg {
-    color: light-dark(#fff, var(--mantine-color-dark-8));
-  }
-
   &[data-node="space"] circle {
     fill: currentColor;
   }
@@ -611,14 +612,6 @@
   }
 }
 
-.initials {
-  font-size: 20px;
-  font-weight: 700;
-  text-anchor: middle;
-  fill: #fff;
-  pointer-events: none;
-}
-
 .nodeLabel {
   pointer-events: none;
   text-anchor: middle;
@@ -628,8 +621,8 @@
   stroke-width: 3px;
   transition: opacity 120ms ease-out;
 
-  &[data-faded] {
-    opacity: 0.2;
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
