@@ -27,6 +27,7 @@ import {
 } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { useSearchParams } from "react-router-dom";
+import { matchesOverviewMetric, overviewMetrics } from "@/features/dogy/work/overview";
 import { DocumentTitle } from "@/components/ui/document-title.tsx";
 import { Board } from "@/features/dogy/components/board";
 import { ItemModal } from "@/features/dogy/components/item-modal";
@@ -101,7 +102,12 @@ export default function Management() {
     defaultValue: DEFAULT_FILTERS,
     getInitialValueInEffect: false,
   });
-  const filters = withDefaults(savedFilters);
+  const fromOverview = params.has("painel");
+  const column = BOARD_COLUMNS.find(({ value }) => value === params.get("coluna"));
+  const metric = Object.keys(overviewMetrics).find((value) => value === params.get("metrica")) as keyof typeof overviewMetrics | undefined;
+  const person = params.get("pessoa");
+  const start = Number(params.get("desde"));
+  const filters = fromOverview ? withDefaults({ projectId: params.get("projeto") }) : withDefaults(savedFilters);
   const setFilter = <K extends keyof WorkFilters>(key: K, value: WorkFilters[K]) =>
     setSavedFilters((current) => {
       const next = { ...withDefaults(current), [key]: value };
@@ -120,7 +126,11 @@ export default function Management() {
       : null,
   };
 
-  const shown = filterItems(items, shownFilters);
+  const shown = filterItems(items, shownFilters).filter((item) => !fromOverview || (
+    (!column || columnOf(item) === column.value) &&
+    (!metric || matchesOverviewMetric(item, metric, start, today())) &&
+    (person === null || (item.assigneeName?.trim().toLocaleLowerCase("pt-BR") ?? "") === person)
+  ));
   const sorted = sortItems(shown, filters.sortBy, filters.descending);
   const people = peopleOf(items);
   const filtered =
@@ -131,7 +141,11 @@ export default function Management() {
       !!shownFilters.projectId;
 
   const openItem = items.find((item) => item.id === params.get("item"));
-  const handleOpen = (item: WorkItem) => setParams({ item: item.id });
+  const handleOpen = (item: WorkItem) => setParams((current) => {
+    const next = new URLSearchParams(current);
+    next.set("item", item.id);
+    return next;
+  });
   const handleAdd = (column: BoardColumnId) =>
     setDraft({
       ...placeIn(column, { status: "a_fazer", plannedDate: null }, today()),
@@ -160,7 +174,12 @@ export default function Management() {
         )}
       </Group>
 
-      <Box className={`${classes.filters} ${headerControls.controls}`} mb="md">
+      {fromOverview ? (
+        <Group mb="md">
+          <Text size="sm">Recorte da Visão geral{[project?.name, column?.label, metric && overviewMetrics[metric], person === "" ? "Sem responsável" : person].filter(Boolean).map((label) => ` · ${label}`)}</Text>
+          <Button variant="default" size="xs" onClick={() => setParams({})}>Limpar recorte</Button>
+        </Group>
+      ) : <Box className={`${classes.filters} ${headerControls.controls}`} mb="md">
         <SegmentedControl
           data-wide
           value={view}
@@ -290,11 +309,11 @@ export default function Management() {
             Limpar filtros
           </Button>
         )}
-      </Box>
+      </Box>}
 
       {isError ? (
         <Text c="red">Não foi possível carregar as tarefas.</Text>
-      ) : isPending ? null : view === "quadro" ? (
+      ) : isPending ? null : !fromOverview && view === "quadro" ? (
         <Board
           spaceId={space.id}
           readOnly={!canEdit}
@@ -317,7 +336,11 @@ export default function Management() {
           spaceId={space.id}
           readOnly={!canEdit}
           item={openItem}
-          onClose={() => setParams({}, { replace: true })}
+          onClose={() => setParams((current) => {
+            const next = new URLSearchParams(current);
+            next.delete("item");
+            return next;
+          }, { replace: true })}
         />
       )}
       {draft && (

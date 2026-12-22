@@ -38,6 +38,8 @@ export interface WorkItem extends InSpace {
   /** With it, a card to do is "Planejado"; without, "Não planejado". */
   plannedDate: string | null;
   completedAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
   projectId: string | null;
   featureId: string | null;
   position: number;
@@ -88,7 +90,7 @@ export interface ProjectDoc {
 }
 
 export type WorkItemInput = Partial<
-  Omit<WorkItem, "id" | "number" | "position" | "isExample" | "completedAt" | keyof InSpace>
+  Omit<WorkItem, "id" | "number" | "position" | "isExample" | "completedAt" | "createdAt" | "updatedAt" | keyof InSpace>
 > & { title: string };
 
 export interface Meeting extends InSpace {

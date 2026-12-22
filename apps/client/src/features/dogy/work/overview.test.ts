@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Project, WorkItem } from "../dogy-api";
-import { summarizeOverview } from "./overview";
+import { cumulativeSeries, matchesOverviewMetric, summarizeOverview } from "./overview";
 
 const item = (fields: Partial<WorkItem>): WorkItem => ({
   id: "task", number: 1, title: "Trabalho", description: null, position: 0,
@@ -14,6 +14,13 @@ const since = Date.parse("2026-12-01");
 const today = "2026-12-22";
 
 describe("Visão geral", () => {
+  it("applies the same date rules to indicators and Gestão", () => {
+    const written = item({ createdAt: "2026-12-01T01:00:00Z", updatedAt: "2026-12-02T01:00:00Z", dueDate: "2026-12-29" });
+    expect(matchesOverviewMetric(written, "updated", since, today)).toBe(true);
+    expect(matchesOverviewMetric(written, "upcoming", since, today)).toBe(true);
+    expect(matchesOverviewMetric({ ...written, status: "feito" }, "upcoming", since, today)).toBe(false);
+    expect(cumulativeSeries([written], "createdAt", since, 3)).toEqual([1, 1, 1]);
+  });
   it("counts current columns and overdue cards with the project filter", () => {
     const result = summarizeOverview([
       item({ dueDate: "2026-12-21" }),
