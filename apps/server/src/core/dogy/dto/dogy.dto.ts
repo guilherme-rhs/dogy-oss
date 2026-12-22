@@ -37,6 +37,18 @@ export class SpaceFilterDto {
   spaceId?: string;
 }
 
+export class OverviewActivityDto {
+  @IsUUID()
+  spaceId: string;
+
+  @IsIn([7, 30, 90])
+  days: number;
+
+  @IsOptional()
+  @IsUUID()
+  projectId?: string;
+}
+
 export class CreateItemDto {
   @IsUUID()
   spaceId: string;

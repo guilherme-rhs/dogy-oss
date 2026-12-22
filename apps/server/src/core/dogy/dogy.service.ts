@@ -30,6 +30,7 @@ import {
   EntityType,
   ImportTranscriptDto,
   MoveItemDto,
+  OverviewActivityDto,
   SavePageVersionDto,
   TaskFromExcerptDto,
   UpdateItemDto,
@@ -150,6 +151,7 @@ export class DogyService {
         'isExample',
         'dogyWorkItems.createdAt',
         'dogyWorkItems.updatedAt',
+        'dogyWorkItems.completedAt',
       ])
       .select(sql<string | null>`to_char(due_date, 'YYYY-MM-DD')`.as('dueDate'))
       .select(
@@ -172,6 +174,41 @@ export class DogyService {
       .$if(!!spaceId, (qb) => qb.where('dogyWorkItems.spaceId', '=', spaceId))
       .orderBy('position')
       .orderBy('dogyWorkItems.id')
+      .execute();
+  }
+
+  async overviewActivity(
+    user: User,
+    { spaceId, days, projectId }: OverviewActivityDto,
+  ) {
+    await this.assertMember(user, spaceId);
+    const since = new Date(Date.now() - days * 86_400_000);
+    const project = projectId ? await this.findProjectRow(projectId, user) : null;
+    if (project && project.spaceId !== spaceId) throw new NotFoundException();
+    const docs = projectId ? await this.projectDocs(projectId, user) : null;
+    const versions = this.db
+      .selectFrom('pageHistory as history')
+      .innerJoin('pages as page', 'page.id', 'history.pageId')
+      .where('history.workspaceId', '=', user.workspaceId)
+      .where('history.createdAt', '>=', since)
+      .where('page.workspaceId', '=', user.workspaceId)
+      .where('page.spaceId', '=', spaceId)
+      .where('page.deletedAt', 'is', null)
+      .where('page.isBase', '=', false);
+    const visibleIds = docs
+      ? docs.map(({ id }) => id)
+      : [...await this.openablePages(
+          (await versions.select('history.pageId').distinct().execute())
+            .map(({ pageId }) => pageId),
+          user,
+        )];
+    if (!visibleIds.length) return [];
+    return versions
+      .innerJoin('users', 'users.id', 'history.lastUpdatedById')
+      .where('history.pageId', 'in', visibleIds)
+      .select(['users.name'])
+      .select(sql<number>`count(*)::int`.as('count'))
+      .groupBy(['users.id', 'users.name'])
       .execute();
   }
 

@@ -31,6 +31,7 @@ import {
   IdDto,
   ImportTranscriptDto,
   MoveItemDto,
+  OverviewActivityDto,
   PageIdDto,
   SavePageVersionDto,
   SpaceFilterDto,
@@ -48,6 +49,12 @@ const AUDIO_MIME = /^(audio\/[\w.+-]+|video\/(webm|mp4))$/;
 @Controller('dogy')
 export class DogyController {
   constructor(private readonly dogy: DogyService) {}
+
+  @HttpCode(HttpStatus.OK)
+  @Post('overview/activity')
+  overviewActivity(@Body() dto: OverviewActivityDto, @AuthUser() user: User) {
+    return this.dogy.overviewActivity(user, dto);
+  }
 
   @HttpCode(HttpStatus.OK)
   @Post('items')

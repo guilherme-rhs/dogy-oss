@@ -31,6 +31,7 @@ const AccountPreferences = lazyWithPrefetch(
   () => import("@/pages/settings/account/account-preferences.tsx"),
 );
 const SpaceHome = lazyWithPrefetch(() => import("@/pages/space/space-home.tsx"));
+const Overview = lazyWithPrefetch(() => import("@/pages/dogy/overview"));
 const PageRedirect = lazyWithPrefetch(() => import("@/pages/page/page-redirect.tsx"));
 const InviteSignup = lazyWithPrefetch(() => import("@/pages/auth/invite-signup.tsx"));
 const ForgotPassword = lazyWithPrefetch(() => import("@/pages/auth/forgot-password.tsx"));
@@ -152,6 +153,7 @@ export default function App() {
           <Route path={"/s/:spaceSlug"} element={<SpaceHome />} />
           <Route path={"/s/:spaceSlug/trash"} element={<SpaceTrash />} />
           <Route element={<SpaceModule />}>
+            <Route path={"/s/:spaceSlug/visao-geral"} element={<Overview />} />
             <Route path={"/s/:spaceSlug/gestao"} element={<Management />} />
             <Route path={"/s/:spaceSlug/projetos"} element={<Projects />} />
             <Route path={"/s/:spaceSlug/reunioes"} element={<Meetings />} />

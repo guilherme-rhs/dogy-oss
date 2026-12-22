@@ -37,6 +37,7 @@ export interface WorkItem extends InSpace {
   dueDate: string | null;
   /** With it, a card to do is "Planejado"; without, "Não planejado". */
   plannedDate: string | null;
+  completedAt?: string | null;
   projectId: string | null;
   featureId: string | null;
   position: number;
@@ -87,7 +88,7 @@ export interface ProjectDoc {
 }
 
 export type WorkItemInput = Partial<
-  Omit<WorkItem, "id" | "number" | "position" | "isExample" | keyof InSpace>
+  Omit<WorkItem, "id" | "number" | "position" | "isExample" | "completedAt" | keyof InSpace>
 > & { title: string };
 
 export interface Meeting extends InSpace {
@@ -191,6 +192,14 @@ export const useProjects = (spaceId?: string) =>
   useQuery({
     queryKey: ["dogy", "projects", spaceId],
     queryFn: () => post<Project[]>("projects", { spaceId }),
+  });
+
+export const useOverviewActivity = (spaceId: string, days: number, projectId?: string) =>
+  useQuery({
+    queryKey: ["dogy", "overview-activity", spaceId, days, projectId],
+    queryFn: () => post<{ name: string; count: number }[]>("overview/activity", {
+      spaceId, days, projectId,
+    }),
   });
 
 export const useProjectDocs = (id: string | undefined) =>

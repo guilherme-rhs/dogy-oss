@@ -200,7 +200,7 @@ export function SpaceSidebar() {
                   className={classes.menuItemIcon}
                   stroke={2}
                 />
-                <span>{t("Overview")}</span>
+                <span>{space.homePage ? "Página inicial" : "Páginas do espaço"}</span>
               </div>
             </UnstyledButton>
 

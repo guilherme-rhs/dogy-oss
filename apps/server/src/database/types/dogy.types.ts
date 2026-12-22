@@ -27,6 +27,7 @@ export interface DogyWorkItems extends DogyBase {
   assigneeName: string | null;
   dueDate: ColumnType<Date | null, string | null, string | null>;
   plannedDate: ColumnType<Date | null, string | null, string | null>;
+  completedAt: Generated<Timestamp | null>;
   projectId: string | null;
   featureId: string | null;
   position: Generated<number>;
