@@ -8,7 +8,8 @@ import {
   IconPointFilled,
 } from "@tabler/icons-react";
 
-import EmojiPicker from "@/components/ui/emoji-picker.tsx";
+import { PageIconPicker } from "@/features/page/components/page-icon-picker";
+import { PageSymbol } from "@/components/common/page-symbol";
 import { DefaultPageIcon } from "@/components/common/page-list-icon";
 import { PageIconImage } from "@/features/dogy/page-icon-image/page-icon-image-view";
 import { rootIconImage } from "@/features/dogy/page-icon-image/page-icon-image.ts";
@@ -44,7 +45,10 @@ function isPageActivation(event: React.MouseEvent<HTMLAnchorElement>) {
   return (
     event.button === 0 &&
     !event.defaultPrevented &&
-    !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    !event.shiftKey &&
     event.target instanceof Element &&
     event.currentTarget.contains(event.target) &&
     !event.target.closest("button, [data-page-action]")
@@ -86,23 +90,21 @@ export function SpaceTreeRow({
 
   const updateIcon = (icon: string | null) => {
     setTreeData((tree) => treeModel.update(tree, node.id, { icon }));
-    updatePageMutation
-      .mutateAsync({ pageId: node.id, icon })
-      .then((data) => {
-        const event: UpdateEvent = {
-          operation: "updateOne",
-          spaceId: node.spaceId,
-          entity: ["pages"],
-          id: node.id,
-          payload: {
-            icon,
-            parentPageId: data.parentPageId,
-            updatedAt: data.updatedAt,
-          },
-        };
-        localEmitter.emit("message", event);
-        emit(event);
-      });
+    updatePageMutation.mutateAsync({ pageId: node.id, icon }).then((data) => {
+      const event: UpdateEvent = {
+        operation: "updateOne",
+        spaceId: node.spaceId,
+        entity: ["pages"],
+        id: node.id,
+        payload: {
+          icon,
+          parentPageId: data.parentPageId,
+          updatedAt: data.updatedAt,
+        },
+      };
+      localEmitter.emit("message", event);
+      emit(event);
+    });
   };
 
   const handleLoadChildren = async () => {
@@ -151,11 +153,18 @@ export function SpaceTreeRow({
         color={color}
       />
 
-      <div data-page-action onClick={handleEmojiIconClick} style={{ marginRight: "4px" }}>
-        <EmojiPicker
-          onEmojiSelect={(emoji) => updateIcon(emoji.native)}
+      <div
+        data-page-action
+        onClick={handleEmojiIconClick}
+        style={{ marginRight: "4px" }}
+      >
+        <PageIconPicker
+          value={node.icon}
+          onChange={updateIcon}
           icon={(() => {
-            const fallback = node.icon || (
+            const fallback = node.icon ? (
+              <PageSymbol value={node.icon} color={color} />
+            ) : (
               <DefaultPageIcon
                 isBase={node.isBase}
                 isFolder={hasChildren}
@@ -171,7 +180,6 @@ export function SpaceTreeRow({
             );
           })()}
           readOnly={!canEdit}
-          removeEmojiAction={() => updateIcon(null)}
           imageActions={
             isRootPage && canEdit
               ? {
@@ -181,12 +189,13 @@ export function SpaceTreeRow({
                 }
               : undefined
           }
-          actionIconProps={{ tabIndex: -1 }}
         />
         {isRootPage && canEdit && iconImage.input}
       </div>
 
-      <span className={classes.text}>{getPageTitle(node.name, node.isBase, t)}</span>
+      <span className={classes.text}>
+        {getPageTitle(node.name, node.isBase, t)}
+      </span>
 
       <div data-page-action className={classes.actions}>
         <NodeMenu node={node} canEdit={canEdit} />
@@ -266,12 +275,7 @@ interface CreateNodeProps {
   onExpandTree: () => Promise<void> | void;
 }
 
-function CreateNode({
-  node,
-  isOpen,
-  onToggle,
-  onExpandTree,
-}: CreateNodeProps) {
+function CreateNode({ node, isOpen, onToggle, onExpandTree }: CreateNodeProps) {
   const { t } = useTranslation();
   const { handleCreate } = useTreeMutation(node.spaceId);
 
@@ -289,7 +293,9 @@ function CreateNode({
       variant="subtle"
       color="gray"
       className={classes.actionIcon}
-      aria-label={t("Create subpage of {{name}}", { name: node.name || t("untitled") })}
+      aria-label={t("Create subpage of {{name}}", {
+        name: node.name || t("untitled"),
+      })}
       tabIndex={-1}
       onClick={(e) => {
         e.preventDefault();

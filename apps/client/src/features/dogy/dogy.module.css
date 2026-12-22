@@ -725,33 +725,86 @@
 
 /* Projects */
 
+.projectPage {
+  composes: page;
+  padding: clamp(12px, 3vw, 32px);
+  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
+  border-radius: 18px;
+}
+
+.projectHeading {
+  margin-bottom: 20px;
+}
+
 .projectGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
 }
 
 .projectCard {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  min-height: 270px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 16px;
+  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
+}
+
+.projectContent {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  text-align: left;
-  border: 1px solid var(--mantine-color-default-border);
-  border-top: 3px solid var(--project-color);
-  border-radius: 8px;
-  background: var(--mantine-color-body);
-  cursor: pointer;
-  transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+  gap: 16px;
+  padding: 18px;
+  flex: 1;
+}
 
-  &:hover {
-    box-shadow: var(--mantine-shadow-sm);
+.projectIdentity {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.projectIconTile {
+  display: grid;
+  flex: 0 0 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--project-color) 14%, transparent);
+}
+
+.projectActions {
+  padding: 4px 8px;
+  border-top: 1px solid var(--mantine-color-default-border);
+
+  & a, & button {
+    min-height: 44px;
+  }
+}
+
+/* The detail button also covers the card; the separate document link stays on top. */
+.openProject {
+  position: static;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    content: "";
   }
 
-  &:focus-visible {
+  &:focus-visible::after {
     outline: 2px solid var(--mantine-primary-color-filled);
     outline-offset: 2px;
   }
+}
+
+.projectActions a {
+  position: relative;
+  z-index: 1;
 }
 
 .projectIcon {

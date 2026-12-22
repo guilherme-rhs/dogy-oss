@@ -1,3 +1,4 @@
+import { PageSymbol } from "@/components/common/page-symbol";
 import { validate as isValidUUID } from "uuid";
 import { IconFileDescription } from "@tabler/icons-react";
 import { ReactNode } from "react";
@@ -85,7 +86,7 @@ export function capitalizeFirstChar(string: string) {
 
 export function getPageIcon(icon: string, size = 18): string | ReactNode {
   return (
-    icon || (
+    icon ? <PageSymbol value={icon} size={size} /> : (
       <IconFileDescription
         size={size}
         color="var(--mantine-color-gray-6)"

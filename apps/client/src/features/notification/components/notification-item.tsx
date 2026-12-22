@@ -1,3 +1,4 @@
+import { PageSymbol } from "@/components/common/page-symbol";
 import {
   ActionIcon,
   Group,
@@ -126,7 +127,7 @@ export function NotificationItem({
             <Group gap={4} mt={2} wrap="nowrap">
               {notification.page.icon ? (
                 <Text size="xs" style={{ flexShrink: 0 }}>
-                  {notification.page.icon}
+                  <PageSymbol value={notification.page.icon} />
                 </Text>
               ) : (
                 <IconFileDescription

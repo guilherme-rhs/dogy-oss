@@ -1,3 +1,4 @@
+import { PageSymbol } from "@/components/common/page-symbol";
 import { Link } from "react-router-dom";
 import { ThemeIcon, Tooltip } from "@mantine/core";
 import { IconFileDescription } from "@tabler/icons-react";
@@ -33,7 +34,7 @@ export function LabelPageRow({ page, currentLabelName }: LabelPageRowProps) {
       <div className={classes.rowMain}>
         <div className={classes.rowIcon}>
           {page.icon ? (
-            <span style={{ fontSize: 16, lineHeight: 1 }}>{page.icon}</span>
+            <span style={{ fontSize: 16, lineHeight: 1 }}><PageSymbol value={page.icon} /></span>
           ) : (
             <ThemeIcon variant="transparent" color="gray" size={18}>
               <IconFileDescription size={18} />

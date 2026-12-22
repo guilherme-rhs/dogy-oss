@@ -1,3 +1,4 @@
+import { PageSymbol } from "@/components/common/page-symbol";
 import { useAtomValue } from "jotai";
 import { treeDataAtom } from "@/features/page/tree/atoms/tree-data-atom.ts";
 import React, { useCallback, useEffect, useState } from "react";
@@ -25,7 +26,7 @@ import { useTranslation } from "react-i18next";
 function getTitle(node: SpaceTreeNode, t: TFunction) {
   const name = getPageTitle(node.name, node.isBase, t);
   if (node.icon) {
-    return `${node.icon} ${name}`;
+    return <><PageSymbol value={node.icon} size={14} /> {name}</>;
   }
   return name;
 }

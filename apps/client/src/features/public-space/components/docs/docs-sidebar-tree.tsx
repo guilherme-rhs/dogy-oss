@@ -1,3 +1,4 @@
+import { PageSymbol } from "@/components/common/page-symbol";
 import { SharedPageTreeNode } from "@/features/share/utils.ts";
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -167,7 +168,7 @@ function DocsTreeRow({
       ))}
       {node.icon && (
         <span className={styles.treeIcon} aria-hidden>
-          {node.icon}
+          <PageSymbol value={node.icon} size={16} />
         </span>
       )}
       <span className={styles.treeText}>{node.name || t("untitled")}</span>

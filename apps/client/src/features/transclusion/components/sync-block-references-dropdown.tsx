@@ -1,3 +1,4 @@
+import { PageSymbol } from "@/components/common/page-symbol";
 import { useState } from "react";
 import { Loader, Popover } from "@mantine/core";
 import {
@@ -153,7 +154,7 @@ export default function SyncBlockReferencesDropdown({
                       onClick={() => handleOpenChange(false)}
                     >
                       {page.icon ? (
-                        <span className={classes.rowEmoji}>{page.icon}</span>
+                        <span className={classes.rowEmoji}><PageSymbol value={page.icon} /></span>
                       ) : (
                         <span className={classes.rowIcon}>
                           <IconFile size={16} stroke={1.6} />

@@ -1,4 +1,3 @@
-import { PAGE_KIND_COLORS, pageColorVar } from "@/features/page/page-color";
 import {
   ActionIcon,
   Divider,
@@ -204,7 +203,7 @@ export function SpaceSidebar() {
               </div>
             </UnstyledButton>
 
-            {SPACE_MODULES.map(({ path, label, icon: Icon, kind }) => (
+            {SPACE_MODULES.map(({ path, label, icon: Icon }) => (
               <UnstyledButton
                 key={path}
                 component={Link}
@@ -221,7 +220,6 @@ export function SpaceSidebar() {
                     size={18}
                     className={classes.menuItemIcon}
                     stroke={2}
-                    style={{ color: pageColorVar(PAGE_KIND_COLORS[kind]) }}
                   />
                   <span>{label}</span>
                 </div>

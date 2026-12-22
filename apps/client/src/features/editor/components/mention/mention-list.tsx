@@ -1,3 +1,4 @@
+import { PageSymbol } from "@/components/common/page-symbol";
 import React, {
   forwardRef,
   useCallback,
@@ -425,7 +426,7 @@ const MentionList = forwardRef<any, MentionListProps>((props, ref) => {
                     color="gray"
                     size="sm"
                   >
-                    {item.icon || (
+                    {item.icon ? <PageSymbol value={item.icon} /> : (
                       <IconFileDescription size={18} stroke={1.5} />
                     )}
                   </ActionIcon>

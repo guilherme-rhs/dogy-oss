@@ -1,3 +1,4 @@
+import { PageSymbol } from "@/components/common/page-symbol";
 import { Button, Group, Skeleton } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -170,7 +171,7 @@ function ResultRows({
           className={classes.row + " " + styles.resultRow}
         >
           <span className={classes.icon} aria-hidden>
-            {page.icon || <DefaultPageIcon isBase={page.isBase} />}
+            {page.icon ? <PageSymbol value={page.icon} /> : <DefaultPageIcon isBase={page.isBase} />}
           </span>
           <div className={styles.result}>
             <Link

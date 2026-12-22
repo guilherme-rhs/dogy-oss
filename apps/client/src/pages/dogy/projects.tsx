@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   Button,
   Group,
+  Skeleton,
   Modal,
   Progress,
   SegmentedControl,
@@ -12,8 +13,12 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
-import { IconPlus } from "@tabler/icons-react";
-import { useSearchParams } from "react-router-dom";
+import {
+  IconArrowRight,
+  IconFileDescription,
+  IconPlus,
+} from "@tabler/icons-react";
+import { Link, useSearchParams } from "react-router-dom";
 import { DocumentTitle } from "@/components/ui/document-title.tsx";
 import { ModalFooter } from "@/components/ui/modal-footer.tsx";
 import { ProjectPanel } from "@/features/dogy/components/project-panel";
@@ -22,7 +27,11 @@ import {
   projectColor,
 } from "@/features/dogy/components/project-icon";
 import { ExampleBadge } from "@/features/dogy/components/small-parts";
-import { Project, useCreateProject, useProjects } from "@/features/dogy/dogy-api";
+import {
+  Project,
+  useCreateProject,
+  useProjects,
+} from "@/features/dogy/dogy-api";
 import { useCurrentSpace } from "@/features/dogy/space-modules";
 import { useRefreshPageTree } from "@/features/dogy/work/use-refresh-page-tree";
 import { useGetRootSidebarPagesQuery } from "@/features/page/queries/page-query";
@@ -36,17 +45,13 @@ export default function Projects() {
   const open = projects.find((p) => p.id === params.get("projeto"));
 
   return (
-    <div className={classes.page}>
+    <div className={classes.projectPage}>
       <DocumentTitle title={`Projetos - ${space.name}`} />
-      <Group justify="space-between" mb="md">
-        <Title order={1} className={classes.title}>
-          Projetos{" "}
-          <Text span size="sm" c="dimmed">
-            {projects.length} {projects.length === 1 ? "projeto" : "projetos"}
-          </Text>
-        </Title>
+      <Group justify="space-between" className={classes.projectHeading}>
+        <Title order={1}>Projetos</Title>
         {canEdit && (
           <Button
+            color="teal"
             leftSection={<IconPlus size={16} />}
             onClick={() => setCreating(true)}
           >
@@ -57,7 +62,15 @@ export default function Projects() {
 
       {isError ? (
         <Text c="red">Não foi possível carregar os projetos.</Text>
-      ) : isPending ? null : projects.length === 0 ? (
+      ) : isPending ? (
+        <div
+          className={classes.projectGrid}
+          role="status"
+          aria-label="Carregando projetos"
+        >
+          <Skeleton height={270} radius="lg" />
+        </div>
+      ) : projects.length === 0 ? (
         <Text c="dimmed">
           Nenhum projeto ainda. Um projeto junta as features, as tarefas e os
           documentos de uma página do primeiro nível.
@@ -68,6 +81,7 @@ export default function Projects() {
             <ProjectCard
               key={project.id}
               project={project}
+              spaceSlug={space.slug}
               onOpen={() => setParams({ projeto: project.id })}
             />
           ))}
@@ -101,64 +115,99 @@ export default function Projects() {
 
 function ProjectCard({
   project,
+  spaceSlug,
   onOpen,
 }: {
   project: Project;
+  spaceSlug: string;
   onOpen: () => void;
 }) {
   const current = project.features.find(
-    (f) => f.id === project.currentFeatureId,
+    (feature) => feature.id === project.currentFeatureId,
   );
   return (
-    <button
-      type="button"
+    <article
       className={classes.projectCard}
-      style={{ "--project-color": projectColor(project) } as React.CSSProperties}
-      onClick={onOpen}
+      style={{ "--project-color": projectColor(project) } as CSSProperties}
     >
-      <Group gap="xs" wrap="nowrap">
-        <ProjectIcon project={project} size={22} />
-        <Text fw={600} lineClamp={1} style={{ flex: 1 }}>
-          {project.name}
-        </Text>
-        <ExampleBadge show={project.isExample} />
-      </Group>
-      <div>
-        <Group justify="space-between" mb={4}>
-          <Text size="xs" c="dimmed">
-            {project.done} de {project.total} concluídos
-          </Text>
-          <Text size="xs" fw={600}>
-            {project.percent}%
-          </Text>
+      <div className={classes.projectContent}>
+        <Group gap={12} wrap="nowrap" align="center">
+          <span className={classes.projectIconTile}>
+            <ProjectIcon project={project} size={24} />
+          </span>
+          <div className={classes.projectIdentity}>
+            <Text component="h2" fw={700} lineClamp={2}>
+              {project.name}
+            </Text>
+            <Text size="sm" c="dimmed" lineClamp={1}>
+              {project.ownerName || "Sem respons?vel"}
+            </Text>
+          </div>
+          <ExampleBadge show={project.isExample} />
         </Group>
-        <Progress
-          value={project.percent}
-          color="var(--project-color)"
-          size="sm"
-          aria-label={`${project.percent}% concluído`}
-        />
+        <div>
+          <Group justify="space-between" mb={8}>
+            <Text size="sm" c="dimmed">
+              {project.done} de {project.total} concluídos
+            </Text>
+            <Text size="sm" fw={700}>
+              {project.percent}%
+            </Text>
+          </Group>
+          <Progress
+            value={project.percent}
+            color="var(--project-color)"
+            size={7}
+            aria-label={`Progresso de ${project.name}`}
+          />
+        </div>
+        <div>
+          <Text size="xs" c="dimmed">
+            Feature atual
+          </Text>
+          <Text size="sm" fw={600} lineClamp={1}>
+            {current?.name ?? "Nenhuma em andamento"}
+          </Text>
+        </div>
+        {project.summary && (
+          <Text
+            size="sm"
+            c="dimmed"
+            lineClamp={2}
+            className={classes.projectSummary}
+          >
+            {project.summary}
+          </Text>
+        )}
       </div>
-      <Stack gap={2}>
-        <Text size="sm">
-          <Text span c="dimmed" size="sm">
-            Responsável:{" "}
-          </Text>
-          {project.ownerName || "ninguém ainda"}
-        </Text>
-        <Text size="sm" lineClamp={1}>
-          <Text span c="dimmed" size="sm">
-            Feature atual:{" "}
-          </Text>
-          {current?.name ?? "nenhuma em andamento"}
-        </Text>
-      </Stack>
-      {project.summary && (
-        <Text size="sm" c="dimmed" lineClamp={3} className={classes.projectSummary}>
-          {project.summary}
-        </Text>
-      )}
-    </button>
+      <Group justify="space-between" gap={4} className={classes.projectActions}>
+        {project.pageSlugId && (
+          <Button
+            component={Link}
+            to={`/s/${spaceSlug}/p/${project.pageSlugId}`}
+            variant="subtle"
+            color="gray"
+            size="xs"
+            leftSection={<IconFileDescription size={16} />}
+            aria-label={`Documentos de ${project.name}`}
+          >
+            Documentos
+          </Button>
+        )}
+        <Button
+          variant="subtle"
+          color="gray"
+          size="xs"
+          ml="auto"
+          className={classes.openProject}
+          rightSection={<IconArrowRight size={16} />}
+          aria-label={`Ver projeto ${project.name}`}
+          onClick={onOpen}
+        >
+          Ver projeto
+        </Button>
+      </Group>
+    </article>
   );
 }
 
@@ -262,7 +311,11 @@ function NewProjectModal({
           <Button variant="default" onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={!ready} loading={createProject.isPending}>
+          <Button
+            type="submit"
+            disabled={!ready}
+            loading={createProject.isPending}
+          >
             Criar projeto
           </Button>
         </ModalFooter>

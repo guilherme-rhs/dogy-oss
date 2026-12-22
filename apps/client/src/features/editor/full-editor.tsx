@@ -1,3 +1,4 @@
+import { PageSymbol } from "@/components/common/page-symbol";
 import { PageIconImage } from "@/features/dogy/page-icon-image/page-icon-image-view";
 import { ProjectBadge } from "@/features/dogy/components/project-badge";
 import { EditorSpaceContext } from "@/features/editor/components/recently-updated/editor-space-context";
@@ -65,6 +66,7 @@ export interface FullEditorProps {
   accentColor?: string;
   accentLabel?: string;
   /** Dogy: picture icon of a top-level page, shown above the title. */
+  pageIcon?: string | null;
   iconImage?: string | null;
 }
 
@@ -83,6 +85,7 @@ export function FullEditor({
   showToolbar,
   accentColor,
   accentLabel,
+  pageIcon,
   iconImage,
 }: FullEditorProps) {
   const { t } = useTranslation();
@@ -125,9 +128,14 @@ export function FullEditor({
             )}
           </div>
         )}
-        {iconImage && (
+        {(iconImage || pageIcon) && (
           <div className={classes.titleIconImage}>
-            <PageIconImage src={iconImage} size={56} />
+            {iconImage ? (
+              <PageIconImage src={iconImage} size={56}
+                fallback={pageIcon ? <PageSymbol value={pageIcon} size={40} color={accentColor} /> : null} />
+            ) : (
+              <PageSymbol value={pageIcon} size={40} color={accentColor} />
+            )}
           </div>
         )}
         <div

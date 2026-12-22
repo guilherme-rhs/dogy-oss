@@ -4,6 +4,7 @@ import {
   Chip,
   Group,
   Modal,
+  Select,
   Stack,
   Text,
   Textarea,
@@ -30,39 +31,57 @@ import {
   useContexts,
   useCreateContext,
   useGraph,
+  useProjects,
 } from "@/features/dogy/dogy-api";
 import {
   GENERAL_BRAIN_URL,
   useCurrentSpace,
 } from "@/features/dogy/space-modules";
 import { ENTITIES, ENTITY_TYPES } from "@/features/dogy/dogy-labels";
+import { filterBrainGraph } from "@/features/dogy/filter-brain-graph";
 import classes from "@/features/dogy/dogy.module.css";
 
 export default function Brain() {
   const { space, canEdit } = useCurrentSpace();
   const [params, setParams] = useSearchParams();
   const { data: graph, isError } = useGraph(space.id);
+  const { data: projects = [] } = useProjects(space.id);
   const { data: contexts = [] } = useContexts(space.id);
   const navigate = useNavigate();
   const [types, setTypes] = useState<string[]>(ENTITY_TYPES);
   const [creating, setCreating] = useState(false);
-  const selected = graph?.nodes.find(({ id }) => id === params.get("foco"));
+  const projectId = params.get("projeto");
+  const shown = useMemo(
+    () => graph && filterBrainGraph(graph, types, projectId),
+    [graph, types, projectId],
+  );
+  const selected = shown?.nodes.find(({ id }) => id === params.get("foco"));
+  const setFocus = (id: string | null) => {
+    const next = new URLSearchParams(params);
+    if (id) next.set("foco", id);
+    else next.delete("foco");
+    setParams(next);
+  };
+  const setProject = (id: string | null) => {
+    const next = new URLSearchParams(params);
+    if (id) next.set("projeto", id);
+    else next.delete("projeto");
+    next.delete("foco");
+    setParams(next);
+  };
   const description = contexts.find(
     ({ id }) => id === selected?.id,
   )?.description;
 
   const linkTo = (node: GraphNode) =>
-    node.spaceId === space.id ? `?foco=${node.id}` : node.url;
-
-  const shown = useMemo(() => {
-    if (!graph) return null;
-    const nodes = graph.nodes.filter((node) => types.includes(node.type));
-    const ids = new Set(nodes.map((node) => node.id));
-    const edges = graph.edges.filter(
-      (edge) => ids.has(edge.sourceId) && ids.has(edge.targetId),
-    );
-    return { nodes, edges };
-  }, [graph, types]);
+    node.spaceId === space.id && (!projectId || node.projectId === projectId)
+      ? `?${new URLSearchParams({
+          foco: node.id,
+          ...(projectId ? { projeto: projectId } : {}),
+        })}`
+      : node.spaceId === space.id
+        ? `?foco=${node.id}`
+        : node.url;
 
   // The address of the old view of all spaces
   if (params.get("todos") === "1") {
@@ -102,6 +121,18 @@ export default function Brain() {
         </Group>
       </Group>
 
+      <Select
+        label="Projeto"
+        placeholder="Todos os projetos"
+        data={projects.map(({ id, name }) => ({ value: id, label: name }))}
+        value={projectId}
+        onChange={setProject}
+        searchable
+        clearable
+        nothingFoundMessage="Nenhum projeto encontrado"
+        w={{ base: "100%", sm: 280 }}
+        mb="sm"
+      />
       <MapOptions label="Filtros">
         <Chip.Group multiple value={types} onChange={setTypes}>
           <Group gap="xs">
@@ -114,7 +145,12 @@ export default function Brain() {
                 color="teal.8"
               >
                 {ENTITIES[type].plural} (
-                {graph?.nodes.filter((node) => node.type === type).length ?? 0})
+                {graph?.nodes.filter(
+                  (node) =>
+                    node.type === type &&
+                    (!projectId || node.projectId === projectId),
+                ).length ?? 0}
+                )
               </Chip>
             ))}
             {shown && (
@@ -133,14 +169,18 @@ export default function Brain() {
             <GraphView
               graph={shown}
               selectedId={selected?.id}
-              onSelect={(node) => setParams({ foco: node.id })}
+              onSelect={(node) => setFocus(node.id)}
               onOpen={(node) => navigate(node.url)}
             />
           ) : (
             <EmptyState
               icon={IconAffiliate}
               title="Nada para mostrar"
-              description="Crie documentos, tarefas ou reuniões e ligue uns aos outros."
+              description={
+                projectId
+                  ? "Nenhum item corresponde aos filtros deste projeto."
+                  : "Crie documentos, tarefas ou reuniões e ligue uns aos outros."
+              }
             />
           )}
           <aside
@@ -159,11 +199,15 @@ export default function Brain() {
                 <Button
                   variant="default"
                   size="xs"
-                  onClick={() => setParams({})}
+                  onClick={() => setFocus(null)}
                 >
-                  Ver todos os contextos
+                  Limpar seleção
                 </Button>
               </Stack>
+            ) : projectId ? (
+              <Text size="sm" c="dimmed">
+                Selecione um item do projeto no mapa.
+              </Text>
             ) : (
               <ContextList contexts={contexts} />
             )}

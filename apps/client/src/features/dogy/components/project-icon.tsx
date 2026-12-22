@@ -1,3 +1,4 @@
+import { PageSymbol } from "@/components/common/page-symbol";
 import { IconFolderFilled } from "@tabler/icons-react";
 import { PageIconImage } from "../page-icon-image/page-icon-image-view";
 import { pageColorVar, resolvePageColor } from "@/features/page/page-color";
@@ -16,7 +17,9 @@ export function ProjectIcon({
   project: Pick<Project, "icon" | "iconImage" | "color">;
   size?: number;
 }) {
-  const folder = <IconFolderFilled size={size} />;
+  const fallback = project.icon
+    ? <PageSymbol value={project.icon} size={size} />
+    : <IconFolderFilled size={size} />;
   return (
     <span
       className={classes.projectIcon}
@@ -24,12 +27,8 @@ export function ProjectIcon({
       aria-hidden
     >
       {project.iconImage ? (
-        <PageIconImage src={project.iconImage} size={size} fallback={folder} />
-      ) : project.icon ? (
-        <span style={{ fontSize: size * 0.9, lineHeight: 1 }}>{project.icon}</span>
-      ) : (
-        folder
-      )}
+        <PageIconImage src={project.iconImage} size={size} fallback={fallback} />
+      ) : fallback}
     </span>
   );
 }

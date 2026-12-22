@@ -1,3 +1,4 @@
+import { PageSymbol } from "@/components/common/page-symbol";
 import { NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { ActionIcon, Anchor } from "@mantine/core";
 import { IconFileDescription } from "@tabler/icons-react";
@@ -188,7 +189,7 @@ export default function MentionView(props: NodeViewProps) {
           className={classes.pageMentionLink}
         >
           {page?.icon ? (
-            <span style={{ marginRight: "4px" }}>{page.icon}</span>
+            <span style={{ marginRight: "4px" }}><PageSymbol value={page.icon} /></span>
           ) : (
             <ActionIcon
               variant="transparent"

@@ -1,3 +1,4 @@
+import { PageSymbol } from "@/components/common/page-symbol";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Group,
@@ -180,7 +181,7 @@ export const LinkEditorPanel = ({
                 >
                   <Group gap={10} wrap="nowrap" align="flex-start">
                     <span className={classes.pageIcon}>
-                      {page.icon || <IconFileDescription size={18} stroke={1.5} />}
+                      {page.icon ? <PageSymbol value={page.icon} /> : <IconFileDescription size={18} stroke={1.5} />}
                     </span>
 
                     <div style={{ flex: 1, minWidth: 0 }}>

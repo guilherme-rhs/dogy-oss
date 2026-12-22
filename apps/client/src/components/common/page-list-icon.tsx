@@ -1,3 +1,4 @@
+import { PageSymbol } from "./page-symbol";
 import { ThemeIcon } from "@mantine/core";
 import { PageIconImage } from "@/features/dogy/page-icon-image/page-icon-image-view";
 import {
@@ -43,7 +44,7 @@ export function PageListIcon({
   color,
 }: Props) {
   const fallback = icon ? (
-    <>{icon}</>
+    <PageSymbol value={icon} color={color} />
   ) : (
     <ThemeIcon variant="transparent" color="gray" size={18}>
       <DefaultPageIcon isBase={isBase} isFolder={isFolder} color={color} />

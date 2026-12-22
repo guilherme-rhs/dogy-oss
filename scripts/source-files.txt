@@ -46,6 +46,7 @@ apps/client/src/components/common/page-list-entry.module.css
 apps/client/src/components/common/page-list-entry.tsx
 apps/client/src/components/common/page-list-icon.tsx
 apps/client/src/components/common/page-list-time.tsx
+apps/client/src/components/common/page-symbol.tsx
 apps/client/src/components/common/paginate.tsx
 apps/client/src/components/common/recent-changes.test.tsx
 apps/client/src/components/common/recent-changes.tsx
@@ -224,6 +225,8 @@ apps/client/src/features/dogy/file-preview/pptx-viewer.tsx
 apps/client/src/features/dogy/file-preview/preview-states.tsx
 apps/client/src/features/dogy/file-preview/sheet-viewer.tsx
 apps/client/src/features/dogy/file-preview/xlsx-reader.ts
+apps/client/src/features/dogy/filter-brain-graph.test.ts
+apps/client/src/features/dogy/filter-brain-graph.ts
 apps/client/src/features/dogy/force-layout.ts
 apps/client/src/features/dogy/page-icon-image/page-icon-image-view.tsx
 apps/client/src/features/dogy/page-icon-image/page-icon-image.module.css
@@ -772,6 +775,7 @@ apps/client/src/features/page/components/header/page-header.tsx
 apps/client/src/features/page/components/move-page-modal.tsx
 apps/client/src/features/page/components/page-color-picker.module.css
 apps/client/src/features/page/components/page-color-picker.tsx
+apps/client/src/features/page/components/page-icon-picker.tsx
 apps/client/src/features/page/components/page-import-modal.tsx
 apps/client/src/features/page/hooks/use-delete-page-modal.tsx
 apps/client/src/features/page/hooks/use-page-color.ts
@@ -1975,6 +1979,11 @@ apps/server/test/multipart.helper.ts
 apps/server/tsconfig.build.json
 apps/server/tsconfig.json
 docker-compose.yml
+docs/img/cerebro.png
+docs/img/cores.png
+docs/img/gestao.png
+docs/img/mcp.png
+docs/img/reuniao.png
 install.ps1
 install.sh
 nx.json

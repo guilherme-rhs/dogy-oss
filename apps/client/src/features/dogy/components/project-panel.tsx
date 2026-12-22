@@ -1,3 +1,4 @@
+import { PageSymbol } from "@/components/common/page-symbol";
 import { useState } from "react";
 import {
   ActionIcon,
@@ -353,7 +354,7 @@ function DocBranch({
     <li>
       <Link to={pageUrl(node.slugId)} className={classes.docLink}>
         {node.icon ? (
-          <span aria-hidden>{node.icon}</span>
+          <PageSymbol value={node.icon} />
         ) : (
           <IconFileText size={15} aria-hidden />
         )}

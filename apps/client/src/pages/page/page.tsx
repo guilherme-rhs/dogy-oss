@@ -121,7 +121,7 @@ function PageContent({ pageSlug }: { pageSlug: string | undefined }) {
         <div>
           {toolbar}
           <DocumentTitle
-            title={`${page?.icon || ""}  ${getPageTitle(page?.title, page?.isBase, t)}`}
+            title={`${page?.icon?.startsWith("tabler:") ? "" : page?.icon || ""}  ${getPageTitle(page?.title, page?.isBase, t)}`}
             withAppName={false}
           />
 
@@ -157,6 +157,7 @@ function PageContent({ pageSlug }: { pageSlug: string | undefined }) {
               hasCover={layout.hasCover}
               showToolbar={layout.showToolbar}
               accentColor={pageColor ? pageColorVar(pageColor.color) : undefined}
+              pageIcon={page.icon?.startsWith("tabler:") ? page.icon : null}
               iconImage={rootIconImage(page)}
               accentLabel={
                 pageColor

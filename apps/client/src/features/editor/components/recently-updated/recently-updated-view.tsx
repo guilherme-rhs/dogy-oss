@@ -1,3 +1,4 @@
+import { PageSymbol } from "@/components/common/page-symbol";
 import { useContext, useEffect, useState, type ReactNode } from "react";
 import { Skeleton } from "@mantine/core";
 import { IconSettings, IconTrash } from "@tabler/icons-react";
@@ -72,7 +73,7 @@ function FeedRows({ rows }: { rows: RecentPage[] }) {
               draggable={false}
             >
               <span className={classes.icon} aria-hidden="true">
-                {row.icon || <DefaultPageIcon isBase={row.isBase} />}
+                {row.icon ? <PageSymbol value={row.icon} /> : <DefaultPageIcon isBase={row.isBase} />}
               </span>
               <span className={styles.details}>
                 <span className={classes.title}>

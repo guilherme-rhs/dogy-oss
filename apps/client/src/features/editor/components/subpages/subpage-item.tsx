@@ -1,3 +1,4 @@
+import { PageSymbol } from "@/components/common/page-symbol";
 import { ActionIcon, Collapse } from "@mantine/core";
 import { IconChevronRight, IconPointFilled } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
@@ -110,7 +111,7 @@ export default function SubpageItem({
           draggable={false}
         >
           <span className={clsx(listStyles.icon, classes.pageIcon)} aria-hidden>
-            {page.icon || <DefaultPageIcon isBase={page.isBase} />}
+            {page.icon ? <PageSymbol value={page.icon} /> : <DefaultPageIcon isBase={page.isBase} />}
           </span>
           <span className={classes.details}>
             <span className={listStyles.title}>{title}</span>
