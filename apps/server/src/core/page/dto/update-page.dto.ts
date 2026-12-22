@@ -7,16 +7,25 @@ import {
   IsString,
   Max,
   MaxLength,
+  Matches,
   Min,
   ValidateIf,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 
 export const PAGE_COLORS = [
-  'red', 'orange', 'yellow', 'green', 'teal',
-  'blue', 'indigo', 'purple', 'pink', 'gray',
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'teal',
+  'blue',
+  'indigo',
+  'purple',
+  'pink',
+  'gray',
 ] as const;
-export type PageColor = (typeof PAGE_COLORS)[number];
+export type PageColor = (typeof PAGE_COLORS)[number] | `#${string}`;
 
 export type ContentOperation = 'append' | 'prepend' | 'replace';
 
@@ -44,7 +53,12 @@ export class UpdatePageDto extends PartialType(CreatePageDto) {
 
   // Null goes back to the automatic color.
   @IsOptional()
-  @IsIn(PAGE_COLORS)
+  @Matches(
+    new RegExp(`^(?:${PAGE_COLORS.join('|')}|#[0-9a-fA-F]{6})(?![\\s\\S])`),
+    {
+      message: 'color must be a palette color or #RRGGBB',
+    },
+  )
   color?: PageColor | null;
 
   @IsOptional()

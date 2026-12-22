@@ -15,10 +15,12 @@ export const PAGE_COLORS = [
   "gray",
 ] as const;
 
-export type PageColor = (typeof PAGE_COLORS)[number];
+export type PresetPageColor = (typeof PAGE_COLORS)[number];
+type CustomPageColor = `#${string}`;
+export type PageColor = PresetPageColor | CustomPageColor;
 
 /** Labels go through t(); see the pt-BR translation file. */
-export const PAGE_COLOR_LABELS: Record<PageColor, string> = {
+export const PAGE_COLOR_LABELS: Record<PresetPageColor, string> = {
   red: "Red",
   orange: "Orange",
   yellow: "Yellow",
@@ -49,13 +51,53 @@ export const PAGE_KIND_COLORS: Record<PageKind, PageColor> = {
   brain: "purple",
 };
 
-export function isPageColor(value: unknown): value is PageColor {
+export function isCustomPageColor(value: unknown): value is CustomPageColor {
   return (
-    typeof value === "string" && (PAGE_COLORS as readonly string[]).includes(value)
+    typeof value === "string" &&
+    value.length === 7 &&
+    /^#[0-9a-f]{6}$/i.test(value)
   );
 }
 
-export const pageColorVar = (color: PageColor) => `var(--dogy-page-${color})`;
+export function isPageColor(value: unknown): value is PageColor {
+  return (
+    isCustomPageColor(value) ||
+    (typeof value === "string" &&
+      (PAGE_COLORS as readonly string[]).includes(value))
+  );
+}
+
+function luminance(rgb: number[]) {
+  const [r, g, b] = rgb.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return r * 0.2126 + g * 0.7152 + b * 0.0722;
+}
+
+function themeAccent(rgb: number[], dark: boolean) {
+  // Leave room for the tinted icon tiles and hovered surfaces.
+  const target = dark ? 255 : 0;
+  const readable = (channels: number[]) =>
+    dark ? luminance(channels) >= 0.42 : luminance(channels) <= 0.13;
+  let amount = 0;
+  let channels = rgb;
+  while (!readable(channels)) {
+    amount += 0.05;
+    channels = rgb.map((channel) =>
+      Math.round(channel + (target - channel) * amount),
+    );
+  }
+  return `rgb(${channels.join(" ")})`;
+}
+
+export function pageColorVar(color: PageColor) {
+  if (!isCustomPageColor(color)) return `var(--dogy-page-${color})`;
+  const rgb = [1, 3, 5].map((offset) =>
+    parseInt(color.slice(offset, offset + 2), 16),
+  );
+  return `light-dark(${themeAccent(rgb, false)}, ${themeAccent(rgb, true)})`;
+}
 
 export type ResolvedPageColor = {
   /** The color to show. */

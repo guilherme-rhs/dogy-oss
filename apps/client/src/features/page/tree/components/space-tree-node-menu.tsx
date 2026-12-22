@@ -185,7 +185,7 @@ export function NodeMenu({ node, canEdit }: NodeMenuProps) {
           </ActionIcon>
         </Menu.Target>
 
-        <Menu.Dropdown>
+        <Menu.Dropdown style={{ maxHeight: "min(70dvh, 620px)", overflowY: "auto" }}>
           <Menu.Item
             leftSection={<IconLink size={16} />}
             onClick={(e) => {
