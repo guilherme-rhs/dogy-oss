@@ -21,7 +21,7 @@ import {
 import { Link, useSearchParams } from "react-router-dom";
 import { DocumentTitle } from "@/components/ui/document-title.tsx";
 import { ModalFooter } from "@/components/ui/modal-footer.tsx";
-import { ProjectPanel } from "@/features/dogy/components/project-panel";
+import { ProjectDetails } from "@/features/dogy/components/project-details";
 import {
   ProjectIcon,
   projectColor,
@@ -44,6 +44,22 @@ export default function Projects() {
   const [creating, setCreating] = useState(false);
   const open = projects.find((p) => p.id === params.get("projeto"));
 
+  if (open) {
+    return (
+      <>
+        <DocumentTitle title={`${open.name} - Projetos - ${space.name}`} />
+        <ProjectDetails
+          key={open.id}
+          project={open}
+          spaceId={space.id}
+          spaceSlug={space.slug}
+          readOnly={!canEdit}
+          onClose={() => setParams({}, { replace: true })}
+        />
+      </>
+    );
+  }
+
   return (
     <div className={classes.projectPage}>
       <DocumentTitle title={`Projetos - ${space.name}`} />
@@ -60,6 +76,11 @@ export default function Projects() {
         )}
       </Group>
 
+      {params.has("projeto") && !isPending && !isError && (
+        <Text c="dimmed" mb="sm">
+          Projeto indisponível neste espaço.
+        </Text>
+      )}
       {isError ? (
         <Text c="red">Não foi possível carregar os projetos.</Text>
       ) : isPending ? (
@@ -88,16 +109,6 @@ export default function Projects() {
         </div>
       )}
 
-      {open && (
-        <ProjectPanel
-          key={open.id}
-          project={open}
-          spaceId={space.id}
-          spaceSlug={space.slug}
-          readOnly={!canEdit}
-          onClose={() => setParams({}, { replace: true })}
-        />
-      )}
       {creating && (
         <NewProjectModal
           spaceId={space.id}

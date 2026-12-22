@@ -202,8 +202,8 @@ apps/client/src/features/dogy/components/page-tools.tsx
 apps/client/src/features/dogy/components/plain-text.tsx
 apps/client/src/features/dogy/components/plain-version.tsx
 apps/client/src/features/dogy/components/project-badge.tsx
+apps/client/src/features/dogy/components/project-details.tsx
 apps/client/src/features/dogy/components/project-icon.tsx
-apps/client/src/features/dogy/components/project-panel.tsx
 apps/client/src/features/dogy/components/small-parts.tsx
 apps/client/src/features/dogy/components/space-module.tsx
 apps/client/src/features/dogy/components/transcript.tsx
@@ -238,6 +238,8 @@ apps/client/src/features/dogy/space-modules.ts
 apps/client/src/features/dogy/work/board-columns.ts
 apps/client/src/features/dogy/work/doc-tree.test.ts
 apps/client/src/features/dogy/work/doc-tree.ts
+apps/client/src/features/dogy/work/feature-group.test.ts
+apps/client/src/features/dogy/work/feature-group.ts
 apps/client/src/features/dogy/work/use-refresh-page-tree.ts
 apps/client/src/features/dogy/work/work-filters.ts
 apps/client/src/features/dogy/work/work.test.ts
