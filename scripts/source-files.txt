@@ -202,6 +202,7 @@ apps/client/src/features/dogy/components/page-tools.tsx
 apps/client/src/features/dogy/components/plain-text.tsx
 apps/client/src/features/dogy/components/plain-version.tsx
 apps/client/src/features/dogy/components/project-badge.tsx
+apps/client/src/features/dogy/components/project-details.test.tsx
 apps/client/src/features/dogy/components/project-details.tsx
 apps/client/src/features/dogy/components/project-icon.tsx
 apps/client/src/features/dogy/components/small-parts.tsx

@@ -289,38 +289,49 @@ export function ProjectDetails({
               Não foi possível carregar os trabalhos.
             </Text>
           )}
-          {modules.length === 0 && (
-            <Text size="sm" c="dimmed">
-              Nenhum módulo neste projeto.
-            </Text>
-          )}
           {!itemsPending &&
             !itemsError &&
             FEATURE_GROUPS.map(({ id, label }) => {
               const entries = modules.filter(({ group }) => group === id);
-              if (!entries.length) return null;
               return (
-                <section key={id}>
-                  <Title order={3} size="h5" mb={8}>
-                    {label}
-                  </Title>
-                  <Stack gap="xs">
-                    {entries.map(({ feature, items }) => (
-                      <FeatureCard
-                        key={feature.id}
-                        feature={feature}
-                        items={items}
-                        spaceSlug={spaceSlug}
-                        pageUrl={pageUrl}
-                        onDelete={
-                          readOnly
-                            ? undefined
-                            : () => handleDeleteFeature(feature)
-                        }
-                      />
-                    ))}
-                  </Stack>
-                </section>
+                <details key={id} className={classes.projectGroup} open>
+                  <summary>
+                    <IconChevronRight
+                      className={classes.projectChevron}
+                      size={17}
+                      aria-hidden
+                    />
+                    <Title order={3} size="h5">
+                      {label}
+                    </Title>
+                    <Text component="span" size="xs" c="dimmed" ml="auto">
+                      {entries.length}{" "}
+                      {entries.length === 1 ? "módulo" : "módulos"}
+                    </Text>
+                  </summary>
+                  {entries.length === 0 ? (
+                    <Text size="sm" c="dimmed" pb="sm">
+                      Nenhum módulo
+                    </Text>
+                  ) : (
+                    <Stack gap="xs">
+                      {entries.map(({ feature, items }) => (
+                        <FeatureCard
+                          key={feature.id}
+                          feature={feature}
+                          items={items}
+                          spaceSlug={spaceSlug}
+                          pageUrl={pageUrl}
+                          onDelete={
+                            readOnly
+                              ? undefined
+                              : () => handleDeleteFeature(feature)
+                          }
+                        />
+                      ))}
+                    </Stack>
+                  )}
+                </details>
               );
             })}
           {unassigned.length > 0 && (

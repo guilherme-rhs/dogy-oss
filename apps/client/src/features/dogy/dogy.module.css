@@ -897,8 +897,9 @@
   }
 }
 
-.projectFeature {
-  & summary {
+.projectFeature,
+.projectGroup {
+  & > summary {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -907,11 +908,11 @@
     list-style: none;
   }
 
-  & summary::-webkit-details-marker {
+  & > summary::-webkit-details-marker {
     display: none;
   }
 
-  &[open] .projectChevron {
+  &[open] > summary > .projectChevron {
     transform: rotate(90deg);
   }
 }
