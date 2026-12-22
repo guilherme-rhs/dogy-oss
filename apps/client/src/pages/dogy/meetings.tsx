@@ -1,3 +1,4 @@
+import headerControls from "@/components/layouts/global/header-controls.module.css";
 import { useState } from "react";
 import { Button, Group, Text, Title } from "@mantine/core";
 import { IconMicrophone, IconPlus, IconVolume } from "@tabler/icons-react";
@@ -28,12 +29,13 @@ export default function Meetings() {
   return (
     <div className={clsx(classes.page, classes.narrow)}>
       <DocumentTitle title={`Reuniões - ${space.name}`} />
-      <Group justify="space-between" mb="lg">
+      <Group justify="space-between" className={headerControls.controls} mb="lg">
         <Title order={1} className={classes.title}>
           Reuniões
         </Title>
         {canEdit && (
           <Button
+            variant="default"
             leftSection={<IconPlus size={16} />}
             onClick={() => setCreating(true)}
           >

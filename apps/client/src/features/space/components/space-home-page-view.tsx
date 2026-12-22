@@ -2,6 +2,7 @@ import { EditorSpaceContext } from "@/features/editor/components/recently-update
 import React from "react";
 import { Button, Container, Group } from "@mantine/core";
 import { IconPencil } from "@tabler/icons-react";
+import headerControls from "@/components/layouts/global/header-controls.module.css";
 import { Link } from "react-router-dom";
 import { useAtom } from "jotai";
 import { useTranslation } from "react-i18next";
@@ -65,7 +66,7 @@ export default function SpaceHomePageView({
         px="md"
         h={45}
         mt="calc(var(--app-shell-padding, 0px) * -1)"
-        className="print-hide"
+        className={`print-hide ${headerControls.controls}`}
       >
         {canEdit && (
           <Button

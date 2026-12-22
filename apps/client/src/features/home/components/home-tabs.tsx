@@ -1,4 +1,5 @@
 import { Text, Tabs, Space } from "@mantine/core";
+import headerControls from "@/components/layouts/global/header-controls.module.css";
 import { IconClockHour3, IconStar, IconUser } from "@tabler/icons-react";
 import RecentChanges from "@/components/common/recent-changes";
 import FavoritesPages from "./favorites-pages";
@@ -24,7 +25,7 @@ export default function HomeTabs() {
         if (value) setActiveTab(value);
       }}
     >
-      <Tabs.List style={{ flexWrap: "nowrap", overflowX: "auto" }}>
+      <Tabs.List className={headerControls.controls} style={{ flexWrap: "nowrap", overflowX: "auto" }}>
         <Tabs.Tab
           value="recent"
           leftSection={<IconClockHour3 size={18} />}

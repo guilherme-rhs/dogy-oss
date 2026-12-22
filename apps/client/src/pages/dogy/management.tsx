@@ -1,3 +1,4 @@
+import headerControls from "@/components/layouts/global/header-controls.module.css";
 import { useState } from "react";
 import {
   ActionIcon,
@@ -141,7 +142,7 @@ export default function Management() {
   return (
     <div className={classes.page}>
       <DocumentTitle title={`Gestão - ${space.name}`} />
-      <Group justify="space-between" mb="md">
+      <Group justify="space-between" className={headerControls.controls} mb="md">
         <Title order={1} className={classes.title}>
           Gestão{" "}
           <Text span size="sm" c="dimmed">
@@ -150,6 +151,7 @@ export default function Management() {
         </Title>
         {canEdit && (
           <Button
+            variant="default"
             leftSection={<IconPlus size={16} />}
             onClick={() => handleAdd("nao_planejado")}
           >
@@ -158,7 +160,7 @@ export default function Management() {
         )}
       </Group>
 
-      <Box className={classes.filters} mb="md">
+      <Box className={`${classes.filters} ${headerControls.controls}`} mb="md">
         <SegmentedControl
           data-wide
           value={view}

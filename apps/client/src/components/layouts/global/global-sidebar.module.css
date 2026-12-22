@@ -44,8 +44,8 @@
     &[data-active] {
         &,
         & :hover {
-            background-color: light-dark(#e6f4f2, #12332f);
-            color: light-dark(#0c635c, #6fd6cc);
+            background-color: light-dark(#e6e6e6, #383838);
+            color: light-dark(#262626, #ededed);
         }
     }
 

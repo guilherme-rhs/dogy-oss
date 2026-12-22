@@ -1,3 +1,4 @@
+import headerControls from "@/components/layouts/global/header-controls.module.css";
 import { useState, type CSSProperties } from "react";
 import {
   Button,
@@ -63,11 +64,11 @@ export default function Projects() {
   return (
     <div className={classes.projectPage}>
       <DocumentTitle title={`Projetos - ${space.name}`} />
-      <Group justify="space-between" className={classes.projectHeading}>
+      <Group justify="space-between" className={`${classes.projectHeading} ${headerControls.controls}`}>
         <Title order={1}>Projetos</Title>
         {canEdit && (
           <Button
-            color="teal"
+            variant="default"
             leftSection={<IconPlus size={16} />}
             onClick={() => setCreating(true)}
           >

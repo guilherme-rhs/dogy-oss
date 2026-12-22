@@ -1,3 +1,4 @@
+import headerControls from "@/components/layouts/global/header-controls.module.css";
 import { useMemo, useState } from "react";
 import {
   Button,
@@ -97,7 +98,7 @@ export default function Brain() {
   return (
     <div className={classes.page}>
       <DocumentTitle title={`Cérebro - ${space.name}`} />
-      <Group justify="space-between" mb="md">
+      <Group justify="space-between" className={headerControls.controls} mb="md">
         <Title order={1} className={classes.title}>
           Cérebro
         </Title>
@@ -112,7 +113,8 @@ export default function Brain() {
           </Button>
           {canEdit && (
             <Button
-              leftSection={<IconPlus size={16} />}
+              variant="default"
+            leftSection={<IconPlus size={16} />}
               onClick={() => setCreating(true)}
             >
               Novo contexto
@@ -142,7 +144,7 @@ export default function Brain() {
                 value={type}
                 size="sm"
                 variant="outline"
-                color="teal.8"
+                color="gray"
               >
                 {ENTITIES[type].plural} (
                 {graph?.nodes.filter(

@@ -19,6 +19,8 @@ import {
 } from "@tabler/icons-react";
 import { Link, useLocation } from "react-router-dom";
 import classes from "./global-sidebar.module.css";
+import headerControls from "@/components/layouts/global/header-controls.module.css";
+import clsx from "clsx";
 import { useTranslation } from "react-i18next";
 import { useAtom } from "jotai";
 import { mobileSidebarAtom } from "@/components/layouts/global/hooks/atoms/sidebar-atom";
@@ -75,7 +77,7 @@ export default function GlobalSidebar() {
   };
 
   return (
-    <div className={classes.navbar}>
+    <div className={clsx(classes.navbar, headerControls.controls)}>
       <ScrollArea w="100%" style={{ flex: 1 }}>
         <div className={classes.section}>
           {mainNavItems.map((item) => (

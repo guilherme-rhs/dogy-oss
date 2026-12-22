@@ -3,7 +3,7 @@
   --header-control-hover: light-dark(#eeeeee, #343434);
   --header-control-focus: light-dark(#595959, #bfbfbf);
 
-  & :is(button, a, [role="button"]):not([role="menuitem"], [role="tab"]) {
+  & :is(button, a, [role="button"]):not([role="menuitem"]) {
     filter: grayscale(1);
 
     &:not(:disabled, [data-disabled], [aria-disabled="true"]) {
@@ -25,6 +25,16 @@
 
   & :global(.mantine-Badge-root) {
     filter: grayscale(1);
+  }
+
+  & :global(.mantine-SegmentedControl-root),
+  & :global(.mantine-Chip-label),
+  & :global(.mantine-Pill-root) {
+    filter: grayscale(1);
+  }
+
+  & :is(input, [role="combobox"]):focus {
+    border-color: var(--header-control-focus);
   }
 
   & a:global(.mantine-Badge-root):hover {

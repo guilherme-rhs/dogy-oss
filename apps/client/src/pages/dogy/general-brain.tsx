@@ -1,3 +1,4 @@
+import headerControls from "@/components/layouts/global/header-controls.module.css";
 import { useMemo, useRef } from "react";
 import { Button, Chip, Group, Select, Stack, Text, Title } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
@@ -170,7 +171,7 @@ export default function GeneralBrain() {
   return (
     <div className={classes.page}>
       <DocumentTitle title="Cérebro geral" />
-      <Group justify="space-between" mb="md">
+      <Group justify="space-between" className={headerControls.controls} mb="md">
         <Title order={1} className={classes.title}>
           Cérebro geral
         </Title>
@@ -252,7 +253,7 @@ export default function GeneralBrain() {
                 value={type}
                 size="sm"
                 variant="outline"
-                color="teal.8"
+                color="gray"
               >
                 {ENTITIES[type].plural} (
                 {countIn(map?.content, type, spaceFilter)})

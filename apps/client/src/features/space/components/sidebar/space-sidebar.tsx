@@ -1,3 +1,4 @@
+import headerControls from "@/components/layouts/global/header-controls.module.css";
 import {
   ActionIcon,
   Divider,
@@ -133,7 +134,7 @@ export function SpaceSidebar() {
     <>
       <div className={classes.navbar}>
         <div
-          className={classes.section}
+          className={clsx(classes.section, headerControls.controls)}
           style={{
             border: "none",
             marginTop: 2,
@@ -162,7 +163,7 @@ export function SpaceSidebar() {
           </Group>
         </div>
 
-        <div className={classes.section}>
+        <div className={clsx(classes.section, headerControls.controls)}>
           <div className={classes.menuItems}>
             {/* Below this size, the header has no room for these. */}
             {APP_LINKS.map(({ to, label, icon: Icon }) => (
@@ -230,7 +231,7 @@ export function SpaceSidebar() {
 
         <div className={clsx(classes.section, classes.sectionPages)}>
           <Group
-            className={classes.pagesHeader}
+            className={clsx(classes.pagesHeader, headerControls.controls)}
             justify="space-between"
             wrap="nowrap"
           >

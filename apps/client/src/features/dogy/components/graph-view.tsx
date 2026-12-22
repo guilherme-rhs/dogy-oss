@@ -619,6 +619,7 @@ export function GraphView({ graph, selectedId, onSelect, onOpen }: Props) {
           <Button
             size="compact-sm"
             variant={showAllNames ? "light" : "default"}
+            color="gray"
             aria-label="Mostrar todos os nomes"
             aria-pressed={showAllNames}
             onClick={() => setShowAllNames((show) => !show)}
