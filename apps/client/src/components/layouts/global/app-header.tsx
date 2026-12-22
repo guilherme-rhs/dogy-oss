@@ -1,5 +1,7 @@
 import { Box, Group, Text, Tooltip } from "@mantine/core";
 import classes from "./app-header.module.css";
+import headerControls from "./header-controls.module.css";
+import clsx from "clsx";
 import React from "react";
 import TopMenu from "@/components/layouts/global/top-menu.tsx";
 import { Link, matchPath, useLocation } from "react-router-dom";
@@ -51,7 +53,7 @@ export function AppHeader() {
       <Group
         h="100%"
         px={{ base: 4, sm: "md" }}
-        className={classes.bar}
+        className={clsx(classes.bar, headerControls.controls)}
         justify="space-between"
         wrap={"nowrap"}
       >
@@ -105,7 +107,7 @@ export function AppHeader() {
             <Text
               size="lg"
               fw={700}
-              c="var(--dds-accent-text)"
+              c="inherit"
               style={{ userSelect: "none" }}
               visibleFrom="sm"
             >

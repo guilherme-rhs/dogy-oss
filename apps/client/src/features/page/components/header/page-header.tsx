@@ -1,4 +1,5 @@
 import classes from "./page-header.module.css";
+import headerControls from "@/components/layouts/global/header-controls.module.css";
 import editorClasses from "@/features/editor/styles/editor.module.css";
 import clsx from "clsx";
 import { PageTools } from "@/features/dogy/components/page-tools";
@@ -36,7 +37,7 @@ export default function PageHeader({ readOnly }: Props) {
   const isSpaceHome = !!page && space?.homePageId === page.id;
 
   return (
-    <div className={classes.header} data-page-header="true">
+    <div className={clsx(classes.header, headerControls.controls)} data-page-header="true">
       <Group justify="space-between" h="100%" px="md" wrap="nowrap" className={clsx(classes.group, editorClasses.documentReveal)}>
         <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
           <Breadcrumb />

@@ -1,0 +1,33 @@
+.controls {
+  --header-control-text: light-dark(#404040, #e0e0e0);
+  --header-control-hover: light-dark(#eeeeee, #343434);
+  --header-control-focus: light-dark(#595959, #bfbfbf);
+
+  & :is(button, a, [role="button"]):not([role="menuitem"], [role="tab"]) {
+    filter: grayscale(1);
+
+    &:not(:disabled, [data-disabled], [aria-disabled="true"]) {
+      color: var(--header-control-text);
+
+      @media (hover: hover) {
+        &:hover {
+          background-color: var(--header-control-hover);
+          border-radius: var(--mantine-radius-sm);
+        }
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--header-control-focus);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  & :global(.mantine-Badge-root) {
+    filter: grayscale(1);
+  }
+
+  & a:global(.mantine-Badge-root):hover {
+    border-radius: var(--badge-radius);
+  }
+}
