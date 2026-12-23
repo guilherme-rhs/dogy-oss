@@ -1,11 +1,12 @@
 <p align="center">
-  <img src="apps/client/public/icons/app-icon-192x192.png" width="96" alt="Logo da Dogy">
+  <img src="apps/client/public/icons/app-icon-192x192.png" width="96" alt="Logo do Dogy">
 </p>
 
 <h1 align="center">Dogy</h1>
 
 <p align="center">
-  <strong>Documentos, tarefas, reuniões e o mapa que liga tudo, no seu computador. E a sua IA trabalha junto, pelo MCP.</strong>
+  <strong>Tudo o que a sua equipe usa, num lugar só.</strong><br>
+  Documentos, kanban, Gantt, projetos, reuniões e Cérebro juntos, no seu computador ou servidor, com a sua IA pelo MCP.
 </p>
 
 <p align="center">
@@ -20,6 +21,7 @@
 </p>
 
 <p align="center">
+  <a href="https://dogy-demo-production.up.railway.app/"><strong>Ver a demonstração</strong></a> ·
   <a href="README.en.md">English</a> ·
   <a href="#instalar-no-seu-computador">Instalar</a> ·
   <a href="#ligar-o-mcp">MCP</a> ·
@@ -28,18 +30,21 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/gestao.png" alt="Gestão em kanban na Dogy, com dados de exemplo" width="900">
+  <img src="docs/img/inicio.png" alt="Início do Dogy: o que precisa de você, os projetos e as páginas recentes, com dados de exemplo" width="900">
 </p>
 
-Documentos, gestão, reuniões e um mapa das ligações entre eles, organizados por espaço.
-Roda no seu computador ou no seu servidor. Programas de IA, como Claude Code e Cursor, podem
-ler e editar a sua Dogy por um endereço MCP (o padrão que esses programas usam para falar com outros).
+O documento, a tarefa e a reunião de um projeto costumam ficar cada um num programa. No Dogy eles ficam
+juntos, organizados por espaço, e o Cérebro mostra o que está ligado a quê. Roda no seu computador ou no
+seu servidor. Programas de IA, como Claude Code e Cursor, podem ler e editar o seu Dogy por um endereço
+MCP (o padrão que esses programas usam para falar com outros).
+
+Quer ver antes de instalar? [Abra a demonstração](https://dogy-demo-production.up.railway.app/): tem dados de exemplo e não pede conta.
 
 > [!WARNING]
 > O projeto é novo: faça cópias de segurança e não o use como único lugar de algo importante.
 > Leia também os [limites conhecidos](#limites-conhecidos).
 
-## O que ela faz
+## O que ele faz
 
 | Parte | O que você ganha |
 | --- | --- |
@@ -49,23 +54,28 @@ ler e editar a sua Dogy por um endereço MCP (o padrão que esses programas usam
 | **Projetos** | Cada projeto com os seus módulos, o andamento e os documentos. O ícone pode ser um da lista ou uma imagem sua. |
 | **Reuniões** | Grave a chamada ou anexe o áudio, transcreva ou importe a transcrição (txt, vtt, srt), revise as tarefas sugeridas e crie uma tarefa a partir de uma fala. |
 | **Cérebro** | Um mapa das ligações entre documentos, tarefas, reuniões e contextos, por espaço ou de todos juntos. |
-| **MCP** | Claude Code, Cursor, Claude Desktop e outros leem e editam a Dogy com um token seu, que nunca passa do que você pode fazer. |
+| **MCP** | Claude Code, Cursor, Claude Desktop e outros leem e editam o Dogy com um token seu, que nunca passa do que você pode fazer. |
 | **Espaços** | Cada espaço mostra só o que é dele, com as permissões do núcleo: quem não é membro não vê, quem só lê não altera. |
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/img/reuniao.png" alt="Reunião com transcrição, resumo e decisões"><br><sub>Reunião: áudio, transcrição, resumo, decisões e ligações.</sub></td>
-    <td width="50%"><img src="docs/img/cerebro.png" alt="Cérebro: mapa de ligações"><br><sub>Cérebro: o que está ligado a quê.</sub></td>
+    <td><img src="docs/img/kanban.png" alt="Gestão em kanban, com tipo, projeto, prioridade, prazo e responsável em cada cartão"><br><sub><strong>Kanban.</strong> Cada item com o tipo, o projeto, o prazo e quem cuida dele.</sub></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/img/cores.png" alt="Páginas e pastas coloridas na barra lateral e na visão geral do espaço"><br><sub>Cores das páginas: pastas e subpáginas com a mesma cor, na barra lateral e nos cartões.</sub></td>
+    <td><img src="docs/img/gantt.png" alt="Gestão em Gantt, com as tarefas do mês"><br><sub><strong>Gantt.</strong> As mesmas tarefas numa linha do tempo.</sub></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/img/mcp.png" alt="Tela de tokens de acesso e MCP"><br><sub>Tokens de acesso: liga o MCP e mostra o passo a passo para cada programa.</sub></td>
+    <td><img src="docs/img/projetos.png" alt="Projetos, com o andamento de cada um"><br><sub><strong>Projetos.</strong> O andamento, o módulo atual e os documentos de cada um.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/reuniao.png" alt="Reunião com áudio, transcrição, resumo e demandas"><br><sub><strong>Reunião.</strong> Áudio, transcrição, resumo, assuntos, demandas e as tarefas ligadas a ela.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/cerebro.png" alt="Cérebro, o mapa das ligações do espaço"><br><sub><strong>Cérebro.</strong> O mapa do que está ligado a quê.</sub></td>
   </tr>
 </table>
 
-<sub>Prints da Dogy rodando com dados fictícios.</sub>
+<sub>Prints do Dogy rodando com dados fictícios.</sub>
 
 ## Instalar no seu computador
 
@@ -95,7 +105,7 @@ Docker Engine com Compose no Linux. Abra o Docker antes de começar. O computado
    é quem instalou. Sem o código, ninguém cria a primeira conta.
 
 Pronto: [http://localhost:3000](http://localhost:3000). Só o seu computador alcança esse endereço.
-A Dogy liga sozinha junto com o Docker.
+O Dogy liga sozinho junto com o Docker.
 
 O instalador cria o arquivo `.env` com senhas aleatórias. Ele nunca troca um `.env` que já existe.
 Guarde uma cópia desse arquivo e não o publique.
@@ -104,8 +114,8 @@ A porta 3000 já está em uso? Acrescente `-Port 3001` no Windows ou `--port 300
 
 ## Ligar o MCP
 
-1. Na Dogy, abra **Configurações**, **Tokens de acesso**.
-2. Ligue **Permitir programas de IA nesta Dogy (MCP)**. Numa instalação nova ele começa desligado.
+1. No Dogy, abra **Configurações**, **Tokens de acesso**.
+2. Ligue **Permitir programas de IA**. Numa instalação nova ele começa desligado.
 3. Clique em **Criar token**. A tela mostra o passo a passo para Claude Code, Cursor, Claude Desktop
    e outros, já com o endereço da sua instalação.
 
@@ -125,9 +135,9 @@ só o som, até 100 MB. Há três caminhos:
 ## Transcrever reuniões
 
 Em **Configurações**, **Transcrição de reuniões**, escolha entre o **Whisper local**, em que o áudio não
-sai da sua máquina, e a **OpenAI**, paga, com a sua própria chave. A Dogy não troca o local pelo pago sozinha.
+sai da sua máquina, e a **OpenAI**, paga, com a sua própria chave. O Dogy não troca o local pelo pago sozinho.
 
-**Quem lê o quê.** Só quem transcreveu lê as falas e ouve o áudio, nem administradores leem pela Dogy.
+**Quem lê o quê.** Só quem transcreveu lê as falas e ouve o áudio, nem administradores leem pelo Dogy.
 Quem é do espaço vê o resumo, os assuntos, as demandas e as tarefas.
 
 **A instalação com Docker ainda não traz os programas da transcrição.** O servidor precisa do
@@ -204,11 +214,11 @@ docker compose exec -u root dogy chown -R node:node /app/data/storage
 
 ## Limites conhecidos
 
-- **Servidor na internet ainda é experimental.** A Dogy foi testada num computador, com poucas pessoas.
+- **Servidor na internet ainda é experimental.** O Dogy foi testado num computador, com poucas pessoas.
   Comece por aí, ou dê acesso só a quem você conhece.
 - **Entrada na conta.** O limite é de 10 tentativas por minuto por endereço de rede. Não há trava por
   conta nem segundo fator. Use uma senha longa, que você não usa em outro lugar.
-- **Idioma.** As telas próprias da Dogy (início, projetos, gestão, reuniões, cérebro, tokens de acesso e extensão) só existem em
+- **Idioma.** As telas próprias do Dogy (início, projetos, gestão, reuniões, cérebro, tokens de acesso e extensão) só existem em
   português. O MCP também responde em português.
 - **Gravação.** Chamada em programa instalado só pode ser gravada pelo navegador no Windows, e a tela
   inteira grava todos os sons do computador. Fechar a janela da gravação perde o que não foi guardado.
@@ -217,7 +227,7 @@ docker compose exec -u root dogy chown -R node:node /app/data/storage
 - **Páginas enormes.** Uma lista de dezenas de milhares de itens abre na tela, mas pode ser recusada
   para virar texto pelo MCP ou na exportação. Exportar um espaço muito grande
   pode levar minutos. Duplicar uma página com as subpáginas vai até 20 MB de texto por vez, e perto
-  disso a Dogy responde devagar por alguns segundos.
+  disso o Dogy responde devagar por alguns segundos.
 - **Muitos pedidos grandes ao mesmo tempo** entram numa fila. Quem passa de um minuto esperando recebe
   um aviso para tentar de novo.
 
@@ -233,8 +243,8 @@ Criado por [@guilherme-rhs](https://github.com/guilherme-rhs).
 Dogy é software livre sob a [AGPL-3.0](LICENSE). É uma obra modificada, baseada no núcleo
 de código aberto do [Docmost](https://github.com/docmost/docmost) 0.98.1, com mudanças desde
 dezembro de 2026. Os direitos do código original são da Docmost, Inc. e de quem contribuiu
-com ele. A Dogy é independente: não é feita, patrocinada nem apoiada por eles.
+com ele. O Dogy é independente: não é feito, patrocinado nem apoiado por eles.
 
 O código-fonte da versão em uso e os avisos das bibliotecas ficam na tela **Sobre e licenças** do
-programa. Se você mudar a Dogy e deixar outras pessoas usarem pela rede, elas têm direito ao código
+programa. Se você mudar o Dogy e deixar outras pessoas usarem pela rede, elas têm direito ao código
 com as suas mudanças. Essa tela já o entrega.

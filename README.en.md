@@ -5,7 +5,8 @@
 <h1 align="center">Dogy</h1>
 
 <p align="center">
-  <strong>Documents, tasks, meetings and the map that links them, on your own computer. And your AI works alongside you, through MCP.</strong>
+  <strong>Everything your team uses, in one place.</strong><br>
+  Documents, kanban, Gantt, projects, meetings and the Brain together, on your computer or server, with your AI through MCP.
 </p>
 
 <p align="center">
@@ -20,6 +21,7 @@
 </p>
 
 <p align="center">
+  <a href="https://dogy-demo-production.up.railway.app/"><strong>See the demo</strong></a> ·
   <a href="README.md">Português</a> ·
   <a href="#install-on-your-computer">Install</a> ·
   <a href="#turn-on-mcp">MCP</a> ·
@@ -28,12 +30,15 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/gestao.png" alt="Kanban board in Dogy, with sample data" width="900">
+  <img src="docs/img/inicio.png" alt="Dogy home: what needs you, the projects and the recent pages, with sample data" width="900">
 </p>
 
-Documents, work items, meetings and a map of the links between them, organized by space.
-It runs on your computer or on your server. AI programs, such as Claude Code and Cursor, can read and
-edit your Dogy through an MCP address (the standard these programs use to talk to others).
+The document, the task and the meeting of a project usually live in different programs. In Dogy they stay
+together, organized by space, and the Brain shows what is linked to what. It runs on your computer or on
+your server. AI programs, such as Claude Code and Cursor, can read and edit your Dogy through an MCP
+address (the standard these programs use to talk to others).
+
+Want to look before you install? [Open the demo](https://dogy-demo-production.up.railway.app/): it has sample data and asks for no account.
 
 > [!WARNING]
 > The project is new: make backups, and do not make it the only home of anything important.
@@ -54,14 +59,19 @@ edit your Dogy through an MCP address (the standard these programs use to talk t
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/img/reuniao.png" alt="Meeting with transcript, summary and decisions"><br><sub>Meeting: audio, transcript, summary, decisions and links.</sub></td>
-    <td width="50%"><img src="docs/img/cerebro.png" alt="Brain: map of links"><br><sub>Brain: what is linked to what.</sub></td>
+    <td><img src="docs/img/kanban.png" alt="Work items on a kanban board, each card with its type, project, priority, due date and assignee"><br><sub><strong>Kanban.</strong> Each item with its type, project, due date and the person who takes care of it.</sub></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/img/cores.png" alt="Colored pages and folders in the sidebar and the space overview"><br><sub>Page colors: folders and their subpages share a color, in the sidebar and on the cards.</sub></td>
+    <td><img src="docs/img/gantt.png" alt="Work items on a Gantt chart, with the tasks of the month"><br><sub><strong>Gantt.</strong> The same tasks on a timeline.</sub></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/img/mcp.png" alt="Access tokens and MCP screen"><br><sub>Access tokens: turns on MCP and shows the steps for each program.</sub></td>
+    <td><img src="docs/img/projetos.png" alt="Projects, with the progress of each one"><br><sub><strong>Projects.</strong> The progress, the current module and the documents of each one.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/reuniao.png" alt="Meeting with audio, transcript, summary and requests"><br><sub><strong>Meeting.</strong> Audio, transcript, summary, subjects, requests and the tasks linked to it.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/cerebro.png" alt="Brain, the map of the links in the space"><br><sub><strong>Brain.</strong> The map of what is linked to what.</sub></td>
   </tr>
 </table>
 
@@ -105,7 +115,7 @@ Is port 3000 already in use? Add `-Port 3001` on Windows or `--port 3001` on Mac
 ## Turn on MCP
 
 1. In Dogy, open **Settings**, **Access tokens**.
-2. Turn on **Permitir programas de IA nesta Dogy (MCP)** (allow AI programs). A new installation
+2. Turn on **Permitir programas de IA** (allow AI programs). A new installation
    starts with it off.
 3. Click **Criar token** (create token). The screen shows the steps for Claude Code, Cursor, Claude
    Desktop and others, already with the address of your installation.

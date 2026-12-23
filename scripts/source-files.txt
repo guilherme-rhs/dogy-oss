@@ -2059,9 +2059,10 @@ apps/server/tsconfig.build.json
 apps/server/tsconfig.json
 docker-compose.yml
 docs/img/cerebro.png
-docs/img/cores.png
-docs/img/gestao.png
-docs/img/mcp.png
+docs/img/gantt.png
+docs/img/inicio.png
+docs/img/kanban.png
+docs/img/projetos.png
 docs/img/reuniao.png
 install.ps1
 install.sh
