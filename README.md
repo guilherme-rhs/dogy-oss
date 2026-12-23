@@ -44,8 +44,10 @@ ler e editar a sua Dogy por um endereço MCP (o padrão que esses programas usam
 | Parte | O que você ganha |
 | --- | --- |
 | **Documentos** | Páginas e subpáginas por espaço, com o editor do Docmost, histórico de versões e versões Tech e Não tech de cada documento. Importa e exporta HTML e Markdown. Cada página tem uma cor (automática pelo tipo ou escolhida), que as subpáginas herdam. |
-| **Gestão** | Itens (história, tarefa, bug, ideia) em kanban ou lista, com prioridade, prazo e responsável. |
-| **Reuniões** | Grave ou anexe o áudio, importe a transcrição (txt, vtt, srt), anote resumo e decisões e crie uma tarefa a partir de uma fala. |
+| **Início** | O que fazer agora em todos os seus espaços: tarefas atrasadas, de hoje ou paradas, sugestões de reunião para revisar, os próximos 7 dias, os projetos e as páginas recentes. |
+| **Gestão** | Itens (história, tarefa, bug, ideia) em kanban, lista ou Gantt, com prioridade, prazo e responsável. |
+| **Projetos** | Cada projeto com os seus módulos, o andamento e os documentos. O ícone pode ser um da lista ou uma imagem sua. |
+| **Reuniões** | Grave a chamada ou anexe o áudio, transcreva ou importe a transcrição (txt, vtt, srt), revise as tarefas sugeridas e crie uma tarefa a partir de uma fala. |
 | **Cérebro** | Um mapa das ligações entre documentos, tarefas, reuniões e contextos, por espaço ou de todos juntos. |
 | **MCP** | Claude Code, Cursor, Claude Desktop e outros leem e editam a Dogy com um token seu, que nunca passa do que você pode fazer. |
 | **Espaços** | Cada espaço mostra só o que é dele, com as permissões do núcleo: quem não é membro não vê, quem só lê não altera. |
@@ -108,6 +110,30 @@ A porta 3000 já está em uso? Acrescente `-Port 3001` no Windows ou `--port 300
    e outros, já com o endereço da sua instalação.
 
 Mais detalhes e solução de problemas: [COMO-CONECTAR.md](COMO-CONECTAR.md).
+
+## Gravar chamadas
+
+Toda gravação começa por um clique, pede para confirmar que os participantes foram avisados e guarda
+só o som, até 100 MB. Há três caminhos:
+
+- **Na página da reunião**, no Chrome ou no Edge do computador. Não instala nada.
+- **Pela extensão** para Chrome e Edge, com um botão no Meet, no Zoom e no Teams do navegador. Baixe em
+  **Configurações**, **Extensão do navegador**. Ela não está em loja: a instalação usa o modo do
+  desenvolvedor. As permissões estão explicadas em [LEIA-ME.md](apps/extension/LEIA-ME.md).
+- **Por um programa em Python**, para quem já usa Python no Windows. Baixe na mesma tela.
+
+## Transcrever reuniões
+
+Em **Configurações**, **Transcrição de reuniões**, escolha entre o **Whisper local**, em que o áudio não
+sai da sua máquina, e a **OpenAI**, paga, com a sua própria chave. A Dogy não troca o local pelo pago sozinha.
+
+**Quem lê o quê.** Só quem transcreveu lê as falas e ouve o áudio, nem administradores leem pela Dogy.
+Quem é do espaço vê o resumo, os assuntos, as demandas e as tarefas.
+
+**A instalação com Docker ainda não traz os programas da transcrição.** O servidor precisa do
+[ffmpeg](https://ffmpeg.org) e, no modo local, também do
+[whisper.cpp](https://github.com/ggml-org/whisper.cpp). As variáveis `FFMPEG_PATH`, `WHISPER_BIN` e
+`WHISPER_DIR` dizem onde eles estão. Sem eles, dá para gravar, anexar o áudio e importar uma transcrição.
 
 ## Instalar num servidor, com domínio e HTTPS
 
@@ -182,8 +208,10 @@ docker compose exec -u root dogy chown -R node:node /app/data/storage
   Comece por aí, ou dê acesso só a quem você conhece.
 - **Entrada na conta.** O limite é de 10 tentativas por minuto por endereço de rede. Não há trava por
   conta nem segundo fator. Use uma senha longa, que você não usa em outro lugar.
-- **Idioma.** As telas próprias da Dogy (gestão, reuniões, cérebro e tokens de acesso) só existem em
+- **Idioma.** As telas próprias da Dogy (início, projetos, gestão, reuniões, cérebro, tokens de acesso e extensão) só existem em
   português. O MCP também responde em português.
+- **Gravação.** Chamada em programa instalado só pode ser gravada pelo navegador no Windows, e a tela
+  inteira grava todos os sons do computador. Fechar a janela da gravação perde o que não foi guardado.
 - **Importar.** Cada arquivo HTML ou Markdown vai até 5 MB. Texto malformado ou aninhado demais é
   recusado, com aviso.
 - **Páginas enormes.** Uma lista de dezenas de milhares de itens abre na tela, mas pode ser recusada

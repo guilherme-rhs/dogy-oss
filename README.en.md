@@ -44,8 +44,10 @@ edit your Dogy through an MCP address (the standard these programs use to talk t
 | Part | What you get |
 | --- | --- |
 | **Documents** | Pages and subpages per space, with the Docmost editor, version history and Tech and Non-tech versions of each document. Imports and exports HTML and Markdown. Each page has a color (automatic by type, or picked), which its subpages inherit. |
-| **Work items** | Items (story, task, bug, idea) on a kanban board or a list, with priority, due date and assignee. |
-| **Meetings** | Record or attach the audio, import the transcript (txt, vtt, srt), write the summary and decisions, and create a task from a line. |
+| **Home** | What to do now across all your spaces: late, due today or stalled tasks, meeting suggestions to review, the next 7 days, projects and recent pages. |
+| **Work items** | Items (story, task, bug, idea) on a kanban board, a list or a Gantt chart, with priority, due date and assignee. |
+| **Projects** | Each project with its modules, progress and documents. The icon can be one from the list or your own picture. |
+| **Meetings** | Record the call or attach the audio, transcribe it or import the transcript (txt, vtt, srt), review the suggested tasks, and create a task from a line. |
 | **Brain** | A map of the links between documents, tasks, meetings and contexts, per space or all together. |
 | **MCP** | Claude Code, Cursor, Claude Desktop and others read and edit Dogy with your own token, which never goes beyond what you can do. |
 | **Spaces** | Each space shows only what belongs to it, with the core permissions: non-members see nothing, readers change nothing. |
@@ -109,6 +111,30 @@ Is port 3000 already in use? Add `-Port 3001` on Windows or `--port 3001` on Mac
    Desktop and others, already with the address of your installation.
 
 More details and troubleshooting: [HOW-TO-CONNECT.md](HOW-TO-CONNECT.md).
+
+## Record calls
+
+Every recording starts with a click, asks you to confirm that the participants were told, and keeps only
+the sound, up to 100 MB. There are three ways:
+
+- **On the meeting page**, in Chrome or Edge on a computer. Nothing to install.
+- **With the extension** for Chrome and Edge, which adds a button to Meet, Zoom and Teams in the browser.
+  Download it in **Configurações**, **Extensão do navegador**. It is not in a store: you install it in
+  developer mode. [LEIA-ME.md](apps/extension/LEIA-ME.md) (in Portuguese) explains the permissions.
+- **With a Python program**, for people who already use Python on Windows. Download it on the same screen.
+
+## Transcribe meetings
+
+In **Configurações**, **Transcrição de reuniões**, pick **local Whisper**, where the audio stays on your
+machine, or **OpenAI**, which is paid and uses your own key. Dogy never moves from local to paid by itself.
+
+**Who reads what.** Only the person who transcribed reads the lines and hears the audio; not even
+administrators can read them in Dogy. Members of the space see the summary, topics, requests and tasks.
+
+**The Docker install does not bring the transcription programs yet.** The server needs
+[ffmpeg](https://ffmpeg.org) and, for the local mode, [whisper.cpp](https://github.com/ggml-org/whisper.cpp)
+too. The variables `FFMPEG_PATH`, `WHISPER_BIN` and `WHISPER_DIR` say where they are. Without them you can
+still record, attach the audio and import a transcript.
 
 ## Install on a server, with a domain and HTTPS
 
@@ -183,8 +209,10 @@ docker compose exec -u root dogy chown -R node:node /app/data/storage
   Start there, or give access only to people you know.
 - **Sign-in.** The limit is 10 attempts a minute per network address. There is no lock per account and no
   second factor. Use a long password that you do not use anywhere else.
-- **Language.** Dogy's own screens (work items, meetings, brain and access tokens) exist only in
+- **Language.** Dogy's own screens (home, projects, work items, meetings, brain, access tokens and extension) exist only in
   Portuguese. The MCP server also answers in Portuguese.
+- **Recording.** A call in an installed program can be recorded from the browser only on Windows, and the
+  entire screen records every sound of the computer. Closing the recording window loses what was not saved.
 - **Import.** Each HTML or Markdown file can have up to 5 MB. Text that is malformed or nested too deeply
   is refused, with a message.
 - **Huge pages.** A list with tens of thousands of items opens on the screen, but Dogy can refuse to turn

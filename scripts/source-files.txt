@@ -2058,6 +2058,11 @@ apps/server/test/multipart.helper.ts
 apps/server/tsconfig.build.json
 apps/server/tsconfig.json
 docker-compose.yml
+docs/img/cerebro.png
+docs/img/cores.png
+docs/img/gestao.png
+docs/img/mcp.png
+docs/img/reuniao.png
 install.ps1
 install.sh
 nx.json

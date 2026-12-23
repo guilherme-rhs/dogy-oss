@@ -120,10 +120,10 @@ The tools have Portuguese names. Any AI program understands them.
 | Tool | What it does | Permission |
 | --- | --- | --- |
 | `listar_espacos` | Lists the allowed spaces | Read |
-| `buscar` | Searches pages, work items and meetings | Read |
+| `buscar` | Searches pages, work items and meetings. In transcripts, only those you made | Read |
 | `listar_paginas`, `ler_pagina` | Lists and reads pages | Read |
 | `listar_tarefas`, `ler_tarefa` | Lists and reads work items | Read |
-| `listar_reunioes`, `ler_reuniao` | Lists meetings and reads the transcript | Read |
+| `listar_reunioes`, `ler_reuniao` | Lists meetings and reads the summary, topics and requests. The lines, only if you transcribed | Read |
 | `listar_contextos`, `ver_ligacoes` | Shows the map of links | Read |
 | `criar_pagina`, `editar_pagina` | Creates, appends, replaces a passage, renames | Write |
 | `criar_tarefa`, `atualizar_tarefa` | Creates and updates, including the status | Write |
