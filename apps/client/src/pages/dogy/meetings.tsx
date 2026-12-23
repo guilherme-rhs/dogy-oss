@@ -11,13 +11,19 @@ import {
   EntityIcon,
   ExampleBadge,
 } from "@/features/dogy/components/small-parts";
-import { useMeetings } from "@/features/dogy/dogy-api";
+import { Meeting, useMeetings } from "@/features/dogy/dogy-api";
 import { spaceModuleUrl, useCurrentSpace } from "@/features/dogy/space-modules";
 import { formatMoment } from "@/features/dogy/dogy-labels";
 import classes from "@/features/dogy/dogy.module.css";
 
 const countLines = (count: number) =>
   count ? `${count} falas` : "Sem transcrição";
+
+/** What there is to read, for this person. */
+const contentOf = (meeting: Meeting) =>
+  meeting.transcriptAccess === "restrito"
+    ? "Só o resumo"
+    : countLines(meeting.segmentCount);
 
 export default function Meetings() {
   const { space, canEdit } = useCurrentSpace();
@@ -78,7 +84,7 @@ export default function Meetings() {
                     .join(" · ")}
                 </Text>
                 <Text size="xs" c="dimmed" hiddenFrom="xs">
-                  {countLines(meeting.segmentCount)}
+                  {contentOf(meeting)}
                   {meeting.audioMime && " · Tem áudio"}
                 </Text>
               </div>
@@ -87,7 +93,7 @@ export default function Meetings() {
                   <IconVolume size={16} role="img" aria-label="Tem áudio" />
                 )}
                 <Text size="xs" c="dimmed">
-                  {countLines(meeting.segmentCount)}
+                  {contentOf(meeting)}
                 </Text>
               </Group>
             </Link>

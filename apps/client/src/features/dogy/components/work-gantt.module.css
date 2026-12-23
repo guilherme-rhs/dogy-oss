@@ -1,0 +1,115 @@
+﻿.scroll {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: 0;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.item {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--mantine-color-body);
+  border-right: 1px solid var(--mantine-color-default-border);
+  width: clamp(8.5rem, 23vw, 15rem);
+  min-width: clamp(8.5rem, 23vw, 15rem);
+}
+
+.table thead .item {
+  padding-inline: 0.75rem;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.itemButton {
+  display: block;
+  width: clamp(8.5rem, 23vw, 15rem);
+  min-height: 3rem;
+  padding: 0.35rem 0.75rem;
+}
+
+.itemButton:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.days,
+.track {
+  display: grid;
+  align-items: center;
+}
+
+.days span {
+  padding-block: 0.55rem;
+  text-align: center;
+  font-size: 0.7rem;
+  color: var(--mantine-color-dimmed);
+  border-right: 1px solid var(--mantine-color-default-border);
+}
+
+.days [data-today] {
+  color: var(--mantine-color-text);
+  background: var(--mantine-color-default-hover);
+}
+
+.track {
+  min-height: 3rem;
+}
+
+.today,
+.bar {
+  grid-row: 1;
+}
+
+.today {
+  align-self: stretch;
+  background: var(--mantine-color-default-hover);
+}
+
+.bar {
+  min-height: 1.35rem;
+  margin-inline: 2px;
+  border-radius: var(--mantine-radius-sm);
+  background: light-dark(
+    var(--mantine-color-gray-7),
+    var(--mantine-color-dark-1)
+  );
+}
+
+.bar:hover {
+  opacity: 0.75;
+}
+
+.bar[data-milestone] {
+  justify-self: center;
+  width: 0.8rem;
+  min-height: 0.8rem;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+.undated {
+  padding: 0.75rem;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.undated summary {
+  cursor: pointer;
+  font-size: var(--mantine-font-size-sm);
+}

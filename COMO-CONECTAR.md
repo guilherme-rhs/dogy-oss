@@ -117,10 +117,10 @@ com o valor `Bearer <SEU_TOKEN>`. Cole o token só no campo do cabeçalho, nunca
 | Ferramenta | O que faz | Permissão |
 | --- | --- | --- |
 | `listar_espacos` | Mostra os espaços permitidos | Leitura |
-| `buscar` | Procura nas páginas, tarefas e reuniões | Leitura |
+| `buscar` | Procura nas páginas, tarefas e reuniões. Nas falas, só as que você transcreveu | Leitura |
 | `listar_paginas`, `ler_pagina` | Lista e lê páginas | Leitura |
 | `listar_tarefas`, `ler_tarefa` | Lista e lê tarefas | Leitura |
-| `listar_reunioes`, `ler_reuniao` | Lista reuniões e lê a transcrição | Leitura |
+| `listar_reunioes`, `ler_reuniao` | Lista reuniões e lê resumo, assuntos e demandas. As falas, só se você transcreveu | Leitura |
 | `listar_contextos`, `ver_ligacoes` | Mostra o mapa do Cérebro | Leitura |
 | `criar_pagina`, `editar_pagina` | Cria, acrescenta, troca um trecho, renomeia | Escrita |
 | `criar_tarefa`, `atualizar_tarefa` | Cria e atualiza, inclusive o status | Escrita |

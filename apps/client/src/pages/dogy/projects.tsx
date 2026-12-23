@@ -20,6 +20,7 @@ import {
   IconPlus,
 } from "@tabler/icons-react";
 import { Link, useSearchParams } from "react-router-dom";
+import { PageListIcon } from "@/components/common/page-list-icon";
 import { DocumentTitle } from "@/components/ui/document-title.tsx";
 import { ModalFooter } from "@/components/ui/modal-footer.tsx";
 import { ProjectDetails } from "@/features/dogy/components/project-details";
@@ -33,6 +34,7 @@ import {
   useCreateProject,
   useProjects,
 } from "@/features/dogy/dogy-api";
+import { rootIconImage } from "@/features/dogy/page-icon-image/page-icon-image";
 import { useCurrentSpace } from "@/features/dogy/space-modules";
 import { useRefreshPageTree } from "@/features/dogy/work/use-refresh-page-tree";
 import { useGetRootSidebarPagesQuery } from "@/features/page/queries/page-query";
@@ -94,7 +96,7 @@ export default function Projects() {
         </div>
       ) : projects.length === 0 ? (
         <Text c="dimmed">
-          Nenhum projeto ainda. Um projeto junta as features, as tarefas e os
+          Nenhum projeto ainda. Um projeto junta os módulos, as tarefas e os
           documentos de uma página do primeiro nível.
         </Text>
       ) : (
@@ -152,7 +154,7 @@ function ProjectCard({
               {project.name}
             </Text>
             <Text size="sm" c="dimmed" lineClamp={1}>
-              {project.ownerName || "Sem respons?vel"}
+              {project.ownerName || "Sem responsável"}
             </Text>
           </div>
           <ExampleBadge show={project.isExample} />
@@ -175,10 +177,10 @@ function ProjectCard({
         </div>
         <div>
           <Text size="xs" c="dimmed">
-            Feature atual
+            Módulo atual
           </Text>
           <Text size="sm" fw={600} lineClamp={1}>
-            {current?.name ?? "Nenhuma em andamento"}
+            {current?.name ?? "Nenhum em andamento"}
           </Text>
         </div>
         {project.summary && (
@@ -245,13 +247,9 @@ function NewProjectModal({
     { spaceId },
     mode === "existente",
   );
-  const pageOptions = (rootPages?.pages ?? [])
+  const freePages = (rootPages?.pages ?? [])
     .flatMap((page) => page.items)
-    .filter((page) => !taken.includes(page.id))
-    .map((page) => ({
-      value: page.id,
-      label: `${page.icon ? `${page.icon} ` : ""}${page.title || "Sem título"}`,
-    }));
+    .filter((page) => !taken.includes(page.id));
 
   const ready = mode === "nova" ? name.trim() !== "" : !!pageId;
   const handleSubmit = async (event: React.FormEvent) => {
@@ -297,7 +295,25 @@ function NewProjectModal({
               label="Página"
               description="Uma página do primeiro nível. O projeto usa o nome, o ícone e a cor dela."
               searchable
-              data={pageOptions}
+              data={freePages.map((page) => ({
+                value: page.id,
+                label: page.title || "Sem título",
+              }))}
+              renderOption={({ option }) => {
+                const page = freePages.find(({ id }) => id === option.value);
+                return (
+                  <Group gap="xs" wrap="nowrap">
+                    <PageListIcon
+                      icon={page?.icon}
+                      iconImage={page && rootIconImage(page)}
+                      isBase={page?.isBase}
+                    />
+                    <Text size="sm" truncate>
+                      {option.label}
+                    </Text>
+                  </Group>
+                );
+              }}
               value={pageId}
               onChange={(value) => setPageId(value as string | null)}
               nothingFoundMessage="Nenhuma página livre"

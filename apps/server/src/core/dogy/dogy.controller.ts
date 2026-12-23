@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
@@ -7,7 +6,6 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
-  PayloadTooLargeException,
   Post,
   Req,
   Res,
@@ -19,6 +17,7 @@ import { User } from '@dogy/db/types/entity.types';
 import { AuthUser } from '../../common/decorators/auth-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { FileInterceptor } from '../../common/interceptors/file.interceptor';
+import { readAudioUpload } from './audio-upload';
 import { DogyService } from './dogy.service';
 import {
   CreateContextDto,
@@ -41,10 +40,6 @@ import {
   UpdateProjectDto,
 } from './dto/dogy.dto';
 
-const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
-// Some recorders label an audio-only file as video/webm or video/mp4.
-const AUDIO_MIME = /^(audio\/[\w.+-]+|video\/(webm|mp4))$/;
-
 @UseGuards(JwtAuthGuard)
 @Controller('dogy')
 export class DogyController {
@@ -54,6 +49,18 @@ export class DogyController {
   @Post('overview/activity')
   overviewActivity(@Body() dto: OverviewActivityDto, @AuthUser() user: User) {
     return this.dogy.overviewActivity(user, dto);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('spaces/editable')
+  editableSpaces(@AuthUser() user: User) {
+    return this.dogy.myEditableSpaces(user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('people')
+  listPeople(@Body() dto: SpaceFilterDto, @AuthUser() user: User) {
+    return this.dogy.listPeople(user, dto.spaceId);
   }
 
   @HttpCode(HttpStatus.OK)
@@ -172,23 +179,7 @@ export class DogyController {
     @Req() req: any,
     @AuthUser() user: User,
   ) {
-    let mime = '';
-    let data: Buffer;
-    try {
-      const file = await req.file({
-        limits: { fileSize: MAX_AUDIO_BYTES, files: 1 },
-      });
-      mime = file?.mimetype?.split(';')[0] ?? '';
-      data = await file?.toBuffer();
-    } catch (err: any) {
-      if (err?.statusCode === 413) {
-        throw new PayloadTooLargeException('The audio is larger than 100 MB');
-      }
-      throw err;
-    }
-    if (!data?.length || !AUDIO_MIME.test(mime)) {
-      throw new BadRequestException('Send an audio file');
-    }
+    const { data, mime } = await readAudioUpload(req);
     return this.dogy.saveAudio(id, user, data, mime);
   }
 

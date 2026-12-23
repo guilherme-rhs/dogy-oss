@@ -99,6 +99,10 @@ export function formatClock(ms: number): string {
     .join(":");
 }
 
+/** "1 tarefa", "2 tarefas". */
+export const countOf = (count: number, one: string, many: string) =>
+  `${count} ${count === 1 ? one : many}`;
+
 export const formatDay = (date: string) => dayjs(date).format("DD/MM/YYYY");
 export const formatShortDay = (date: string) => dayjs(date).format("DD/MM");
 export const formatMoment = (date: string) =>

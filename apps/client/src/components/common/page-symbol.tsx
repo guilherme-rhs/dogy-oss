@@ -27,9 +27,9 @@ export const pageSymbols = [
   ["book", "Livro", IconBook],
   ["checklist", "Lista de tarefas", IconChecklist],
   ["briefcase", "Trabalho", IconBriefcase],
-  ["calendar", "Calend?rio", IconCalendar],
-  ["chart", "Gr?fico", IconChartBar],
-  ["code", "C?digo", IconCode],
+  ["calendar", "Calendário", IconCalendar],
+  ["chart", "Gráfico", IconChartBar],
+  ["code", "Código", IconCode],
   ["layers", "Camadas", IconLayersIntersect],
   ["flag", "Bandeira", IconFlag],
   ["heart", "Coração", IconHeart],
@@ -46,6 +46,17 @@ export const pageSymbols = [
 
 export const pageSymbolValue = (name: string) => `tabler:${name}`;
 
+/** Emojis never have letters, so a value with letters is an icon code. */
+const isIconCode = (value: string) => /[a-z]/i.test(value);
+
+/**
+ * The icon where only text fits (browser tab, option lists): the emoji, or
+ * nothing when the page uses an icon that text cannot show.
+ */
+export const pageSymbolText = (value?: string | null) =>
+  value && !isIconCode(value) ? value : "";
+
+/** The one way to draw a page icon. An unknown code shows the default icon. */
 export function PageSymbol({
   value,
   size = 18,
@@ -56,7 +67,7 @@ export function PageSymbol({
   color?: string;
 }) {
   const match = pageSymbols.find(([name]) => pageSymbolValue(name) === value);
-  if (!match && !value.startsWith("tabler:")) return <>{value}</>;
+  if (!match && !isIconCode(value)) return <>{value}</>;
   const Icon = match?.[2] ?? IconFileDescription;
   return <Icon aria-hidden size={size} color={color} />;
 }

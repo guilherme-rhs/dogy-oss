@@ -21,10 +21,10 @@ import {
   AccessTokenService,
   TokenAccess,
 } from '../access-token/access-token.service';
+import { BAD_TOKENS_PER_MINUTE, isOverLimit } from '../access-token/call-limit';
 import { isMcpEnabled } from './mcp-enabled';
 import { McpToolsService } from './mcp-tools.service';
 
-const BAD_TOKENS_PER_MINUTE = 20;
 const CALLS_PER_MINUTE = 120;
 
 /** MCP over Streamable HTTP, at /mcp. It has no session and no cookie. */
@@ -85,9 +85,10 @@ export class McpController implements OnModuleDestroy {
     const access = await this.tokens.authenticate(
       extractBearerTokenFromHeader(req),
       (req.raw as any).workspaceId,
+      'mcp',
     );
     if (!access) {
-      if (await this.isOver('ip', req.ip, BAD_TOKENS_PER_MINUTE)) {
+      if (await isOverLimit(this.redis, 'ip', req.ip, BAD_TOKENS_PER_MINUTE)) {
         return refuse(429, 'Muitas tentativas. Espere um minuto.');
       }
       reply.header('WWW-Authenticate', 'Bearer realm="Dogy"');
@@ -96,7 +97,9 @@ export class McpController implements OnModuleDestroy {
         'Token ausente, inválido, vencido ou revogado. Crie um em Configurações, Tokens de acesso.',
       );
     }
-    if (await this.isOver('token', access.tokenId, CALLS_PER_MINUTE)) {
+    if (
+      await isOverLimit(this.redis, 'token', access.tokenId, CALLS_PER_MINUTE)
+    ) {
       return refuse(
         429,
         'Este token passou do limite de chamadas. Espere um minuto.',
@@ -146,17 +149,5 @@ export class McpController implements OnModuleDestroy {
     );
     response.headers.forEach((value, name) => reply.header(name, value));
     return reply.status(response.status).send(await response.text());
-  }
-
-  private async isOver(kind: string, key: string, max: number) {
-    const minute = Math.floor(Date.now() / 60_000);
-    const counter = `dogy:mcp:${kind}:${key}:${minute}`;
-    const [[, count]] = await this.redis
-      .getOrThrow()
-      .multi()
-      .incr(counter)
-      .expire(counter, 120)
-      .exec();
-    return Number(count) > max;
   }
 }

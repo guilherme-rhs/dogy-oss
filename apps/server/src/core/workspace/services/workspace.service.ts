@@ -151,7 +151,7 @@ export class WorkspaceService {
 
         // create default space
         const spaceInfo: CreateSpaceDto = {
-          name: 'General',
+          name: user.locale?.startsWith('pt') ? 'Geral' : 'General',
           slug: 'general',
         };
 

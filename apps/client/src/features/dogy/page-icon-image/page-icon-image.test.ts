@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { centerSquare, isIconImageFile, rootIconImage } from "./page-icon-image";
+import { centerSquare, iconImagePath, isIconImageFile, rootIconImage } from "./page-icon-image";
 
 describe("page icon picture", () => {
   it("shows the picture only on a top-level page", () => {
@@ -20,6 +20,14 @@ describe("page icon picture", () => {
     expect(isIconImageFile({ type: "image/png", size: 0 })).toBe(false);
     expect(isIconImageFile({ type: "image/jpeg", size: 1024 * 1024 })).toBe(true);
     expect(isIconImageFile({ type: "image/jpeg", size: 1024 * 1024 + 1 })).toBe(false);
+  });
+
+  it("saves the path of the upload, never its full address", () => {
+    const id = "0198c3b2-0000-7000-8000-000000000001";
+    const upload = { id, fileName: "minha marca.png", url: `http://localhost/api/files/${id}/x` };
+    expect(iconImagePath(upload)).toBe(`/api/files/${id}/minha%20marca.png`);
+    expect(iconImagePath({ id })).toBeNull();
+    expect(iconImagePath(undefined)).toBeNull();
   });
 
   it("cuts the centered square of the picture", () => {

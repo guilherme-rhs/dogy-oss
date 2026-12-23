@@ -17,6 +17,7 @@ import {
 } from "@mantine/core";
 import { useLocalStorage } from "@mantine/hooks";
 import {
+  IconTimeline,
   IconFilterOff,
   IconLayoutKanban,
   IconList,
@@ -29,6 +30,7 @@ import dayjs from "dayjs";
 import { useSearchParams } from "react-router-dom";
 import { matchesOverviewMetric, overviewMetrics } from "@/features/dogy/work/overview";
 import { DocumentTitle } from "@/components/ui/document-title.tsx";
+import { WorkGantt } from "@/features/dogy/components/work-gantt";
 import { Board } from "@/features/dogy/components/board";
 import { ItemModal } from "@/features/dogy/components/item-modal";
 import { ProjectIcon } from "@/features/dogy/components/project-icon";
@@ -107,6 +109,10 @@ export default function Management() {
   const metric = Object.keys(overviewMetrics).find((value) => value === params.get("metrica")) as keyof typeof overviewMetrics | undefined;
   const person = params.get("pessoa");
   const start = Number(params.get("desde"));
+  // These three count from a day on. The others compare with today.
+  const since = start > 0 && ["completed", "updated", "created"].includes(metric)
+    ? `desde ${dayjs(start).format("DD/MM")}`
+    : null;
   const filters = fromOverview ? withDefaults({ projectId: params.get("projeto") }) : withDefaults(savedFilters);
   const setFilter = <K extends keyof WorkFilters>(key: K, value: WorkFilters[K]) =>
     setSavedFilters((current) => {
@@ -176,7 +182,7 @@ export default function Management() {
 
       {fromOverview ? (
         <Group mb="md">
-          <Text size="sm">Recorte da Visão geral{[project?.name, column?.label, metric && overviewMetrics[metric], person === "" ? "Sem responsável" : person].filter(Boolean).map((label) => ` · ${label}`)}</Text>
+          <Text size="sm">Recorte da Visão geral{[project?.name, column?.label, metric && overviewMetrics[metric], since, person === "" ? "Sem responsável" : person].filter(Boolean).map((label) => ` · ${label}`)}</Text>
           <Button variant="default" size="xs" onClick={() => setParams({})}>Limpar recorte</Button>
         </Group>
       ) : <Box className={`${classes.filters} ${headerControls.controls}`} mb="md">
@@ -198,6 +204,14 @@ export default function Management() {
               label: (
                 <span className={classes.segment}>
                   <IconList size={15} /> Lista
+                </span>
+              ),
+            },
+            {
+              value: "gantt",
+              label: (
+                <span className={classes.segment}>
+                  <IconTimeline size={15} /> Gantt
                 </span>
               ),
             },
@@ -224,8 +238,8 @@ export default function Management() {
         />
         {project && (
           <Select
-            aria-label="Filtrar por feature"
-            placeholder="Todas as features"
+            aria-label="Filtrar por funcionalidade"
+            placeholder="Todas as funcionalidades"
             clearable
             w={{ base: "100%", md: 190 }}
             data={project.features.map((f) => ({ value: f.id, label: f.name }))}
@@ -321,6 +335,8 @@ export default function Management() {
           onOpen={handleOpen}
           onAdd={handleAdd}
         />
+      ) : !fromOverview && view === "gantt" ? (
+        <WorkGantt items={shown} onOpen={handleOpen} />
       ) : (
         <ItemTable
           items={sorted}

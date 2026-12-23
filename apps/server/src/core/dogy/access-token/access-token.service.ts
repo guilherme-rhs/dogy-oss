@@ -15,7 +15,7 @@ import { SpaceMemberRepo } from '@dogy/db/repos/space/space-member.repo';
 import { UserRepo } from '@dogy/db/repos/user/user.repo';
 import { comparePasswordHash, isUserDisabled } from '../../../common/helpers';
 import { PasswordLockService } from '../../auth/services/password-lock.service';
-import { CreateAccessTokenDto } from './access-token.dto';
+import { CreateAccessTokenDto, TokenKind } from './access-token.dto';
 
 const PREFIX = 'dogy_pat_';
 const TOKEN_FORMAT = /^dogy_pat_[\w-]{43}$/;
@@ -55,6 +55,7 @@ export class AccessTokenService implements OnApplicationBootstrap {
       .select([
         'id',
         'name',
+        'kind',
         'canWrite',
         'spaceIds',
         'expiresAt',
@@ -72,6 +73,10 @@ export class AccessTokenService implements OnApplicationBootstrap {
 
   /** The only moment when the value of a token leaves the server. */
   async create(dto: CreateAccessTokenDto, user: User, sessionId = user.id) {
+    const kind = dto.kind ?? 'mcp';
+    if (kind === 'extensao' && (!dto.canWrite || dto.expiresInDays === null)) {
+      throw new BadRequestException('An extension token writes and expires');
+    }
     if (dto.canWrite || dto.expiresInDays === null) {
       await this.assertPassword(dto.password, user, sessionId);
     }
@@ -93,6 +98,7 @@ export class AccessTokenService implements OnApplicationBootstrap {
         userId: user.id,
         name: dto.name.trim(),
         tokenHash: hashToken(token),
+        kind,
         canWrite: dto.canWrite,
         spaceIds,
         expiresAt: dto.expiresInDays
@@ -118,9 +124,7 @@ export class AccessTokenService implements OnApplicationBootstrap {
       const owner = await this.userRepo.findById(user.id, user.workspaceId, {
         includePassword: true,
       });
-      return (
-        !!owner?.password && comparePasswordHash(password, owner.password)
-      );
+      return !!owner?.password && comparePasswordHash(password, owner.password);
     });
     if (!isRight) throw new ForbiddenException('Senha incorreta.');
   }
@@ -159,6 +163,7 @@ export class AccessTokenService implements OnApplicationBootstrap {
   async authenticate(
     token: string | undefined,
     workspaceId: string | undefined,
+    kind: TokenKind,
   ): Promise<TokenAccess | null> {
     if (!token || !workspaceId || !TOKEN_FORMAT.test(token)) return null;
     const row = await this.db
@@ -166,6 +171,7 @@ export class AccessTokenService implements OnApplicationBootstrap {
       .select(['id', 'userId', 'canWrite', 'spaceIds'])
       .where('tokenHash', '=', hashToken(token))
       .where('workspaceId', '=', workspaceId)
+      .where('kind', '=', kind)
       .where('revokedAt', 'is', null)
       .where((eb) =>
         eb.or([eb('expiresAt', 'is', null), eb('expiresAt', '>', new Date())]),

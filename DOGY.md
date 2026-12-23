@@ -8,8 +8,9 @@ para produção. A versão (`1.0.0`) é da Dogy e não acompanha a do Docmost.
 ## Como se organiza
 
 O espaço é o centro. Cada espaço tem Visão geral, Gestão, Reuniões, Cérebro e Páginas,
-e mostra só o que é dele. O Início junta as tarefas e reuniões do dia de todos os
-espaços da pessoa. O Cérebro geral (`/cerebro-geral`) mostra todos
+e mostra só o que é dele. O Início responde "o que eu faço agora?" em todos os espaços
+da pessoa: tarefas atrasadas, de hoje ou paradas, sugestões de reunião para revisar, os
+próximos 7 dias, os projetos e as páginas recentes. O Cérebro geral (`/cerebro-geral`) mostra todos
 os espaços da pessoa com as páginas de cada um; tarefas, reuniões e contextos entram
 por filtro. Páginas sem título ganham um número só na tela.
 
@@ -22,7 +23,13 @@ por filtro. Páginas sem título ganham um número só na tela.
 ## O que foi acrescentado
 
 - Gestão: itens com kanban e lista.
-- Reuniões: áudio, transcrição importada (txt, vtt, srt) e tarefa criada de um trecho.
+- Reuniões: áudio, transcrição importada (txt, vtt, srt) ou feita no Dogy, e tarefa criada de um trecho.
+  - Só quem transcreveu lê as falas e ouve o áudio, nem administradores leem. Quem é do espaço vê
+    resumo, assuntos, demandas e tarefas. A regra fica no servidor (`dogy.service.ts`).
+  - Transcrição com Whisper local (pasta em `WHISPER_DIR`, com whisper.cpp, ffmpeg e modelos) ou
+    com a OpenAI, usando chave própria guardada com criptografia. A escolha fica em Configurações,
+    Transcrição de reuniões. O Dogy nunca troca o modo local pelo pago sozinho.
+  - No modo local, o resumo é feito por regras em `local-digest.ts`, sem outro modelo.
 - Cérebro: grafo das ligações entre documentos, tarefas, reuniões e contextos.
 - Versões Tech e Não tech de cada documento.
 - Cores das páginas: automática pelo tipo (página, pasta) ou escolhida no menu da página,
@@ -44,7 +51,8 @@ em Configurações, Tokens de acesso. O passo a passo está em [COMO-CONECTAR.md
 - A biblioteca do protocolo é a oficial, `@modelcontextprotocol/server` (Apache-2.0), versão fixa.
 - O banco guarda só o resumo (SHA-256) do token. O valor aparece uma vez e não vai para o log.
 - A cada chamada o servidor confere token, validade, dono ativo, espaços e papel, sem cache.
-  O token abre só `/mcp`: não entra em `/api`, não cria token e não mexe em pessoas.
+  O token de IA abre só `/mcp`: não entra em `/api`, não cria token e não mexe em pessoas.
+  O da extensão abre só `/api/dogy/extension`, e um tipo não vale no lugar do outro.
 - `/mcp` recusa `Host` e `Origin` que não sejam deste computador ou de `APP_URL`. Aceita 120
   chamadas por minuto por token e 20 tokens errados por minuto por endereço.
 - O registro de uso guarda token, ferramenta, resultado e data, sem conteúdo. Some depois de 90 dias.
@@ -82,6 +90,34 @@ em Configurações, Tokens de acesso. O passo a passo está em [COMO-CONECTAR.md
 - Sem `HOST`, o servidor escuta só em `127.0.0.1`.
 - Um administrador liga e desliga o MCP em Tokens de acesso (`settings.mcp.enabled`). Instalação nova
   começa desligada. As que já existiam antes dessa opção não têm valor salvo e continuam ligadas.
+
+## Gravar chamadas
+
+Há três caminhos. Todos começam por um clique, mostram que estão gravando, pedem para confirmar
+que os participantes foram avisados e guardam só o som, até 100 MB (umas 4 horas).
+
+- **Na reunião, dentro do Dogy.** Não instala nada. Chrome ou Edge no computador.
+- **Extensão** (`apps/extension`, sem etapa de compilação). Um botão no Meet, no Zoom e no Teams do
+  navegador. As permissões estão explicadas em [LEIA-ME.md](apps/extension/LEIA-ME.md), para a TI.
+  Depois de mudar a extensão, rode `node scripts/extension.mjs` antes de compilar o cliente: é ele
+  que refaz `apps/client/public/dogy-extensao.zip`.
+- **Python** (`apps/client/public/dogy-gravar.py`), para quem já usa Python no Windows. Um arquivo de
+  texto que grava os sons do computador. Usa `soundcard` e `soundfile` (BSD de 3 cláusulas).
+
+A aba traz o som dela, a janela traz o som daquele programa, e a tela inteira traz todos os sons do
+computador. O som é pedido com `restrictOwnAudio`: sem isso, o Chrome não abre o som da tela em
+aparelhos com muitos canais, como o Sonar da SteelSeries (8 canais), e responde `NotReadableError`.
+Cada falha tem a sua mensagem, com o código do navegador. Mudou uma regra em `call-recorder.ts`, mude
+também em `apps/extension/som.js`: o teste `call-recorder.test.ts` confere os dois.
+
+A extensão e o Python usam o mesmo código, criado em Configurações, Extensão do navegador. É um token
+do tipo `extensao`: sempre vence, pede a senha para ser criado, vale só nos espaços escolhidos e só
+cria tarefa e guarda gravação (`core/dogy/extension`, 60 chamadas por minuto). Não lê nada além do
+nome da pessoa e dos espaços onde ela pode criar.
+
+Limites: chamada em programa instalado, pelo navegador, só no Windows e compartilhando a tela inteira
+com o áudio do sistema, o que grava todos os sons do computador. Fechar a janela da gravação perde o
+que não foi guardado. A extensão não está em loja: instalar pede o modo do desenvolvedor ou a TI.
 
 ## Instalação
 

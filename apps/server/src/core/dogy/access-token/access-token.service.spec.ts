@@ -11,7 +11,8 @@ async function setup() {
     {
       get: (_, name) => {
         if (name === 'execute') return async () => [];
-        if (name === 'executeTakeFirstOrThrow') return async () => ({ id: 't' });
+        if (name === 'executeTakeFirstOrThrow')
+          return async () => ({ id: 't' });
         if (name === 'values') return (row: any) => (saved.push(row), query);
         return () => query;
       },
@@ -45,6 +46,16 @@ describe('AccessTokenService', () => {
     expect(saved).toHaveLength(0);
     expect(await create({ ...input, password: GOOD })).toBe(200);
     expect(saved).toHaveLength(1);
+  });
+
+  it.each([
+    ['only reads', { canWrite: false }],
+    ['never ends', { canWrite: true, expiresInDays: null }],
+  ])('refuses a token of the extension that %s', async (_, input) => {
+    const { saved, create } = await setup();
+    const extension = { kind: 'extensao', password: GOOD, ...input };
+    expect(await create(extension)).toBe(400);
+    expect(saved).toHaveLength(0);
   });
 
   it('asks nothing for a token that only reads and ends', async () => {

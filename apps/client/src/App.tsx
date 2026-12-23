@@ -65,6 +65,10 @@ const About = lazyWithPrefetch(() => import("@/pages/dogy/about"));
 const AccessTokensPage = lazyWithPrefetch(
   () => import("@/pages/dogy/access-tokens"),
 );
+const TranscriptionPage = lazyWithPrefetch(
+  () => import("@/pages/dogy/transcription"),
+);
+const ExtensionPage = lazyWithPrefetch(() => import("@/pages/dogy/extension"));
 const OldAddress = lazyWithPrefetch(() => import("@/pages/dogy/old-address"));
 const LabelPage = lazyWithPrefetch(() => import("@/pages/label/label-page"));
 const Integrations = lazyWithPrefetch(
@@ -176,6 +180,11 @@ export default function App() {
             />
             <Route path={"account/connections"} element={<Connections />} />
             <Route path={"account/tokens"} element={<AccessTokensPage />} />
+            <Route
+              path={"account/transcription"}
+              element={<TranscriptionPage />}
+            />
+            <Route path={"account/extension"} element={<ExtensionPage />} />
             <Route path={"workspace"} element={<WorkspaceSettings />} />
             <Route path={"members"} element={<WorkspaceMembers />} />
             <Route path={"groups"} element={<Groups />} />

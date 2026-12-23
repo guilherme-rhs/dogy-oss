@@ -1,13 +1,14 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
-  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectKysely } from 'nestjs-kysely';
 import { RawBuilder, SelectQueryBuilder, sql } from 'kysely';
-import { KyselyDB } from '@dogy/db/types/kysely.types';
+import { randomUUID } from 'node:crypto';
+import { KyselyDB, KyselyTransaction } from '@dogy/db/types/kysely.types';
 import { User } from '@dogy/db/types/entity.types';
 import { SpaceMemberRepo } from '@dogy/db/repos/space/space-member.repo';
 import { PagePermissionRepo } from '@dogy/db/repos/page/page-permission.repo';
@@ -39,10 +40,8 @@ import {
 } from './dto/dogy.dto';
 import { currentFeatureId, progressOf } from './project-progress';
 import { parseTranscript } from './transcription/transcript-parser';
-import {
-  TRANSCRIPTION_PROVIDER,
-  TranscriptionProvider,
-} from './transcription/transcription.provider';
+import type { ParsedSegment } from './transcription/transcript-parser';
+import { asLine, withoutSpeech } from './transcription/speech';
 
 /** A part of a list, filtered in the database. */
 export interface ListPart {
@@ -67,6 +66,18 @@ const containsWords = (column: RawBuilder<unknown>, text: string) =>
       .map((word) => contains(column, word)),
     sql` and `,
   )})`;
+
+/** Who can read the speech: the user, only someone else, or there is none. */
+export type TranscriptAccess = 'dono' | 'restrito' | 'nenhum';
+
+const NOT_YOURS =
+  'Só quem transcreveu esta reunião pode ver ou mudar as falas e o áudio.';
+
+export const asJson = <T>(value: T) =>
+  sql<T>`${JSON.stringify(value)}::text::jsonb`;
+
+export const cleanLines = (lines: string[]) =>
+  lines.map((line) => line.trim()).filter(Boolean);
 
 interface GraphNodeSpace {
   spaceId: string;
@@ -100,8 +111,6 @@ export class DogyService {
     private readonly pageAccess: PageAccessService,
     private readonly pageService: PageService,
     private readonly storage: StorageService,
-    @Inject(TRANSCRIPTION_PROVIDER)
-    private readonly transcription: TranscriptionProvider,
   ) {}
 
   // Spaces: every read is limited to the user's spaces, every change needs
@@ -120,11 +129,66 @@ export class DogyService {
     }
   }
 
+  /** Of these spaces, the active ones where the user can create. */
+  async listEditableSpaces(user: User, spaceIds: string[]) {
+    if (spaceIds.length === 0) return [];
+    const spaces = await this.db
+      .selectFrom('spaces')
+      .select(['id', 'name'])
+      .where('id', 'in', spaceIds)
+      .where('workspaceId', '=', user.workspaceId)
+      .where('archivedAt', 'is', null)
+      .orderBy('name')
+      .execute();
+    const allowed = await Promise.all(
+      spaces.map(({ id }) => this.canEditSpace(user, id)),
+    );
+    return spaces.filter((_, index) => allowed[index]);
+  }
+
+  /** The user's active spaces where they can create. */
+  async myEditableSpaces(user: User) {
+    return this.listEditableSpaces(
+      user,
+      await this.spaceMemberRepo.getUserSpaceIds(user.id),
+    );
+  }
+
   /** Refuses a space the user is not a member of. No space means all of theirs. */
   private async assertMember(user: User, spaceId?: string) {
     if (spaceId) {
       await this.spaceAbility.createForUser(user, spaceId, { skipCache: true });
     }
+  }
+
+  /** Names of the people with access to each of the user's spaces. */
+  async listPeople(user: User, spaceId?: string) {
+    await this.assertMember(user, spaceId);
+    return this.db
+      .selectFrom('spaceMembers')
+      .leftJoin('groupUsers', 'groupUsers.groupId', 'spaceMembers.groupId')
+      .innerJoin('users', (join) =>
+        join.on((eb) =>
+          eb.or([
+            eb('users.id', '=', eb.ref('spaceMembers.userId')),
+            eb('users.id', '=', eb.ref('groupUsers.userId')),
+          ]),
+        ),
+      )
+      .select(['spaceMembers.spaceId', 'users.name'])
+      .distinct()
+      .where('users.workspaceId', '=', user.workspaceId)
+      .where('users.name', 'is not', null)
+      .where('users.deactivatedAt', 'is', null)
+      .where('users.deletedAt', 'is', null)
+      .where(
+        'spaceMembers.spaceId',
+        'in',
+        this.spaceMemberRepo.getUserSpaceIdsQuery(user.id),
+      )
+      .$if(!!spaceId, (qb) => qb.where('spaceMembers.spaceId', '=', spaceId))
+      .orderBy('users.name')
+      .execute();
   }
 
   // Work items
@@ -183,7 +247,9 @@ export class DogyService {
   ) {
     await this.assertMember(user, spaceId);
     const since = new Date(Date.now() - days * 86_400_000);
-    const project = projectId ? await this.findProjectRow(projectId, user) : null;
+    const project = projectId
+      ? await this.findProjectRow(projectId, user)
+      : null;
     if (project && project.spaceId !== spaceId) throw new NotFoundException();
     const docs = projectId ? await this.projectDocs(projectId, user) : null;
     const versions = this.db
@@ -197,11 +263,14 @@ export class DogyService {
       .where('page.isBase', '=', false);
     const visibleIds = docs
       ? docs.map(({ id }) => id)
-      : [...await this.openablePages(
-          (await versions.select('history.pageId').distinct().execute())
-            .map(({ pageId }) => pageId),
-          user,
-        )];
+      : [
+          ...(await this.openablePages(
+            (await versions.select('history.pageId').distinct().execute()).map(
+              ({ pageId }) => pageId,
+            ),
+            user,
+          )),
+        ];
     if (!visibleIds.length) return [];
     return versions
       .innerJoin('users', 'users.id', 'history.lastUpdatedById')
@@ -267,59 +336,70 @@ export class DogyService {
       dto.projectId,
       dto.featureId,
     );
+    const id = await this.db
+      .transaction()
+      .execute((trx) => this.insertItem(trx, dto, user, place, origin));
+    return this.getItem(id, user);
+  }
+
+  /** The caller checks that the user can edit the space. */
+  async insertItem(
+    trx: KyselyTransaction,
+    dto: CreateItemDto,
+    user: User,
+    place: { projectId: string | null; featureId: string | null },
+    origin?: { meetingId: string; excerpt: string | null },
+  ): Promise<string> {
     const status = dto.status ?? 'a_fazer';
-    const id = await this.db.transaction().execute(async (trx) => {
-      // One creation at a time per workspace, so numbers do not repeat.
-      await sql`select pg_advisory_xact_lock(hashtext(${'dogy:' + user.workspaceId}))`.execute(
-        trx,
-      );
-      const { next, last } = await trx
-        .selectFrom('dogyWorkItems')
-        .select([
-          sql<number>`coalesce(max(number), 0) + 1`.as('next'),
-          sql<number>`coalesce(max(position) filter (where status = ${status}), 0)`.as(
-            'last',
-          ),
-        ])
-        .where('workspaceId', '=', user.workspaceId)
-        .executeTakeFirstOrThrow();
-      const row = await trx
-        .insertInto('dogyWorkItems')
+    // One creation at a time per workspace, so numbers do not repeat.
+    await sql`select pg_advisory_xact_lock(hashtext(${'dogy:' + user.workspaceId}))`.execute(
+      trx,
+    );
+    const { next, last } = await trx
+      .selectFrom('dogyWorkItems')
+      .select([
+        sql<number>`coalesce(max(number), 0) + 1`.as('next'),
+        sql<number>`coalesce(max(position) filter (where status = ${status}), 0)`.as(
+          'last',
+        ),
+      ])
+      .where('workspaceId', '=', user.workspaceId)
+      .executeTakeFirstOrThrow();
+    const row = await trx
+      .insertInto('dogyWorkItems')
+      .values({
+        workspaceId: user.workspaceId,
+        spaceId: dto.spaceId,
+        creatorId: user.id,
+        number: next,
+        position: last + 1000,
+        status,
+        title: dto.title.trim(),
+        description: dto.description || null,
+        type: dto.type ?? 'tarefa',
+        priority: dto.priority ?? 'media',
+        assigneeName: dto.assigneeName?.trim() || null,
+        dueDate: dto.dueDate || null,
+        plannedDate: dto.plannedDate || null,
+        ...place,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    if (origin) {
+      await trx
+        .insertInto('dogyLinks')
         .values({
           workspaceId: user.workspaceId,
-          spaceId: dto.spaceId,
           creatorId: user.id,
-          number: next,
-          position: last + 1000,
-          status,
-          title: dto.title.trim(),
-          description: dto.description || null,
-          type: dto.type ?? 'tarefa',
-          priority: dto.priority ?? 'media',
-          assigneeName: dto.assigneeName?.trim() || null,
-          dueDate: dto.dueDate || null,
-          plannedDate: dto.plannedDate || null,
-          ...place,
+          sourceType: 'meeting',
+          sourceId: origin.meetingId,
+          targetType: 'task',
+          targetId: row.id,
+          excerpt: origin.excerpt,
         })
-        .returning('id')
-        .executeTakeFirstOrThrow();
-      if (origin) {
-        await trx
-          .insertInto('dogyLinks')
-          .values({
-            workspaceId: user.workspaceId,
-            creatorId: user.id,
-            sourceType: 'meeting',
-            sourceId: origin.meetingId,
-            targetType: 'task',
-            targetId: row.id,
-            excerpt: origin.excerpt,
-          })
-          .execute();
-      }
-      return row.id;
-    });
-    return this.getItem(id, user);
+        .execute();
+    }
+    return row.id;
   }
 
   async updateItem(dto: UpdateItemDto, user: User) {
@@ -360,7 +440,6 @@ export class DogyService {
       .where('workspaceId', '=', user.workspaceId)
       .execute();
   }
-
 
   /**
    * The project and feature of a work item. A feature sets its project; both
@@ -411,7 +490,11 @@ export class DogyService {
       .where('id', '=', id)
       .where('workspaceId', '=', user.workspaceId)
       .where('deletedAt', 'is', null)
-      .where('spaceId', 'in', this.spaceMemberRepo.getUserSpaceIdsQuery(user.id))
+      .where(
+        'spaceId',
+        'in',
+        this.spaceMemberRepo.getUserSpaceIdsQuery(user.id),
+      )
       .executeTakeFirst();
     if (!project) throw new NotFoundException('Project not found');
     return project;
@@ -505,7 +588,14 @@ export class DogyService {
       user,
     );
     // A page the user may not open shows nothing of itself.
-    const pageOf = <T extends { pageId: string | null; pageSlugId: string | null; pageTitle: string | null; ownName: string }>(
+    const pageOf = <
+      T extends {
+        pageId: string | null;
+        pageSlugId: string | null;
+        pageTitle: string | null;
+        ownName: string;
+      },
+    >(
       row: T,
     ) => {
       const open = !!row.pageId && openable.has(row.pageId);
@@ -515,32 +605,34 @@ export class DogyService {
         pageSlugId: open ? row.pageSlugId : null,
       };
     };
-    return projects.map(({ ownName, pageTitle, icon, iconImage, color, ...project }) => {
-      const page = pageOf({ ...project, ownName, pageTitle });
-      const own = items.filter((item) => item.projectId === project.id);
-      const projectFeatures = features.filter(
-        (feature) => feature.projectId === project.id,
-      );
-      const currentId = currentFeatureId(
-        projectFeatures.map((feature) => feature.id),
-        own,
-      );
-      return {
-        ...project,
-        ...page,
-        icon: page.pageId ? icon : null,
-        iconImage: page.pageId ? iconImage : null,
-        color: page.pageId ? color : null,
-        ...progressOf(own),
-        currentFeatureId: currentId,
-        features: projectFeatures.map((feature) => ({
-          id: feature.id,
-          position: feature.position,
-          ...pageOf(feature),
-          ...progressOf(own.filter((item) => item.featureId === feature.id)),
-        })),
-      };
-    });
+    return projects.map(
+      ({ ownName, pageTitle, icon, iconImage, color, ...project }) => {
+        const page = pageOf({ ...project, ownName, pageTitle });
+        const own = items.filter((item) => item.projectId === project.id);
+        const projectFeatures = features.filter(
+          (feature) => feature.projectId === project.id,
+        );
+        const currentId = currentFeatureId(
+          projectFeatures.map((feature) => feature.id),
+          own,
+        );
+        return {
+          ...project,
+          ...page,
+          icon: page.pageId ? icon : null,
+          iconImage: page.pageId ? iconImage : null,
+          color: page.pageId ? color : null,
+          ...progressOf(own),
+          currentFeatureId: currentId,
+          features: projectFeatures.map((feature) => ({
+            id: feature.id,
+            position: feature.position,
+            ...pageOf(feature),
+            ...progressOf(own.filter((item) => item.featureId === feature.id)),
+          })),
+        };
+      },
+    );
   }
 
   async getProject(id: string, user: User) {
@@ -556,9 +648,7 @@ export class DogyService {
     if (dto.pageId) {
       const page = await this.findPage(dto.pageId, user);
       if (page.spaceId !== dto.spaceId || page.parentPageId) {
-        throw new BadRequestException(
-          'Pick a top-level page of this space',
-        );
+        throw new BadRequestException('Pick a top-level page of this space');
       }
       await this.pageAccess.validateCanEdit(page, user);
       const taken = await this.db
@@ -792,9 +882,22 @@ export class DogyService {
     };
   }
 
-  // Meetings
+  // Meetings. Who transcribed a meeting is the only one who gets its speech and
+  // audio, with no exception for admins. Every read of them goes through
+  // "owned", so that the text never leaves the database for someone else.
+
+  private owned(user: User) {
+    return sql<boolean>`coalesce(dogy_meetings.transcript_owner_id = ${user.id}, false)`;
+  }
 
   private meetingQuery(user: User) {
+    const owned = this.owned(user);
+    const hasContent = sql`(
+      dogy_meetings.audio_path is not null or exists (
+        select 1 from dogy_transcript_segments s
+        where s.meeting_id = dogy_meetings.id
+      )
+    )`;
     return this.db
       .selectFrom('dogyMeetings')
       .innerJoin('spaces', 'spaces.id', 'dogyMeetings.spaceId')
@@ -807,13 +910,30 @@ export class DogyService {
         'startsAt',
         'participants',
         'notes',
-        'audioMime',
-        'audioSize',
+        'topics',
+        'demands',
         'isExample',
         'dogyMeetings.updatedAt',
+        sql<string | null>`case when ${owned} then audio_mime end`.as(
+          'audioMime',
+        ),
+        sql<number | null>`case when ${owned} then audio_size end`.as(
+          'audioSize',
+        ),
+        sql<TranscriptAccess>`case
+          when not ${hasContent} then 'nenhum'
+          when ${owned} then 'dono'
+          else 'restrito'
+        end`.as('transcriptAccess'),
+        eb
+          .selectFrom('users')
+          .whereRef('users.id', '=', 'dogyMeetings.transcriptOwnerId')
+          .select('users.name')
+          .as('transcriptOwnerName'),
         eb
           .selectFrom('dogyTranscriptSegments')
           .whereRef('meetingId', '=', 'dogyMeetings.id')
+          .where(owned)
           .select(sql<number>`count(*)::int`.as('count'))
           .as('segmentCount'),
       ])
@@ -829,20 +949,28 @@ export class DogyService {
   async listMeetings(user: User, spaceId?: string) {
     await this.assertMember(user, spaceId);
     return this.meetingQuery(user)
+      // How many suggested tasks wait for a review. Only who transcribed knows.
+      .select(
+        sql<number | null>`case
+          when ${this.owned(user)} and digest_draft is not null
+          then jsonb_array_length(digest_draft->'tasks')
+        end`.as('suggestedTasks'),
+      )
       .$if(!!spaceId, (qb) => qb.where('dogyMeetings.spaceId', '=', spaceId))
       .orderBy('startsAt', 'desc')
       .execute();
   }
 
   /**
-   * Like listMeetings, but one part at a time. A text also finds the meetings
-   * where someone said it, and then "spoken" is the first line with it.
+   * Like listMeetings, but one part at a time. A text also finds the user's
+   * own transcripts where someone said it, and then "spoken" is that line.
    */
   findMeetings(user: User, { text, ...part }: ListPart) {
     const spoken = sql`(
       select left(segment.text, 200)
       from dogy_transcript_segments segment
       where segment.meeting_id = dogy_meetings.id
+        and ${this.owned(user)}
         and ${contains(sql`segment.text`, text ?? '')}
       order by segment.idx
       limit 1
@@ -850,13 +978,15 @@ export class DogyService {
     return this.readPart(
       this.meetingQuery(user)
         .where('dogyMeetings.spaceId', 'in', part.spaceIds)
-        .select((text ? spoken : sql`null`).$castTo<string | null>().as('spoken'))
+        .select(
+          (text ? spoken : sql`null`).$castTo<string | null>().as('spoken'),
+        )
         .$if(!!text, (qb) =>
           qb.where((eb) =>
             eb.or([
               sql<boolean>`${spoken} is not null`,
               containsWords(
-                sql`concat_ws(' ', title, participants, notes)`,
+                sql`concat_ws(' ', title, participants, notes, topics::text, demands::text)`,
                 text,
               ),
             ]),
@@ -876,23 +1006,126 @@ export class DogyService {
     return meeting;
   }
 
-  private async assertCanEditMeeting(id: string, user: User) {
+  async assertCanEditMeeting(id: string, user: User) {
     const meeting = await this.findMeeting(id, user);
     await this.assertCanEditSpace(user, meeting.spaceId);
+    return meeting;
+  }
+
+  /** For what changes or uses the speech: the owner, or anyone while empty. */
+  async assertCanEditTranscript(id: string, user: User) {
+    const meeting = await this.assertCanEditMeeting(id, user);
+    if (meeting.transcriptAccess === 'restrito') {
+      throw new ForbiddenException(NOT_YOURS);
+    }
+    return meeting;
+  }
+
+  /**
+   * Makes the user the owner of an empty meeting. The check and the change are
+   * one statement, so two people cannot take the same meeting.
+   */
+  private async claimTranscript(
+    trx: KyselyTransaction,
+    id: string,
+    user: User,
+    changes: { audioPath?: string; audioMime?: string; audioSize?: number },
+  ) {
+    const row = await trx
+      .updateTable('dogyMeetings')
+      .set({ ...changes, transcriptOwnerId: user.id, updatedAt: new Date() })
+      .where('id', '=', id)
+      .where('workspaceId', '=', user.workspaceId)
+      .where('deletedAt', 'is', null)
+      .where(
+        sql<boolean>`(
+          transcript_owner_id = ${user.id} or (
+            transcript_owner_id is null
+            and audio_path is null
+            and not exists (
+              select 1 from dogy_transcript_segments s
+              where s.meeting_id = dogy_meetings.id
+            )
+          )
+        )`,
+      )
+      // The job writes the text of the audio that it is reading.
+      .where(
+        sql<boolean>`coalesce(transcription_status, '') not in ('fila', 'processando')`,
+      )
+      .returning('id')
+      .executeTakeFirst();
+    if (row) return;
+    const now = await this.findMeeting(id, user);
+    throw now.transcriptAccess === 'restrito'
+      ? new ForbiddenException(NOT_YOURS)
+      : new ConflictException(
+          'Espere a transcrição terminar antes de trocar o áudio ou o texto.',
+        );
+  }
+
+  /** Puts a new text in the place of the old one. */
+  async writeSegments(
+    trx: KyselyTransaction,
+    meetingId: string,
+    segments: ParsedSegment[],
+  ) {
+    await trx
+      .deleteFrom('dogyTranscriptSegments')
+      .where('meetingId', '=', meetingId)
+      .execute();
+    const rows = segments.map((segment, idx) => ({
+      ...segment,
+      idx,
+      meetingId,
+    }));
+    // Postgres takes at most 65,535 parameters in one statement.
+    for (let i = 0; i < rows.length; i += 1000) {
+      await trx
+        .insertInto('dogyTranscriptSegments')
+        .values(rows.slice(i, i + 1000))
+        .execute();
+    }
   }
 
   async getMeeting(id: string, user: User) {
     const meeting = await this.findMeeting(id, user);
-    const segments = await this.db
-      .selectFrom('dogyTranscriptSegments')
-      .select(['id', 'speaker', 'startMs', 'endMs', 'text'])
-      .where('meetingId', '=', id)
-      .orderBy('idx')
-      .execute();
+    const [segments, job] = await Promise.all([
+      this.db
+        .selectFrom('dogyTranscriptSegments')
+        .innerJoin('dogyMeetings', 'dogyMeetings.id', 'meetingId')
+        .select([
+          'dogyTranscriptSegments.id',
+          'speaker',
+          'startMs',
+          'endMs',
+          'text',
+        ])
+        .where('meetingId', '=', id)
+        .where(this.owned(user))
+        .orderBy('idx')
+        .execute(),
+      this.db
+        .selectFrom('dogyMeetings')
+        .select([
+          'digestDraft',
+          'transcriptionStatus',
+          'transcriptionMode',
+          'transcriptionProgress',
+          'transcriptionSeconds',
+          'transcriptionError',
+        ])
+        .where('id', '=', id)
+        .where(this.owned(user))
+        .executeTakeFirst(),
+    ]);
+    const { digestDraft = null, ...transcription } = job ?? {};
     return {
       ...meeting,
       segments,
-      transcriptionConfigured: this.transcription.configured,
+      digestDraft,
+      /** Null for who does not own the transcript. */
+      transcription: job ? transcription : null,
     };
   }
 
@@ -915,11 +1148,16 @@ export class DogyService {
   }
 
   async updateMeeting(dto: UpdateMeetingDto, user: User) {
-    const { id, ...changes } = dto;
+    const { id, topics, demands, ...changes } = dto;
     await this.assertCanEditMeeting(id, user);
     await this.db
       .updateTable('dogyMeetings')
-      .set({ ...changes, updatedAt: new Date() })
+      .set({
+        ...changes,
+        ...(topics && { topics: asJson(cleanLines(topics)) }),
+        ...(demands && { demands: asJson(cleanLines(demands)) }),
+        updatedAt: new Date(),
+      })
       .where('id', '=', id)
       .where('workspaceId', '=', user.workspaceId)
       .execute();
@@ -927,7 +1165,14 @@ export class DogyService {
   }
 
   async deleteMeeting(id: string, user: User) {
-    await this.assertCanEditMeeting(id, user);
+    const meeting = await this.assertCanEditMeeting(id, user);
+    // With no owner left, nobody reads the text, but the space can clean up.
+    if (
+      meeting.transcriptAccess === 'restrito' &&
+      meeting.transcriptOwnerName !== null
+    ) {
+      throw new ForbiddenException(NOT_YOURS);
+    }
     await this.db
       .updateTable('dogyMeetings')
       .set({ deletedAt: new Date() })
@@ -937,29 +1182,44 @@ export class DogyService {
   }
 
   async saveAudio(id: string, user: User, audio: Buffer, mime: string) {
-    await this.assertCanEditMeeting(id, user);
-    const path = `${user.workspaceId}/dogy/meetings/${id}`;
+    await this.assertCanEditTranscript(id, user);
+    // A path of its own: a refused upload must not touch the saved audio.
+    const path = `${user.workspaceId}/dogy/meetings/${id}/${randomUUID()}`;
     await this.storage.upload(path, audio);
-    await this.db
-      .updateTable('dogyMeetings')
-      .set({
-        audioPath: path,
-        audioMime: mime,
-        audioSize: audio.length,
-        updatedAt: new Date(),
-      })
-      .where('id', '=', id)
-      .where('workspaceId', '=', user.workspaceId)
-      .execute();
+    let previous: string | null;
+    try {
+      previous = await this.db.transaction().execute(async (trx) => {
+        const row = await trx
+          .selectFrom('dogyMeetings')
+          .select('audioPath')
+          .where('id', '=', id)
+          .forUpdate()
+          .executeTakeFirst();
+        await this.claimTranscript(trx, id, user, {
+          audioPath: path,
+          audioMime: mime,
+          audioSize: audio.length,
+        });
+        return row?.audioPath ?? null;
+      });
+    } catch (err) {
+      await this.storage.delete(path).catch(() => undefined);
+      throw err;
+    }
+    if (previous) await this.storage.delete(previous).catch(() => undefined);
     return this.getMeeting(id, user);
   }
 
   async readAudio(id: string, user: User) {
-    await this.findMeeting(id, user);
+    const meeting = await this.findMeeting(id, user);
+    if (meeting.transcriptAccess === 'restrito') {
+      throw new ForbiddenException(NOT_YOURS);
+    }
     const row = await this.db
       .selectFrom('dogyMeetings')
       .select(['audioPath', 'audioMime'])
       .where('id', '=', id)
+      .where(this.owned(user))
       .where('workspaceId', '=', user.workspaceId)
       .where('deletedAt', 'is', null)
       .executeTakeFirst();
@@ -971,28 +1231,14 @@ export class DogyService {
   }
 
   async importTranscript(dto: ImportTranscriptDto, user: User) {
-    await this.assertCanEditMeeting(dto.meetingId, user);
+    await this.assertCanEditTranscript(dto.meetingId, user);
     const segments = parseTranscript(dto.content);
     if (segments.length === 0) {
       throw new BadRequestException('No speech was found in this transcript');
     }
     await this.db.transaction().execute(async (trx) => {
-      await trx
-        .deleteFrom('dogyTranscriptSegments')
-        .where('meetingId', '=', dto.meetingId)
-        .execute();
-      const rows = segments.map((segment, idx) => ({
-        ...segment,
-        idx,
-        meetingId: dto.meetingId,
-      }));
-      // Postgres takes at most 65,535 parameters in one statement.
-      for (let i = 0; i < rows.length; i += 1000) {
-        await trx
-          .insertInto('dogyTranscriptSegments')
-          .values(rows.slice(i, i + 1000))
-          .execute();
-      }
+      await this.claimTranscript(trx, dto.meetingId, user, {});
+      await this.writeSegments(trx, dto.meetingId, segments);
     });
     return this.getMeeting(dto.meetingId, user);
   }
@@ -1000,20 +1246,22 @@ export class DogyService {
   async taskFromExcerpt(dto: TaskFromExcerptDto, user: User) {
     const { meetingId, segmentIds, ...item } = dto;
     const meeting = await this.getMeeting(meetingId, user);
+    if (meeting.transcriptAccess === 'restrito') {
+      throw new ForbiddenException(NOT_YOURS);
+    }
     const picked = meeting.segments.filter((segment) =>
       segmentIds.includes(segment.id),
     );
     if (picked.length === 0) {
       throw new BadRequestException('Pick at least one excerpt');
     }
-    const excerpt = picked
-      .map((s) => (s.speaker ? `${s.speaker}: ${s.text}` : s.text))
-      .join('\n');
+    const excerpt = picked.map(asLine).join('\n');
     return this.createItem(
       {
         ...item,
         spaceId: meeting.spaceId,
-        description: item.description || excerpt,
+        // Everybody in the space reads the task, so the speech stays out of it.
+        description: withoutSpeech(item.description, picked),
       },
       user,
       { meetingId, excerpt },
@@ -1248,16 +1496,38 @@ export class DogyService {
     }
     const links = await this.db
       .selectFrom('dogyLinks')
-      .select(['id', 'sourceId', 'targetId', 'excerpt'])
-      .where('workspaceId', '=', user.workspaceId)
+      .leftJoin('dogyMeetings', 'dogyMeetings.id', 'dogyLinks.sourceId')
+      .select([
+        'dogyLinks.id',
+        'sourceId',
+        'targetId',
+        sql<string | null>`case when ${this.owned(user)} then excerpt end`.as(
+          'excerpt',
+        ),
+        sql<
+          string | null
+        >`case when ${this.owned(user)} then original_description end`.as(
+          'originalDescription',
+        ),
+      ])
+      .where('dogyLinks.workspaceId', '=', user.workspaceId)
       .where((eb) => eb.or([eb('sourceId', '=', id), eb('targetId', '=', id)]))
-      .orderBy('id')
+      .orderBy('dogyLinks.id')
       .execute();
     return links.flatMap((link) => {
       const node = nodes.get(
         link.sourceId === id ? link.targetId : link.sourceId,
       );
-      return node ? [{ linkId: link.id, excerpt: link.excerpt, node }] : [];
+      return node
+        ? [
+            {
+              linkId: link.id,
+              excerpt: link.excerpt,
+              originalDescription: link.originalDescription,
+              node,
+            },
+          ]
+        : [];
     });
   }
 

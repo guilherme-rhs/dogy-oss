@@ -1,3 +1,4 @@
+import { pageSymbolText } from "@/components/common/page-symbol";
 import { useParams } from "react-router-dom";
 import { usePageQuery } from "@/features/page/queries/page-query";
 import { FullEditor } from "@/features/editor/full-editor";
@@ -121,7 +122,7 @@ function PageContent({ pageSlug }: { pageSlug: string | undefined }) {
         <div>
           {toolbar}
           <DocumentTitle
-            title={`${page?.icon?.startsWith("tabler:") ? "" : page?.icon || ""}  ${getPageTitle(page?.title, page?.isBase, t)}`}
+            title={`${pageSymbolText(page.icon)} ${getPageTitle(page.title, page.isBase, t)}`.trim()}
             withAppName={false}
           />
 
@@ -157,7 +158,7 @@ function PageContent({ pageSlug }: { pageSlug: string | undefined }) {
               hasCover={layout.hasCover}
               showToolbar={layout.showToolbar}
               accentColor={pageColor ? pageColorVar(pageColor.color) : undefined}
-              pageIcon={page.icon?.startsWith("tabler:") ? page.icon : null}
+              pageIcon={page.icon && !pageSymbolText(page.icon) ? page.icon : null}
               iconImage={rootIconImage(page)}
               accentLabel={
                 pageColor

@@ -8,6 +8,7 @@ import {
   IconFlag,
   IconPlus,
 } from "@tabler/icons-react";
+import { initialsSource } from "@/components/ui/custom-avatar.tsx";
 import dayjs from "dayjs";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import {
@@ -363,7 +364,8 @@ function Card({
           )}
           {item.assigneeName && (
             <Avatar
-              name={item.assigneeName}
+              name={initialsSource(item.assigneeName)}
+              alt={item.assigneeName}
               title={item.assigneeName}
               color="initials"
               size={24}

@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import dayjs from "dayjs";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Project, WorkItem } from "../dogy-api";
-import { cumulativeSeries, matchesOverviewMetric, summarizeOverview } from "./overview";
+import { cumulativeSeries, matchesOverviewMetric, periodStart, summarizeOverview } from "./overview";
 
 const item = (fields: Partial<WorkItem>): WorkItem => ({
   id: "task", number: 1, title: "Trabalho", description: null, position: 0,
@@ -10,7 +11,7 @@ const item = (fields: Partial<WorkItem>): WorkItem => ({
   ...fields,
 });
 const projects = [{ id: "p", name: "Produto" }] as Project[];
-const since = Date.parse("2026-12-01");
+const since = Date.parse("2026-12-01T00:00:00Z");
 const today = "2026-12-22";
 
 describe("Visão geral", () => {
@@ -19,8 +20,33 @@ describe("Visão geral", () => {
     expect(matchesOverviewMetric(written, "updated", since, today)).toBe(true);
     expect(matchesOverviewMetric(written, "upcoming", since, today)).toBe(true);
     expect(matchesOverviewMetric({ ...written, status: "feito" }, "upcoming", since, today)).toBe(false);
-    expect(cumulativeSeries([written], "createdAt", since, 3)).toEqual([1, 1, 1]);
+    const first = dayjs(written.createdAt).startOf("day").valueOf();
+    expect(cumulativeSeries([written], "createdAt", first, 3)).toEqual([1, 1, 1]);
   });
+
+  describe("the last point is today, where the person is", () => {
+    afterEach(() => vi.useRealTimers());
+    const at = (text: string) => new Date(text).toISOString();
+
+    it.each(["2026-12-23T00:00:30", "2026-12-23T12:00:00", "2026-12-23T23:59:30"])("at %s", (now) => {
+      vi.useFakeTimers({ now: new Date(now) });
+      const start = periodStart(7);
+      expect(dayjs(start).format("YYYY-MM-DD HH:mm")).toBe("2026-12-17 00:00");
+      expect(dayjs(start).add(6, "day").format("DD/MM")).toBe("23/12");
+      const created = [
+        "2026-12-23T00:00:00", // today, by one second
+        "2026-12-22T23:59:59", // yesterday, by one second
+        "2026-12-17T00:00:00", // the first day
+        "2026-12-16T23:59:59", // before the period
+      ].map((moment) => item({ createdAt: at(moment) }));
+      expect(cumulativeSeries(created, "createdAt", start, 7)).toEqual([1, 1, 1, 1, 1, 2, 3]);
+      // The card at the top and the chart count the same tasks.
+      expect(created.filter((one) => matchesOverviewMetric(one, "created", start, "2026-12-23"))).toHaveLength(3);
+      // The period before ends right where this one starts.
+      expect(cumulativeSeries(created, "createdAt", dayjs(start).subtract(7, "day").valueOf(), 7)).toEqual([0, 0, 0, 0, 0, 0, 1]);
+    });
+  });
+
   it("counts current columns and overdue cards with the project filter", () => {
     const result = summarizeOverview([
       item({ dueDate: "2026-12-21" }),

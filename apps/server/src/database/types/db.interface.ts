@@ -9,6 +9,7 @@ import {
   DogyMeetings,
   DogyPageVersions,
   DogyProjects,
+  DogyTranscriptionSettings,
   DogyTranscriptSegments,
   DogyWorkItems,
 } from '@dogy/db/types/dogy.types';
@@ -20,6 +21,7 @@ export interface DbInterface extends DB {
   dogyFeatures: DogyFeatures;
   dogyMeetings: DogyMeetings;
   dogyTranscriptSegments: DogyTranscriptSegments;
+  dogyTranscriptionSettings: DogyTranscriptionSettings;
   dogyContexts: DogyContexts;
   dogyLinks: DogyLinks;
   dogyPageVersions: DogyPageVersions;

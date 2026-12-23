@@ -1,15 +1,17 @@
 import { useRef, useState } from "react";
-import { Anchor, Button, Group, Stack, Text, Title } from "@mantine/core";
-import { IconArrowLeft, IconMicrophone } from "@tabler/icons-react";
+import { Anchor, Button, Group, List, Stack, Text, Title } from "@mantine/core";
+import { IconArrowLeft, IconLock, IconMicrophone } from "@tabler/icons-react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { DocumentTitle } from "@/components/ui/document-title.tsx";
 import { EmptyState } from "@/components/ui/empty-state.tsx";
+import { DigestReview } from "@/features/dogy/components/digest-review";
 import { LinksPanel } from "@/features/dogy/components/links-panel";
 import { MeetingAudio } from "@/features/dogy/components/meeting-audio";
 import { MeetingModal } from "@/features/dogy/components/meeting-modal";
 import { ExampleBadge } from "@/features/dogy/components/small-parts";
 import { PlainText } from "@/features/dogy/components/plain-text";
 import { Transcript } from "@/features/dogy/components/transcript";
+import { Transcribe } from "@/features/dogy/components/transcribe";
 import { useDeleteMeeting, useMeeting } from "@/features/dogy/dogy-api";
 import { spaceModuleUrl, useCurrentSpace } from "@/features/dogy/space-modules";
 import { formatMoment } from "@/features/dogy/dogy-labels";
@@ -19,6 +21,22 @@ export default function MeetingPage() {
   const { meetingId } = useParams();
   // A new key clears the picked excerpts and the recorder between meetings.
   return <MeetingContent key={meetingId} id={meetingId} />;
+}
+
+function LineList({ title, lines }: { title: string; lines: string[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <section className={classes.panel}>
+      <Title order={2} className={classes.sectionTitle} mb="xs">
+        {title}
+      </Title>
+      <List size="sm" spacing={4}>
+        {lines.map((line, i) => (
+          <List.Item key={i}>{line}</List.Item>
+        ))}
+      </List>
+    </section>
+  );
 }
 
 function MeetingContent({ id }: { id: string }) {
@@ -67,6 +85,27 @@ function MeetingContent({ id }: { id: string }) {
     }
   };
 
+  const isRestricted = meeting.transcriptAccess === "restrito";
+  // What the whole space reads. It takes the main column when the speech is reserved.
+  const shared = (
+    <>
+      <section className={classes.panel}>
+        <Title order={2} className={classes.sectionTitle} mb="xs">
+          Resumo e decisões
+        </Title>
+        {meeting.notes ? (
+          <PlainText content={meeting.notes} compact />
+        ) : (
+          <Text size="sm" c="dimmed">
+            Nada escrito ainda.
+          </Text>
+        )}
+      </section>
+      <LineList title="Assuntos" lines={meeting.topics} />
+      <LineList title="Demandas" lines={meeting.demands} />
+    </>
+  );
+
   return (
     <div className={classes.page}>
       <DocumentTitle title={meeting.title} />
@@ -97,9 +136,11 @@ function MeetingContent({ id }: { id: string }) {
         </div>
         {canEdit && (
           <Group gap="xs">
-            <Button variant="subtle" color="red" onClick={handleDelete}>
-              Excluir
-            </Button>
+            {(!isRestricted || !meeting.transcriptOwnerName) && (
+              <Button variant="subtle" color="red" onClick={handleDelete}>
+                Excluir
+              </Button>
+            )}
             <Button variant="default" onClick={() => setEditing(true)}>
               Editar
             </Button>
@@ -108,33 +149,52 @@ function MeetingContent({ id }: { id: string }) {
       </Group>
 
       <div className={classes.split}>
-        <Stack gap="xl">
-          <MeetingAudio
-            meeting={meeting}
-            audioRef={audioRef}
-            onTime={setPlayingMs}
-            readOnly={!canEdit}
-          />
-          <Transcript
-            meeting={meeting}
-            playingMs={playingMs}
-            onSeek={handleSeek}
-            readOnly={!canEdit}
-          />
+        <Stack gap={isRestricted ? "md" : "xl"}>
+          {meeting.digestDraft && canEdit && (
+            <DigestReview
+              key={JSON.stringify(meeting.digestDraft)}
+              meeting={meeting}
+              draft={meeting.digestDraft}
+            />
+          )}
+          {isRestricted ? (
+            <>
+              <section className={classes.panel}>
+                <Title order={2} className={classes.sectionTitle} mb="xs">
+                  <span className={classes.segment}>
+                    <IconLock size={16} /> Falas e áudio reservados
+                  </span>
+                </Title>
+                <Text size="sm">
+                  {meeting.transcriptOwnerName
+                    ? `Só ${meeting.transcriptOwnerName}, que transcreveu esta reunião, lê as falas e ouve o áudio.`
+                    : "Só quem transcreveu esta reunião lê as falas e ouve o áudio."}{" "}
+                  Nem administradores têm acesso. O resumo, os assuntos, as
+                  demandas e as tarefas são de todos do espaço.
+                </Text>
+              </section>
+              {shared}
+            </>
+          ) : (
+            <>
+              <MeetingAudio
+                meeting={meeting}
+                audioRef={audioRef}
+                onTime={setPlayingMs}
+                readOnly={!canEdit}
+              />
+              {canEdit && <Transcribe meeting={meeting} />}
+              <Transcript
+                meeting={meeting}
+                playingMs={playingMs}
+                onSeek={handleSeek}
+                readOnly={!canEdit}
+              />
+            </>
+          )}
         </Stack>
         <Stack gap="md">
-          <section className={classes.panel}>
-            <Title order={2} className={classes.sectionTitle} mb="xs">
-              Resumo e decisões
-            </Title>
-            {meeting.notes ? (
-              <PlainText content={meeting.notes} compact />
-            ) : (
-              <Text size="sm" c="dimmed">
-                Nada escrito ainda.
-              </Text>
-            )}
-          </section>
+          {!isRestricted && shared}
           <section className={classes.panel}>
             <Title order={2} className={classes.sectionTitle} mb="xs">
               Ligações

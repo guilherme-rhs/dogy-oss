@@ -91,3 +91,39 @@ describe('WorkspaceService user offboarding', () => {
     );
   });
 });
+
+describe('WorkspaceService first space', () => {
+  it.each([
+    ['pt-BR', 'Geral'],
+    ['en-US', 'General'],
+    [undefined, 'General'],
+  ])('is named in the language of the owner (%s)', async (locale, name) => {
+    const createSpace = jest.fn().mockResolvedValue({ id: 'space' });
+    const update = {
+      set: () => update,
+      where: () => update,
+      execute: jest.fn(),
+    };
+    const trx = { updateTable: () => update };
+    const service = new WorkspaceService(
+      {
+        insertWorkspace: async () => ({ id: workspaceId }),
+        updateWorkspace: jest.fn(),
+      } as any,
+      { create: createSpace } as any,
+      { addUserToSpace: jest.fn(), addGroupToSpace: jest.fn() } as any,
+      { createDefaultGroup: async () => ({ id: 'group' }) } as any,
+      { insertGroupUser: jest.fn() } as any,
+      ...(Array(12).fill({}) as [any, any, any, any, any, any, any, any, any, any, any, any]),
+    );
+
+    await service.create({ id: userId, locale } as any, { name: 'Loja' } as any, trx as any);
+
+    expect(createSpace).toHaveBeenCalledWith(
+      userId,
+      workspaceId,
+      { name, slug: 'general' },
+      trx,
+    );
+  });
+});

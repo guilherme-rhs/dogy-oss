@@ -29,6 +29,7 @@ import useUserRole from "@/hooks/use-user-role";
 import { getAppUrl } from "@/lib/config";
 import {
   AccessToken,
+  TokenKind,
   useAccessTokens,
   useAccessTokenUses,
   useCreateAccessToken,
@@ -44,6 +45,32 @@ const VALIDITY = [
   { value: "365", label: "1 ano" },
   { value: NO_END, label: "Sem validade" },
 ];
+const TEXTS = {
+  mcp: {
+    placeholder: "Claude Code do notebook",
+    create: "Criar token",
+    created: "Copie o token agora",
+    copy: "Copiar token",
+    title: "Novo token",
+    hidden: "Os outros ficam invisíveis para a IA.",
+    password:
+      "O Dogy confirma que é você antes de criar um token que altera ou que não vence.",
+    revoke: "Revogar token",
+    empty: "Você ainda não tem tokens.",
+  },
+  extensao: {
+    placeholder: "Chrome do trabalho",
+    create: "Criar código de conexão",
+    created: "Copie o código agora",
+    copy: "Copiar código",
+    title: "Novo código de conexão",
+    hidden: "A extensão não cria nada nos outros.",
+    password: "O Dogy confirma que é você antes de criar o código.",
+    revoke: "Revogar conexão",
+    empty: "Nenhum navegador conectado.",
+  },
+} satisfies Record<TokenKind, Record<string, string>>;
+
 const OUTCOMES = {
   ok: { label: "feito", color: "green" },
   erro: { label: "com erro", color: "orange" },
@@ -61,18 +88,23 @@ const useSpaces = () =>
   useGetSpacesQuery({ limit: 100, status: "active" }).data?.items ?? [];
 
 function CreateForm({
+  kind,
   onClose,
   onCreated,
 }: {
+  kind: TokenKind;
   onClose: () => void;
   onCreated: (token: string) => void;
 }) {
   const spaces = useSpaces();
   const createToken = useCreateAccessToken();
+  const isMcp = kind === "mcp";
+  const texts = TEXTS[kind];
   const form = useForm({
     initialValues: {
       name: "",
-      access: "read",
+      // The extension only creates, so its token always writes.
+      access: isMcp ? "read" : "write",
       scope: "all",
       spaceIds: [] as string[],
       validity: "90",
@@ -93,6 +125,7 @@ function CreateForm({
     try {
       const { token } = await createToken.mutateAsync({
         name: values.name.trim(),
+        kind,
         canWrite: values.access === "write",
         spaceIds: values.scope === "all" ? undefined : values.spaceIds,
         expiresInDays:
@@ -111,26 +144,28 @@ function CreateForm({
         <TextInput
           label="Nome"
           description="Para você lembrar onde ele é usado."
-          placeholder="Claude Code do notebook"
+          placeholder={texts.placeholder}
           data-autofocus
           maxLength={80}
           autoComplete="off"
           {...form.getInputProps("name")}
         />
-        <Radio.Group label="Permissão" {...form.getInputProps("access")}>
-          <Stack gap="xs" mt="xs">
-            <Radio
-              value="read"
-              label="Só leitura"
-              description="A IA lê e procura, mas não muda nada."
-            />
-            <Radio
-              value="write"
-              label="Leitura e escrita"
-              description="Também cria e edita. Não apaga."
-            />
-          </Stack>
-        </Radio.Group>
+        {isMcp && (
+          <Radio.Group label="Permissão" {...form.getInputProps("access")}>
+            <Stack gap="xs" mt="xs">
+              <Radio
+                value="read"
+                label="Só leitura"
+                description="A IA lê e procura, mas não muda nada."
+              />
+              <Radio
+                value="write"
+                label="Leitura e escrita"
+                description="Também cria e edita. Não apaga."
+              />
+            </Stack>
+          </Radio.Group>
+        )}
         <Radio.Group label="Espaços" {...form.getInputProps("scope")}>
           <Stack gap="xs" mt="xs">
             <Radio
@@ -141,7 +176,7 @@ function CreateForm({
             <Radio
               value="some"
               label="Só os que eu escolher"
-              description="Os outros ficam invisíveis para a IA."
+              description={texts.hidden}
             />
           </Stack>
         </Radio.Group>
@@ -158,7 +193,7 @@ function CreateForm({
         )}
         <Select
           label="Validade"
-          data={VALIDITY}
+          data={VALIDITY.filter(({ value }) => isMcp || value !== NO_END)}
           allowDeselect={false}
           {...form.getInputProps("validity")}
         />
@@ -171,7 +206,7 @@ function CreateForm({
         {needsPassword(form.values) && (
           <PasswordInput
             label="Sua senha"
-            description="A Dogy confirma que é você antes de criar um token que altera ou que não vence."
+            description={texts.password}
             autoComplete="current-password"
             {...form.getInputProps("password")}
           />
@@ -182,20 +217,29 @@ function CreateForm({
           Cancelar
         </Button>
         <Button type="submit" loading={form.submitting}>
-          Criar token
+          {texts.create}
         </Button>
       </ModalFooter>
     </form>
   );
 }
 
-function CreateModal({ onClose }: { onClose: () => void }) {
+function CreateModal({
+  kind,
+  onClose,
+}: {
+  kind: TokenKind;
+  onClose: () => void;
+}) {
   const [token, setToken] = useState<string>();
+  const texts = TEXTS[kind];
+  // One value to paste in the extension: the address and the token.
+  const value = kind === "mcp" ? token : `${getAppUrl()}#${token}`;
   return (
     <Modal
       opened
       onClose={onClose}
-      title={token ? "Copie o token agora" : "Novo token"}
+      title={token ? texts.created : texts.title}
       // A click outside must not lose a value that shows only once.
       closeOnClickOutside={!token}
       closeOnEscape={!token}
@@ -212,20 +256,24 @@ function CreateModal({ onClose }: { onClose: () => void }) {
               block
               style={{ overflowWrap: "anywhere", whiteSpace: "normal" }}
             >
-              {token}
+              {value}
             </Code>
             <div>
-              <CopyValue value={token} label="Copiar token" />
+              <CopyValue value={value} label={texts.copy} />
             </div>
-            <Text fw={600}>Conectar</Text>
-            <ConnectProgram token={token} />
+            {kind === "mcp" && (
+              <>
+                <Text fw={600}>Conectar</Text>
+                <ConnectProgram token={token} />
+              </>
+            )}
           </Stack>
           <ModalFooter>
             <Button onClick={onClose}>Já guardei</Button>
           </ModalFooter>
         </>
       ) : (
-        <CreateForm onClose={onClose} onCreated={setToken} />
+        <CreateForm kind={kind} onClose={onClose} onCreated={setToken} />
       )}
     </Modal>
   );
@@ -287,7 +335,7 @@ function TokenRow({ token }: { token: AccessToken }) {
 
   const confirmRevoke = () =>
     modals.openConfirmModal({
-      title: "Revogar token",
+      title: TEXTS[token.kind].revoke,
       children: (
         <Text size="sm">
           O que usa “{token.name}” perde o acesso na hora. Não dá para desfazer.
@@ -317,9 +365,11 @@ function TokenRow({ token }: { token: AccessToken }) {
           >
             {isExpired
               ? "Vencido"
-              : token.canWrite
-                ? "Leitura e escrita"
-                : "Só leitura"}
+              : token.kind === "extensao"
+                ? "Só cria"
+                : token.canWrite
+                  ? "Leitura e escrita"
+                  : "Só leitura"}
           </Badge>
         </Group>
         <Text size="sm" c="dimmed">
@@ -341,6 +391,45 @@ function TokenRow({ token }: { token: AccessToken }) {
         <UsesModal token={token} onClose={() => setShowUses(false)} />
       )}
     </Group>
+  );
+}
+
+/** The button that creates a token of this kind, and the list of them. */
+export function TokenManager({ kind }: { kind: TokenKind }) {
+  const { data: tokens, isError } = useAccessTokens(kind);
+  const [isCreating, setIsCreating] = useState(false);
+  return (
+    <>
+      <Button
+        leftSection={<IconPlus size={16} />}
+        onClick={() => setIsCreating(true)}
+        style={{ alignSelf: "flex-start" }}
+      >
+        {TEXTS[kind].create}
+      </Button>
+
+      {isError && (
+        <Text size="sm" c="red">
+          Não foi possível carregar a lista. Recarregue a página.
+        </Text>
+      )}
+      {tokens?.length === 0 && (
+        <Text size="sm" c="dimmed">
+          {TEXTS[kind].empty}
+        </Text>
+      )}
+      {!!tokens?.length && (
+        <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          {tokens.map((token) => (
+            <TokenRow key={token.id} token={token} />
+          ))}
+        </ul>
+      )}
+
+      {isCreating && (
+        <CreateModal kind={kind} onClose={() => setIsCreating(false)} />
+      )}
+    </>
   );
 }
 
@@ -388,8 +477,6 @@ function McpSwitch() {
 
 /** Personal tokens, with which an AI program reads and edits the Dogy. */
 export function AccessTokens() {
-  const { data: tokens, isError } = useAccessTokens();
-  const [isCreating, setIsCreating] = useState(false);
   const address = `${getAppUrl()}/mcp`;
 
   return (
@@ -412,31 +499,7 @@ export function AccessTokens() {
         <CopyValue value={address} label="Copiar endereço" />
       </Group>
 
-      <Button
-        leftSection={<IconPlus size={16} />}
-        onClick={() => setIsCreating(true)}
-        style={{ alignSelf: "flex-start" }}
-      >
-        Criar token
-      </Button>
-
-      {isError && (
-        <Text size="sm" c="red">
-          Não foi possível carregar os tokens. Recarregue a página.
-        </Text>
-      )}
-      {tokens?.length === 0 && (
-        <Text size="sm" c="dimmed">
-          Você ainda não tem tokens.
-        </Text>
-      )}
-      {!!tokens?.length && (
-        <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-          {tokens.map((token) => (
-            <TokenRow key={token.id} token={token} />
-          ))}
-        </ul>
-      )}
+      <TokenManager kind="mcp" />
 
       <div>
         <Text fw={600} mb="xs">
@@ -444,8 +507,6 @@ export function AccessTokens() {
         </Text>
         <ConnectProgram />
       </div>
-
-      {isCreating && <CreateModal onClose={() => setIsCreating(false)} />}
     </Stack>
   );
 }

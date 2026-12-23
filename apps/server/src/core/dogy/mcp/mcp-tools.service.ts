@@ -60,12 +60,8 @@ const pageId = z
 const title = z.string().trim().min(1).max(300);
 const taskFields = {
   descricao: z.string().max(20_000).nullable().optional(),
-  tipo: z
-    .enum(['tarefa', 'historia', 'bug', 'ideia', 'melhoria'])
-    .optional(),
-  status: z
-    .enum(['a_fazer', 'fazendo', 'revisao', 'feito'])
-    .optional(),
+  tipo: z.enum(['tarefa', 'historia', 'bug', 'ideia', 'melhoria']).optional(),
+  status: z.enum(['a_fazer', 'fazendo', 'revisao', 'feito']).optional(),
   prioridade: z.enum(['baixa', 'media', 'alta', 'urgente']).optional(),
   responsavel: z.string().max(80).nullable().optional(),
   prazo: z.iso.date().nullable().optional().describe('AAAA-MM-DD'),
@@ -220,6 +216,10 @@ export class McpToolsService {
       titulo: meeting.title,
       inicio: meeting.startsAt,
       participantes: meeting.participants,
+      assuntos: meeting.topics,
+      demandas: meeting.demands,
+      quem_transcreveu: meeting.transcriptOwnerName,
+      falas_liberadas: meeting.transcriptAccess === 'dono',
       espaco: meeting.spaceName,
       espaco_id: meeting.spaceId,
     };
@@ -520,7 +520,7 @@ export class McpToolsService {
     tool(
       'buscar',
       'Buscar',
-      'Procura um texto em páginas, tarefas e reuniões, inclusive nas falas das transcrições.',
+      'Procura um texto em páginas, tarefas e reuniões, inclusive nas falas das reuniões que você transcreveu.',
       {
         texto: z.string().trim().min(2).max(200),
         espaco: spaceFilter,
@@ -585,7 +585,7 @@ export class McpToolsService {
     tool(
       'listar_reunioes',
       'Listar reuniões',
-      'Lista as reuniões, da mais recente para a mais antiga. As falas vêm em ler_reuniao.',
+      'Lista as reuniões, da mais recente para a mais antiga. As falas das que você transcreveu vêm em ler_reuniao.',
       { espaco: spaceFilter, inicio: start, limite: limit },
       async (args) => {
         const { rows, total } = await this.listMeetings(access, {
@@ -603,7 +603,7 @@ export class McpToolsService {
     tool(
       'ler_reuniao',
       'Ler reunião',
-      `Lê as notas e a transcrição de uma reunião, até ${SEGMENTS} falas por vez.`,
+      `Lê o resumo, os assuntos e as demandas de uma reunião. As falas, até ${SEGMENTS} por vez, só vêm para quem a transcreveu.`,
       { reuniao: id, inicio: start },
       async (args) => {
         const meeting = await this.dogy.getMeeting(args.reuniao, user);
@@ -616,6 +616,10 @@ export class McpToolsService {
         return {
           ...this.meeting(meeting),
           notas: meeting.notes,
+          ...(meeting.transcriptAccess === 'restrito' && {
+            aviso:
+              'As falas e o áudio são só de quem transcreveu. O resto da reunião está aqui.',
+          }),
           total_de_falas: total,
           proximo,
           transcricao: itens.map((segment) => ({
@@ -801,6 +805,6 @@ export class McpToolsService {
     if (err instanceof HttpException) return err.message;
     // Only the kind of error goes to the log: the message may quote content.
     this.logger.error(`${name} failed: ${err?.name} ${err?.code ?? ''}`);
-    return 'A Dogy não conseguiu fazer isso agora. Tente de novo.';
+    return 'O Dogy não conseguiu fazer isso agora. Tente de novo.';
   }
 }

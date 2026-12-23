@@ -30,7 +30,12 @@ describe('transcript parser', () => {
       '[00:00:05] Ana: Primeira\ncontinua\nBruno (00:12): Segunda\nCaio 0:20\nTerceira\nDani: Sem hora',
     );
     expect(result).toEqual([
-      { speaker: 'Ana', startMs: 5000, endMs: 12000, text: 'Primeira continua' },
+      {
+        speaker: 'Ana',
+        startMs: 5000,
+        endMs: 12000,
+        text: 'Primeira continua',
+      },
       { speaker: 'Bruno', startMs: 12000, endMs: 20000, text: 'Segunda' },
       { speaker: 'Caio', startMs: 20000, endMs: null, text: 'Terceira' },
       { speaker: 'Dani', startMs: null, endMs: null, text: 'Sem hora' },

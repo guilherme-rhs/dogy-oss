@@ -45,9 +45,11 @@ export function pickInitialsColor(name: string) {
   return SAFE_INITIALS_COLORS[hashName(name) % SAFE_INITIALS_COLORS.length];
 }
 
-function sanitizeInitialsSource(name: string) {
-  const sanitized = name.replace(/[^\p{L}\p{N}\s]/gu, " ").trim();
-  return sanitized || name;
+/** The name for Mantine to take the initials from, without "(agência externa)". */
+export function initialsSource(name: string) {
+  const clean = (text: string) =>
+    text.replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+  return clean(name.replace(/\([^)]*\)?/g, " ")) || clean(name) || name;
 }
 
 export const CustomAvatar = React.forwardRef<
@@ -58,7 +60,6 @@ export const CustomAvatar = React.forwardRef<
   const isInitials = !color || color === "initials";
   const pickedColor = isInitials ? pickInitialsColor(name ?? "") : color;
   const hue = pickedColor.split(".")[0];
-  const initialsSource = sanitizeInitialsSource(name ?? "");
 
   const resolvedColor = variant === "filled" ? pickedColor : hue;
 
@@ -68,7 +69,7 @@ export const CustomAvatar = React.forwardRef<
     <Avatar
       ref={ref}
       src={avatarLink}
-      name={initialsSource}
+      name={initialsSource(name ?? "")}
       alt={name}
       color={resolvedColor}
       variant={variant}

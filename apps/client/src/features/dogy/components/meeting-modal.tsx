@@ -1,18 +1,35 @@
+import { useState } from "react";
 import { Button, Modal, Stack, Textarea, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import dayjs from "dayjs";
 import { ModalFooter } from "@/components/ui/modal-footer.tsx";
 import { Meeting, useCreateMeeting, useUpdateMeeting } from "../dogy-api";
+import { SpaceChoice, SpaceField } from "./space-field";
+
+export const linesOf = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
 
 interface Props {
   /** The space where a new meeting is created. */
   spaceId: string;
+  /** Outside a space, the ones the person picks from for a new meeting. */
+  spaces?: SpaceChoice[];
   meeting?: Meeting;
   onClose: () => void;
   onCreated?: (meeting: Meeting) => void;
 }
 
-export function MeetingModal({ spaceId, meeting, onClose, onCreated }: Props) {
+export function MeetingModal({
+  spaceId: firstSpaceId,
+  spaces,
+  meeting,
+  onClose,
+  onCreated,
+}: Props) {
+  const [spaceId, setSpaceId] = useState(firstSpaceId);
   const createMeeting = useCreateMeeting();
   const updateMeeting = useUpdateMeeting();
   const form = useForm({
@@ -21,6 +38,8 @@ export function MeetingModal({ spaceId, meeting, onClose, onCreated }: Props) {
       startsAt: dayjs(meeting?.startsAt).format("YYYY-MM-DDTHH:mm"),
       participants: meeting?.participants ?? "",
       notes: meeting?.notes ?? "",
+      topics: meeting?.topics.join("\n") ?? "",
+      demands: meeting?.demands.join("\n") ?? "",
     },
     validate: {
       title: (value) => (value.trim() ? null : "Dê um título à reunião"),
@@ -35,9 +54,13 @@ export function MeetingModal({ spaceId, meeting, onClose, onCreated }: Props) {
       participants: values.participants || null,
       notes: values.notes || null,
     };
+    const lists = {
+      topics: linesOf(values.topics),
+      demands: linesOf(values.demands),
+    };
     try {
       if (meeting) {
-        await updateMeeting.mutateAsync({ id: meeting.id, ...input });
+        await updateMeeting.mutateAsync({ id: meeting.id, ...input, ...lists });
       } else {
         onCreated?.(await createMeeting.mutateAsync({ ...input, spaceId }));
       }
@@ -55,6 +78,9 @@ export function MeetingModal({ spaceId, meeting, onClose, onCreated }: Props) {
     >
       <form onSubmit={handleSubmit}>
         <Stack gap="sm">
+          {spaces && (
+            <SpaceField spaces={spaces} value={spaceId} onChange={setSpaceId} />
+          )}
           <TextInput
             label="Título"
             data-autofocus
@@ -80,6 +106,26 @@ export function MeetingModal({ spaceId, meeting, onClose, onCreated }: Props) {
             maxRows={12}
             {...form.getInputProps("notes")}
           />
+          {meeting && (
+            <>
+              <Textarea
+                label="Assuntos"
+                description="Um por linha."
+                autosize
+                minRows={2}
+                maxRows={8}
+                {...form.getInputProps("topics")}
+              />
+              <Textarea
+                label="Demandas"
+                description="Uma por linha."
+                autosize
+                minRows={2}
+                maxRows={8}
+                {...form.getInputProps("demands")}
+              />
+            </>
+          )}
         </Stack>
         <ModalFooter>
           <Button variant="default" onClick={onClose}>

@@ -56,7 +56,7 @@ export function LinksPanel({
 
   return (
     <Stack gap="xs">
-      {links.map(({ linkId, node, excerpt }) => (
+      {links.map(({ linkId, node, excerpt, originalDescription }) => (
         <Group key={linkId} gap="xs" wrap="nowrap" align="flex-start">
           <EntityIcon type={node.type} />
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -77,6 +77,11 @@ export function LinksPanel({
             {excerpt && (
               <Text size="xs" c="dimmed" lineClamp={2}>
                 “{excerpt}”
+              </Text>
+            )}
+            {originalDescription && originalDescription !== excerpt && (
+              <Text size="xs" c="dimmed" style={{ whiteSpace: "pre-wrap" }}>
+                Descrição antiga, só você vê: {originalDescription}
               </Text>
             )}
           </div>

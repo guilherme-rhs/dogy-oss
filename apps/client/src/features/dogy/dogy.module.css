@@ -330,7 +330,7 @@
   white-space: nowrap;
 }
 
-/* Lists of rows: the meetings, and today on the home page */
+/* Lists of rows: the meetings */
 
 .rows {
   border-top: 1px solid light-dark(#dee2e6, var(--mantine-color-dark-4));

@@ -1,0 +1,65 @@
+:root {
+  color-scheme: light dark;
+  --fundo: light-dark(#fff, #17201f);
+  --texto: light-dark(#0b2a27, #e8f1ef);
+  --apoio: light-dark(#536865, #a4b8b4);
+  --linha: light-dark(#c9d8d5, #3b4d4a);
+  --marca: light-dark(#0f766e, #5fc9b8);
+  --sobre-marca: light-dark(#fff, #06211e);
+  --perigo: light-dark(#c02626, #ff8f8f);
+  --sobre-perigo: light-dark(#fff, #2b0505);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  padding: 24px;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+}
+body.menu { width: 300px; padding: 16px; }
+h1 { margin: 0 0 8px; font-size: 20px; line-height: 1.3; }
+p { margin: 0 0 16px; }
+.apoio { color: var(--apoio); font-size: 14px; }
+.erro { color: var(--perigo); }
+form, .pilha { display: grid; gap: 16px; }
+label.campo { display: grid; gap: 4px; font-weight: 600; }
+input:not([type="checkbox"]), textarea, select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background: var(--fundo);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+textarea { resize: vertical; }
+.marcar { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.marcar input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--marca); flex: none; }
+button, a.botao {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+button:hover { border-color: var(--marca); }
+button.principal { border-color: var(--marca); background: var(--marca); color: var(--sobre-marca); }
+button.gravar { border-color: var(--perigo); background: var(--perigo); color: var(--sobre-perigo); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; }
+.menu button { text-align: left; }
+.gravando { display: flex; align-items: center; gap: 10px; font-size: 32px; font-variant-numeric: tabular-nums; }
+.ponto { width: 14px; height: 14px; border-radius: 50%; background: var(--perigo); animation: pulsar 1.6s infinite; }
+@keyframes pulsar { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .ponto { animation: none; } }

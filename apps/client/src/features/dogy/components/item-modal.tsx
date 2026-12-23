@@ -1,5 +1,5 @@
+import { useState } from "react";
 import {
-  Autocomplete,
   Button,
   Divider,
   Group,
@@ -13,12 +13,9 @@ import {
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import dayjs from "dayjs";
-import { useAtomValue } from "jotai";
-import { userAtom } from "@/features/user/atoms/current-user-atom";
 import {
   useCreateItem,
   useDeleteItem,
-  useItems,
   useProjects,
   useTaskFromExcerpt,
   useUpdateItem,
@@ -34,23 +31,28 @@ import {
 } from "../work/board-columns";
 import { ModalFooter } from "@/components/ui/modal-footer.tsx";
 import { LinksPanel } from "./links-panel";
+import { PersonField } from "./person-field";
 import { ExampleBadge } from "./small-parts";
+import { SpaceChoice, SpaceField } from "./space-field";
 import classes from "../dogy.module.css";
 
 interface Props {
   /** The space of the item. A new one is created in it. */
   spaceId: string;
+  /** Outside a space, the ones the person picks from for a new item. */
+  spaces?: SpaceChoice[];
   readOnly?: boolean;
   /** The item to edit, or the first values of a new one. */
   item: WorkItem | Partial<WorkItemInput>;
   /** Set when the new task comes from a piece of a transcript. */
-  excerpt?: { meetingId: string; segmentIds: string[] };
+  excerpt?: { meetingId: string; segmentIds: string[]; text: string };
   onClose: () => void;
   onCreated?: (item: WorkItem) => void;
 }
 
 export function ItemModal({
-  spaceId,
+  spaceId: firstSpaceId,
+  spaces,
   readOnly,
   item,
   excerpt,
@@ -58,8 +60,8 @@ export function ItemModal({
   onCreated,
 }: Props) {
   const saved = "id" in item ? (item as WorkItem) : null;
-  const user = useAtomValue(userAtom);
-  const { data: items = [] } = useItems(spaceId);
+  const [pickedSpaceId, setPickedSpaceId] = useState<string | null>(null);
+  const spaceId = pickedSpaceId ?? firstSpaceId;
   const createItem = useCreateItem();
   const createFromExcerpt = useTaskFromExcerpt();
   const updateItem = useUpdateItem();
@@ -99,10 +101,6 @@ export function ItemModal({
   };
   const project = projects.find((p) => p.id === form.values.projectId);
 
-  const people = [
-    ...new Set([user?.name, ...items.map((other) => other.assigneeName)]),
-  ].filter(Boolean);
-
   const handleSubmit = form.onSubmit(async (values) => {
     const input: WorkItemInput = {
       ...values,
@@ -117,7 +115,11 @@ export function ItemModal({
         await updateItem.mutateAsync({ id: saved.id, ...input });
       } else {
         const created = excerpt
-          ? await createFromExcerpt.mutateAsync({ ...input, ...excerpt })
+          ? await createFromExcerpt.mutateAsync({
+              ...input,
+              meetingId: excerpt.meetingId,
+              segmentIds: excerpt.segmentIds,
+            })
           : await createItem.mutateAsync({ ...input, spaceId });
         onCreated?.(created);
       }
@@ -152,6 +154,28 @@ export function ItemModal({
       <form onSubmit={handleSubmit}>
         <Stack gap="sm">
           <fieldset disabled={readOnly} className={classes.fields}>
+            {spaces && (
+              <SpaceField
+                spaces={spaces}
+                value={spaceId}
+                onChange={(id) => {
+                  setPickedSpaceId(id);
+                  // A project belongs to one space.
+                  form.setValues({ projectId: null, featureId: null });
+                }}
+              />
+            )}
+            {excerpt && (
+              <div className={classes.panel}>
+                <Text size="xs" c="dimmed">
+                  Só você vê este trecho. O título e a descrição aparecem para
+                  todos do espaço, então escreva com suas palavras.
+                </Text>
+                <Text size="sm" mt={4} lineClamp={6}>
+                  “{excerpt.text}”
+                </Text>
+              </div>
+            )}
             <TextInput
               label="Título"
               data-autofocus
@@ -200,8 +224,8 @@ export function ItemModal({
                 }
               />
               <Select
-                label="Feature"
-                placeholder={project ? "Sem feature" : "Escolha o projeto"}
+                label="Funcionalidade"
+                placeholder={project ? "Sem funcionalidade" : "Escolha o projeto"}
                 clearable
                 disabled={!project}
                 data={(project?.features ?? []).map((f) => ({
@@ -212,10 +236,9 @@ export function ItemModal({
               />
             </SimpleGrid>
             <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="sm">
-              <Autocomplete
+              <PersonField
                 label="Responsável"
-                data={people}
-                maxLength={80}
+                spaceId={spaceId}
                 {...form.getInputProps("assigneeName")}
               />
               <TextInput

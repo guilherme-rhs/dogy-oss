@@ -13,11 +13,12 @@ import type { UpdateEvent } from "@/features/websocket/types";
 import type { SpaceTreeNode } from "@/features/page/tree/types.ts";
 import {
   ICON_IMAGE_TYPES,
+  iconImagePath,
   isIconImageFile,
   toSquareIconImage,
 } from "./page-icon-image";
 
-type UploadedFile = { url?: string };
+type UploadedFile = { id?: string; fileName?: string };
 
 /**
  * Dogy: pick, upload and save the picture icon of a top-level page.
@@ -77,8 +78,9 @@ export function usePageIconImage(node: SpaceTreeNode) {
       const square = await toSquareIconImage(file);
       if (!square) throw new Error("unreadable picture");
       const uploaded = (await uploadCoverImage(square, node.id)) as UploadedFile;
-      if (!uploaded?.url) throw new Error("missing url");
-      await save(uploaded.url);
+      const path = iconImagePath(uploaded);
+      if (!path) throw new Error("missing file");
+      await save(path);
     } catch {
       notifications.show({ color: "red", message: t("Could not save the icon picture") });
     } finally {

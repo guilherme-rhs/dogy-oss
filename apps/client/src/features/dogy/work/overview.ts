@@ -22,12 +22,18 @@ export function matchesOverviewMetric(item: WorkItem, metric: string, since: num
   }
 }
 
+/** Midnight, here, of the first day of a period that ends today. */
+export const periodStart = (days: number) =>
+  dayjs().startOf("day").subtract(days - 1, "day").valueOf();
+
+/** One value per calendar day, from the day of `start`. */
 export function cumulativeSeries(items: WorkItem[], field: "createdAt" | "completedAt", start: number, days: number) {
+  const first = dayjs(start).startOf("day");
   const counts = Array<number>(days).fill(0);
   for (const item of items) {
     const stamp = item[field];
     if (!stamp) continue;
-    const index = Math.floor((Date.parse(stamp) - start) / 86_400_000);
+    const index = dayjs(stamp).startOf("day").diff(first, "day");
     if (index >= 0 && index < days) counts[index]++;
   }
   let sum = 0;

@@ -21,6 +21,17 @@ export function rootIconImage(page?: IconImageSource | null): string | null {
   return page.iconImage;
 }
 
+/**
+ * The path the page keeps for an uploaded picture. The upload answers with a
+ * full address (http://host/api/files/...), which the server does not accept.
+ */
+export function iconImagePath(
+  file?: { id?: string; fileName?: string } | null,
+): string | null {
+  if (!file?.id || !file.fileName) return null;
+  return `/api/files/${file.id}/${encodeURIComponent(file.fileName)}`;
+}
+
 export function isIconImageFile(file: { type: string; size: number }) {
   return (
     ICON_IMAGE_TYPES.includes(file.type) &&

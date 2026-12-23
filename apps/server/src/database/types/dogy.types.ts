@@ -62,8 +62,41 @@ export interface DogyMeetings extends DogyBase {
   audioPath: string | null;
   audioMime: string | null;
   audioSize: number | null;
+  /** The only one who gets the speech and the audio. */
+  transcriptOwnerId: string | null;
+  topics: Generated<string[]>;
+  demands: Generated<string[]>;
+  /** Only the owner reads it, until it is confirmed. */
+  digestDraft: MeetingDigest | null;
+  transcriptionStatus: string | null;
+  transcriptionMode: string | null;
+  transcriptionProgress: number | null;
+  transcriptionSeconds: number | null;
+  transcriptionError: string | null;
   isExample: Generated<boolean>;
   deletedAt: Timestamp | null;
+}
+
+/** What a meeting was about. The person reviews it before others see it. */
+export interface MeetingDigest {
+  summary: string;
+  topics: string[];
+  demands: string[];
+  tasks: { title: string; assigneeName: string | null }[];
+}
+
+export interface DogyTranscriptionSettings {
+  id: Generated<string>;
+  workspaceId: string;
+  /** Null is the whole company. */
+  userId: string | null;
+  mode: string | null;
+  model: string | null;
+  /** Encrypted. No route returns it. */
+  apiKey: string | null;
+  apiKeySavedAt: Timestamp | null;
+  updatedById: string | null;
+  updatedAt: Generated<Timestamp>;
 }
 
 export interface DogyTranscriptSegments {
@@ -88,7 +121,10 @@ export interface DogyLinks extends DogyBase {
   sourceId: string;
   targetType: string;
   targetId: string;
+  /** Speech: only for the owner of the meeting's transcript. */
   excerpt: string | null;
+  /** The task's text from before it lost the speech. For the same person. */
+  originalDescription: string | null;
 }
 
 export interface DogyPageVersions {
@@ -106,6 +142,7 @@ export interface DogyAccessTokens {
   name: string;
   tokenHash: string;
   canWrite: Generated<boolean>;
+  kind: Generated<'mcp' | 'extensao'>;
   spaceIds: string[] | null;
   expiresAt: Timestamp | null;
   lastUsedAt: Timestamp | null;

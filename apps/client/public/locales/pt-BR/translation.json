@@ -1330,6 +1330,8 @@
   "This block is not available in Dogy": "Este bloco não está disponível no Dogy",
   "Its content is kept in the page.": "O conteúdo dele continua guardado na página.",
   "Access tokens": "Tokens de acesso",
+  "Meeting transcription": "Transcrição de reuniões",
+  "Browser extension": "Extensão do navegador",
   "About and licenses": "Sobre e licenças",
   "Version {{version}}": "Versão {{version}}",
   "Dogy is free software under the GNU Affero General Public License, version 3 (AGPL-3.0). You may use, study, change and share it under that license. It comes with no warranty.": "O Dogy é software livre sob a licença GNU Affero General Public License, versão 3 (AGPL-3.0). Você pode usar, estudar, alterar e compartilhar seguindo essa licença. Ele vem sem garantia.",

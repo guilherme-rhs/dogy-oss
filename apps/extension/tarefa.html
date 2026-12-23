@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Criar tarefa</title>
+    <link rel="stylesheet" href="estilo.css" />
+    <script type="module" src="tarefa.js"></script>
+  </head>
+  <body>
+    <h1>Criar tarefa</h1>
+    <p id="criada" role="status" hidden></p>
+    <form id="formulario">
+      <label class="campo">O que precisa ser feito
+        <input id="titulo" maxlength="300" required autofocus />
+      </label>
+      <label class="campo">Detalhes (opcional)
+        <textarea id="detalhes" rows="4" maxlength="20000"></textarea>
+      </label>
+      <label class="campo">Espaço
+        <select id="espaco" required></select>
+      </label>
+      <p id="erro" class="erro" role="alert" hidden></p>
+      <button class="principal" id="criar">Criar tarefa</button>
+      <button type="button" id="reconectar" hidden>Conectar de novo</button>
+    </form>
+  </body>
+</html>

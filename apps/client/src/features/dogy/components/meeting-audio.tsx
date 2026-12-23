@@ -1,11 +1,28 @@
 import { RefObject, useEffect, useRef, useState } from "react";
-import { Button, FileButton, Group, Stack, Text } from "@mantine/core";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
+  Button,
+  Checkbox,
+  FileButton,
+  Group,
+  Modal,
+  Stack,
+  Text,
+} from "@mantine/core";
+import {
+  IconDownload,
   IconMicrophone,
   IconPlayerStopFilled,
+  IconScreenShare,
   IconUpload,
 } from "@tabler/icons-react";
-import { MeetingDetails, useUploadAudio } from "../dogy-api";
+import {
+  CallRecording,
+  openRecording,
+  RecordingError,
+  RecordingSource,
+} from "../call-recorder";
+import { isTranscribing, MeetingDetails, useUploadAudio } from "../dogy-api";
 import { formatClock } from "../dogy-labels";
 import classes from "../dogy.module.css";
 
@@ -16,26 +33,58 @@ interface Props {
   readOnly?: boolean;
 }
 
+/** In the navigation state, opens the page at "Gravar chamada". */
+export const ASK_TO_RECORD = "gravarChamada";
+
+const warnBeforeLeaving = (event: BeforeUnloadEvent) => event.preventDefault();
+
 export function MeetingAudio({ meeting, audioRef, onTime, readOnly }: Props) {
   const upload = useUploadAudio(meeting.id);
-  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordingRef = useRef<CallRecording | null>(null);
+  const { state, pathname } = useLocation();
+  const navigate = useNavigate();
+  const fromHome = !!state?.[ASK_TO_RECORD];
+  const [asking, setAsking] = useState<RecordingSource | null>(
+    fromHome && !readOnly ? "chamada" : null,
+  );
+  const [told, setTold] = useState(false);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [canRetry, setCanRetry] = useState(false);
+  const [simpleSound, setSimpleSound] = useState(false);
+  const [silent, setSilent] = useState(false);
+  /** A recording that the server did not take yet. */
+  const [unsaved, setUnsaved] = useState<Blob | null>(null);
+
+  useEffect(() => {
+    // Ask once: a reload or the back button does not ask again.
+    if (fromHome) navigate(pathname, { replace: true, state: null });
+  }, [fromHome, navigate, pathname]);
 
   useEffect(() => {
     if (!startedAt) return;
-    const timer = setInterval(() => setElapsed(Date.now() - startedAt), 500);
+    const timer = setInterval(() => {
+      setElapsed(Date.now() - startedAt);
+      setSilent(recordingRef.current?.callIsSilent() ?? false);
+    }, 500);
     return () => clearInterval(timer);
   }, [startedAt]);
 
+  const atRisk = !!startedAt || !!unsaved;
+  useEffect(() => {
+    if (!atRisk) return;
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [atRisk]);
+
   useEffect(
     () => () => {
-      // Leaving the page turns the microphone off and drops the recording.
-      const recorder = recorderRef.current;
-      if (!recorder) return;
-      recorder.onstop = null;
-      recorder.stream.getTracks().forEach((track) => track.stop());
+      // Leaving the page turns everything off and drops the recording.
+      const recording = recordingRef.current;
+      if (!recording) return;
+      recording.recorder.onstop = null;
+      recording.release();
     },
     [],
   );
@@ -44,33 +93,66 @@ export function MeetingAudio({ meeting, audioRef, onTime, readOnly }: Props) {
     !meeting.audioMime ||
     window.confirm("Esta reunião já tem um áudio. Trocar pelo novo?");
 
-  const startRecording = async () => {
+  const save = (audio: Blob) => {
+    setUnsaved(audio);
+    upload.mutate(audio, { onSuccess: () => setUnsaved(null) });
+  };
+
+  const stop = () => {
+    const recorder = recordingRef.current?.recorder;
+    if (recorder?.state === "recording") recorder.stop();
+  };
+
+  const ask = (source: RecordingSource) => {
     if (!confirmReplace()) return;
     setError(null);
+    setTold(false);
+    setAsking(source);
+  };
+
+  const startRecording = async (source: RecordingSource) => {
+    setAsking(null);
+    setError(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
+      const recording = await openRecording(source, stop, simpleSound);
+      const { recorder, release } = recording;
       const parts: Blob[] = [];
       recorder.ondataavailable = (event) => parts.push(event.data);
       recorder.onstop = () => {
-        stream.getTracks().forEach((track) => track.stop());
-        recorderRef.current = null;
+        release();
+        recordingRef.current = null;
         setStartedAt(null);
-        upload.mutate(new Blob(parts, { type: recorder.mimeType }));
+        save(new Blob(parts, { type: recorder.mimeType }));
       };
       recorder.start(1000);
-      recorderRef.current = recorder;
+      recordingRef.current = recording;
       setElapsed(0);
+      setSilent(false);
       setStartedAt(Date.now());
-    } catch {
+    } catch (err) {
+      if (err instanceof RecordingError && err.soundFailed) {
+        setSimpleSound(!simpleSound);
+      }
+      setCanRetry(source === "chamada");
       setError(
-        "Não consegui usar o microfone. Confira se há um ligado e se o navegador tem permissão.",
+        err instanceof RecordingError
+          ? err.message
+          : "Não consegui começar a gravação neste navegador.",
       );
     }
   };
 
   const handleFile = (file: File | null) => {
     if (file && confirmReplace()) upload.mutate(file);
+  };
+
+  const download = () => {
+    const url = URL.createObjectURL(unsaved);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "reuniao.webm";
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -87,14 +169,14 @@ export function MeetingAudio({ meeting, audioRef, onTime, readOnly }: Props) {
           }
         />
       )}
-      {!readOnly && (
+      {!readOnly && !isTranscribing(meeting) && (
         <Group gap="xs">
           {startedAt ? (
             <>
               <Button
                 color="red"
                 leftSection={<IconPlayerStopFilled size={16} />}
-                onClick={() => recorderRef.current?.stop()}
+                onClick={stop}
               >
                 Parar e guardar
               </Button>
@@ -103,15 +185,39 @@ export function MeetingAudio({ meeting, audioRef, onTime, readOnly }: Props) {
                 Gravando {formatClock(elapsed)}
               </Text>
             </>
+          ) : unsaved && !upload.isPending ? (
+            <>
+              <Button onClick={() => save(unsaved)}>
+                Tentar guardar de novo
+              </Button>
+              <Button
+                variant="default"
+                leftSection={<IconDownload size={16} />}
+                onClick={download}
+              >
+                Baixar a gravação
+              </Button>
+              <Text size="sm" c="red" role="alert">
+                A gravação ainda não foi guardada. Não feche esta página.
+              </Text>
+            </>
           ) : (
             <>
               <Button
                 variant="default"
-                leftSection={<IconMicrophone size={16} />}
+                leftSection={<IconScreenShare size={16} />}
                 loading={upload.isPending}
-                onClick={startRecording}
+                onClick={() => ask("chamada")}
               >
-                Gravar áudio
+                Gravar chamada
+              </Button>
+              <Button
+                variant="default"
+                leftSection={<IconMicrophone size={16} />}
+                disabled={upload.isPending}
+                onClick={() => ask("microfone")}
+              >
+                Gravar microfone
               </Button>
               <FileButton onChange={handleFile} accept="audio/*,video/webm">
                 {(props) => (
@@ -134,11 +240,60 @@ export function MeetingAudio({ meeting, audioRef, onTime, readOnly }: Props) {
           Sem áudio.
         </Text>
       )}
-      {error && (
+      {startedAt && silent && (
         <Text size="sm" c="red" role="alert">
-          {error}
+          Não estou ouvindo a chamada, só o seu microfone. Se alguém está
+          falando, pare e grave de novo com o áudio do compartilhamento ligado.
         </Text>
       )}
+      {error && (
+        <Group gap="xs">
+          <Text size="sm" c="red" role="alert">
+            {error}
+          </Text>
+          {canRetry && (
+            <Button size="xs" onClick={() => startRecording("chamada")}>
+              Tentar de novo
+            </Button>
+          )}
+        </Group>
+      )}
+
+      <Modal
+        opened={!!asking}
+        onClose={() => setAsking(null)}
+        title={asking === "chamada" ? "Gravar chamada" : "Gravar microfone"}
+      >
+        <Stack gap="md">
+          {asking === "chamada" && (
+            <Text size="sm">
+              O navegador vai perguntar o que compartilhar. Se a chamada é no
+              navegador, escolha a aba dela. Se é em um programa, escolha a
+              janela dele. A tela inteira também serve, mas grava todos os sons
+              do computador. Deixe o áudio ligado na parte de baixo da janela de
+              escolha. O Dogy guarda só o som, com o seu microfone junto. Use
+              fones para não gravar eco.
+            </Text>
+          )}
+          <Checkbox
+            label="Já avisei os participantes que vou gravar"
+            checked={told}
+            onChange={(event) => setTold(event.currentTarget.checked)}
+          />
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setAsking(null)}>
+              Cancelar
+            </Button>
+            <Button
+              color="red"
+              disabled={!told}
+              onClick={() => startRecording(asking)}
+            >
+              Começar a gravar
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Stack>
   );
 }

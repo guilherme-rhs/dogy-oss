@@ -99,11 +99,22 @@ export interface Meeting extends InSpace {
   startsAt: string;
   participants: string | null;
   notes: string | null;
+  topics: string[];
+  demands: string[];
+  /** Null too when the audio belongs to someone else. */
   audioMime: string | null;
   audioSize: number | null;
+  /** Only who transcribed a meeting ("dono") reads the speech and the audio. */
+  transcriptAccess: "dono" | "restrito" | "nenhum";
+  transcriptOwnerName: string | null;
   isExample: boolean;
   updatedAt: string;
   segmentCount: number;
+  /**
+   * Suggested tasks that wait for the review of who transcribed. Null with
+   * nothing to review, and for everyone else. Only the list has it.
+   */
+  suggestedTasks?: number | null;
 }
 
 export interface TranscriptSegment {
@@ -114,9 +125,70 @@ export interface TranscriptSegment {
   text: string;
 }
 
+export interface MeetingDigest {
+  summary: string;
+  topics: string[];
+  demands: string[];
+  tasks: { title: string; assigneeName: string | null }[];
+}
+
+export type TranscriptionMode = "local" | "paga";
+
 export interface MeetingDetails extends Meeting {
   segments: TranscriptSegment[];
-  transcriptionConfigured: boolean;
+  /** Waits for the review of who transcribed. */
+  digestDraft: MeetingDigest | null;
+  /** Null for who did not transcribe. */
+  transcription: {
+    transcriptionStatus: "fila" | "processando" | "pronta" | "erro" | null;
+    transcriptionMode: TranscriptionMode | null;
+    transcriptionProgress: number | null;
+    transcriptionSeconds: number | null;
+    transcriptionError: string | null;
+  } | null;
+}
+
+interface SavedTranscription {
+  mode: TranscriptionMode | "desligada" | null;
+  model: string | null;
+  hasKey: boolean;
+  keySavedAt: string | null;
+}
+
+export interface EffectiveTranscription {
+  mode: TranscriptionMode | "desligada";
+  model: string;
+  problem: string | null;
+  keyFrom: "pessoa" | "empresa" | null;
+}
+
+export interface TranscriptionSettings {
+  canManageCompany: boolean;
+  machine: {
+    ramGb: number;
+    cpu: string;
+    threads: number;
+    gpu: { name: string; memoryGb: number } | null;
+  } | null;
+  recommendation: { model: string; weak: boolean; reason: string };
+  engine: { ready: boolean; usesGpu: boolean };
+  models: {
+    id: string;
+    label: string;
+    quality: string;
+    bytes: number;
+    installed: boolean;
+    tooHeavy: boolean;
+  }[];
+  download: {
+    model: string;
+    percent: number;
+    error: string | null;
+    running: boolean;
+  } | null;
+  person: SavedTranscription;
+  company: SavedTranscription;
+  effective: EffectiveTranscription;
 }
 
 export interface GraphNode extends InSpace {
@@ -148,7 +220,9 @@ export interface Graph {
 
 export interface EntityLink {
   linkId: string;
+  /** Speech, so only for who transcribed the meeting. */
   excerpt: string | null;
+  originalDescription: string | null;
   node: GraphNode;
 }
 
@@ -159,9 +233,13 @@ export interface Context extends InSpace {
   isExample: boolean;
 }
 
+/** A token opens only its own door: /mcp or the browser extension. */
+export type TokenKind = "mcp" | "extensao";
+
 export interface AccessToken {
   id: string;
   name: string;
+  kind: TokenKind;
   canWrite: boolean;
   /** Null means every space of the owner. */
   spaceIds: string[] | null;
@@ -182,12 +260,31 @@ async function post<T>(path: string, body: unknown = {}): Promise<T> {
   return response.data;
 }
 
+export interface SpacePerson {
+  spaceId: string;
+  name: string;
+}
+
 // The lists below take a space. With no space, they join all of the user's.
 
 export const useItems = (spaceId?: string) =>
   useQuery({
     queryKey: ["dogy", "items", spaceId],
     queryFn: () => post<WorkItem[]>("items", { spaceId }),
+  });
+
+/** The active spaces where the user can create and change things. */
+export const useEditableSpaces = () =>
+  useQuery({
+    queryKey: ["dogy", "editable-spaces"],
+    queryFn: () => post<{ id: string; name: string }[]>("spaces/editable"),
+  });
+
+/** Who has access to each of the user's spaces. */
+export const usePeople = () =>
+  useQuery({
+    queryKey: ["dogy", "people"],
+    queryFn: () => post<SpacePerson[]>("people"),
   });
 
 export const useProjects = (spaceId?: string) =>
@@ -234,6 +331,26 @@ export const useMeeting = (id: string) =>
   useQuery({
     queryKey: ["dogy", "meeting", id],
     queryFn: () => post<MeetingDetails>("meetings/info", { id }),
+    // A transcription runs on the server, so look again until it ends.
+    refetchInterval: ({ state }) =>
+      isTranscribing(state.data) ? 2000 : false,
+  });
+
+export const isTranscribing = (meeting?: MeetingDetails) =>
+  ["fila", "processando"].includes(meeting?.transcription?.transcriptionStatus);
+
+export const useTranscriptionSettings = () =>
+  useQuery({
+    queryKey: ["dogy", "transcription-settings"],
+    queryFn: () => post<TranscriptionSettings>("transcription/settings"),
+    refetchInterval: ({ state }) =>
+      state.data?.download?.running ? 1500 : false,
+  });
+
+export const useEffectiveTranscription = () =>
+  useQuery({
+    queryKey: ["dogy", "transcription-effective"],
+    queryFn: () => post<EffectiveTranscription>("transcription/effective"),
   });
 
 const UNTITLED = "Sem título";
@@ -396,13 +513,13 @@ export const useCreateFeature = () =>
   useDogyMutation(
     (input: { projectId: string; name: string }) =>
       post<Project>("features/create", input),
-    "Não foi possível criar a feature.",
+    "Não foi possível criar a funcionalidade.",
   );
 
 export const useDeleteFeature = () =>
   useDogyMutation(
     (id: string) => post<void>("features/delete", { id }),
-    "Não foi possível excluir a feature.",
+    "Não foi possível excluir a funcionalidade.",
   );
 
 type MeetingInput = {
@@ -410,6 +527,8 @@ type MeetingInput = {
   startsAt: string;
   participants?: string | null;
   notes?: string | null;
+  topics?: string[];
+  demands?: string[];
 };
 
 export const useCreateMeeting = () =>
@@ -429,7 +548,7 @@ export const useUpdateMeeting = () =>
 export const useDeleteMeeting = () =>
   useDogyMutation(
     (id: string) => post<void>("meetings/delete", { id }),
-    "Não foi possível excluir a reunião.",
+    "Não foi possível excluir a reunião. Quando ela tem falas ou áudio, só quem transcreveu exclui.",
   );
 
 export const useUploadAudio = (meetingId: string) =>
@@ -438,6 +557,79 @@ export const useUploadAudio = (meetingId: string) =>
     form.append("file", audio, "audio");
     return post<MeetingDetails>(`meetings/${meetingId}/audio`, form);
   }, "Não foi possível guardar o áudio. Use um arquivo de áudio de até 100 MB.");
+
+/** These routes explain the problem in words for the person. */
+const explained = {
+  getMessage: (err: Error) => {
+    const message = isAxiosError(err) ? err.response?.data?.message : null;
+    return [400, 409].includes((err as any).response?.status) &&
+      typeof message === "string"
+      ? message
+      : undefined;
+  },
+};
+
+type StartInput = { id: string; mode: TranscriptionMode; consentPaid?: boolean };
+
+export const useStartTranscription = () =>
+  useDogyMutation(
+    (input: StartInput) => post<MeetingDetails>("transcription/start", input),
+    "Não foi possível transcrever.",
+    explained,
+  );
+
+export const useCancelTranscription = () =>
+  useDogyMutation(
+    (id: string) => post<MeetingDetails>("transcription/cancel", { id }),
+    "Não foi possível parar.",
+  );
+
+export const useSuggestDigest = () =>
+  useDogyMutation(
+    (input: StartInput) => post<MeetingDetails>("transcription/digest", input),
+    "Não foi possível sugerir o resumo.",
+    explained,
+  );
+
+export const useConfirmDigest = () =>
+  useDogyMutation(
+    (input: {
+      id: string;
+      notes: string;
+      topics: string[];
+      demands: string[];
+      tasks: MeetingDigest["tasks"];
+    }) => post<MeetingDetails>("transcription/digest/confirm", input),
+    "Não foi possível publicar o resumo.",
+    explained,
+  );
+
+export const useDiscardDigest = () =>
+  useDogyMutation(
+    (id: string) =>
+      post<MeetingDetails>("transcription/digest/discard", { id }),
+    "Não foi possível descartar o resumo.",
+  );
+
+export const useSaveTranscriptionSettings = () =>
+  useDogyMutation(
+    (input: {
+      scope: "pessoa" | "empresa";
+      mode: SavedTranscription["mode"];
+      model?: string | null;
+      key?: string;
+      removeKey?: boolean;
+    }) => post<TranscriptionSettings>("transcription/settings/save", input),
+    "Não foi possível salvar. Confira a chave.",
+  );
+
+export const useDownloadModel = () =>
+  useDogyMutation(
+    (model: string) =>
+      post<TranscriptionSettings>("transcription/models/download", { model }),
+    "Não foi possível baixar o modelo.",
+    explained,
+  );
 
 export const useImportTranscript = () =>
   useDogyMutation(
@@ -484,10 +676,11 @@ export const useSavePageVersion = () =>
     "Não foi possível salvar o texto.",
   );
 
-export const useAccessTokens = () =>
+export const useAccessTokens = (kind: TokenKind) =>
   useQuery({
     queryKey: ["dogy", "access-tokens"],
     queryFn: () => post<AccessToken[]>("access-tokens"),
+    select: (tokens) => tokens.filter((token) => token.kind === kind),
     // The last use changes outside this screen.
     staleTime: 0,
   });
@@ -503,6 +696,7 @@ export const useCreateAccessToken = () =>
   useDogyMutation(
     (input: {
       name: string;
+      kind: TokenKind;
       canWrite: boolean;
       spaceIds?: string[];
       expiresInDays: number | null;

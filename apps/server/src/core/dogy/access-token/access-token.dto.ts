@@ -11,11 +11,19 @@ import {
   MaxLength,
 } from 'class-validator';
 
+export const TOKEN_KINDS = ['mcp', 'extensao'] as const;
+export type TokenKind = (typeof TOKEN_KINDS)[number];
+
 export class CreateAccessTokenDto {
   @IsString()
   @Matches(/\S/)
   @MaxLength(80)
   name: string;
+
+  /** Left out: a token for an AI program. */
+  @IsOptional()
+  @IsIn(TOKEN_KINDS)
+  kind?: TokenKind;
 
   @IsBoolean()
   canWrite: boolean;

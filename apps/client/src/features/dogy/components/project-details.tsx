@@ -126,7 +126,7 @@ export function ProjectDetails({
   const handleDeleteFeature = async (feature: Feature) => {
     if (
       !window.confirm(
-        `Excluir a feature "${feature.name}"? As tarefas ficam no projeto e a página continua no espaço.`,
+        `Excluir o módulo "${feature.name}"? As tarefas ficam no projeto e a página continua no espaço.`,
       )
     )
       return;

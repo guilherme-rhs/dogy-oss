@@ -12,6 +12,7 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { IconFileImport, IconUpload } from "@tabler/icons-react";
+import { initialsSource } from "@/components/ui/custom-avatar.tsx";
 import { Link } from "react-router-dom";
 import { notifications } from "@mantine/notifications";
 import {
@@ -100,7 +101,8 @@ export function Transcript({ meeting, playingMs, onSeek, readOnly }: Props) {
               data-playing={segment === playing || undefined}
             >
               <Avatar
-                name={segment.speaker ?? "?"}
+                name={initialsSource(segment.speaker ?? "?")}
+                alt={segment.speaker ?? "Sem nome"}
                 color="initials"
                 size={28}
               />
@@ -149,11 +151,12 @@ export function Transcript({ meeting, playingMs, onSeek, readOnly }: Props) {
       {picked && (
         <ItemModal
           spaceId={meeting.spaceId}
-          item={{
-            title: picked.text.slice(0, 120),
-            description: excerptOf(picked),
+          item={{ title: "" }}
+          excerpt={{
+            meetingId: meeting.id,
+            segmentIds: [picked.id],
+            text: excerptOf(picked),
           }}
-          excerpt={{ meetingId: meeting.id, segmentIds: [picked.id] }}
           onClose={() => setPicked(null)}
           onCreated={(item) =>
             notifications.show({
@@ -236,11 +239,6 @@ function TranscriptImport({
           </Button>
         )}
       </Group>
-      {!meeting.transcriptionConfigured && (
-        <Text size="xs" c="dimmed">
-          A transcrição automática do áudio ainda não está ligada.
-        </Text>
-      )}
     </Stack>
   );
 }

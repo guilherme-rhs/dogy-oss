@@ -1,9 +1,11 @@
+import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayNotEmpty,
   IsArray,
-  IsIn,
+  IsBoolean,
   IsISO8601,
+  IsIn,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -12,16 +14,12 @@ import {
   Matches,
   MaxLength,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 import { OmitType, PartialType } from '@nestjs/mapped-types';
 
 const ITEM_TYPES = ['tarefa', 'historia', 'bug', 'ideia', 'melhoria'];
-const ITEM_STATUSES = [
-  'a_fazer',
-  'fazendo',
-  'revisao',
-  'feito',
-];
+const ITEM_STATUSES = ['a_fazer', 'fazendo', 'revisao', 'feito'];
 const ITEM_PRIORITIES = ['baixa', 'media', 'alta', 'urgente'];
 const ENTITY_TYPES = ['doc', 'task', 'meeting', 'context'] as const;
 export type EntityType = (typeof ENTITY_TYPES)[number];
@@ -203,6 +201,20 @@ export class UpdateMeetingDto extends PartialType(
 ) {
   @IsUUID()
   id: string;
+
+  @ValidateIf((dto) => dto.topics !== undefined)
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(300, { each: true })
+  topics?: string[];
+
+  @ValidateIf((dto) => dto.demands !== undefined)
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
+  demands?: string[];
 }
 
 export class ImportTranscriptDto {
@@ -272,4 +284,93 @@ export class SavePageVersionDto extends PageIdDto {
   @IsString()
   @MaxLength(100000)
   content: string;
+}
+
+export class DigestTaskDto {
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(300)
+  title: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  assigneeName?: string | null;
+}
+
+/** What the person reviewed: from here on, everybody in the space reads it. */
+export class ConfirmDigestDto {
+  @IsUUID()
+  id: string;
+
+  @IsString()
+  @MaxLength(50000)
+  notes: string;
+
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(300, { each: true })
+  topics: string[];
+
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
+  demands: string[];
+
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => DigestTaskDto)
+  tasks: DigestTaskDto[];
+}
+
+export const TRANSCRIPTION_MODES = ['local', 'paga'] as const;
+export type TranscriptionMode = (typeof TRANSCRIPTION_MODES)[number];
+
+export class StartTranscriptionDto {
+  @IsUUID()
+  id: string;
+
+  /** What the person saw on the screen. Another setting now is an error. */
+  @IsIn(TRANSCRIPTION_MODES)
+  mode: TranscriptionMode;
+
+  /** The person agreed, for this meeting, that it leaves the machine. */
+  @IsOptional()
+  @IsBoolean()
+  consentPaid?: boolean;
+}
+
+export class SaveTranscriptionSettingsDto {
+  @IsIn(['pessoa', 'empresa'])
+  scope: 'pessoa' | 'empresa';
+
+  /** Null follows the company. */
+  @ValidateIf((dto) => dto.mode !== null)
+  @IsIn([...TRANSCRIPTION_MODES, 'desligada'])
+  mode: TranscriptionMode | 'desligada' | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  model?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^[\x21-\x7e]{20,400}$/, {
+    message: 'Esta chave não parece válida.',
+  })
+  key?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  removeKey?: boolean;
+}
+
+export class ModelDto {
+  @IsString()
+  @MaxLength(40)
+  model: string;
 }

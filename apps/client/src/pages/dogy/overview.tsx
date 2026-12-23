@@ -6,50 +6,57 @@ import { IconCalendar, IconCheck, IconChevronRight, IconDownload, IconPencil, Ic
 import dayjs from "dayjs";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { initialsSource } from "@/components/ui/custom-avatar";
 import { DocumentTitle } from "@/components/ui/document-title";
 import { useItems, useOverviewActivity, useProjects } from "@/features/dogy/dogy-api";
+import { countOf } from "@/features/dogy/dogy-labels";
 import { spaceModuleUrl, useCurrentSpace } from "@/features/dogy/space-modules";
-import { cumulativeSeries, matchesOverviewMetric, summarizeOverview } from "@/features/dogy/work/overview";
+import { cumulativeSeries, matchesOverviewMetric, periodStart, summarizeOverview } from "@/features/dogy/work/overview";
 import { BOARD_COLUMNS, columnOf } from "@/features/dogy/work/board-columns";
 import styles from "./overview.module.css";
 
-const DAY = 86_400_000;
 const METRICS = [
-  { id: "completed", label: "Finalizadas", icon: IconCheck },
-  { id: "updated", label: "Atualizadas", icon: IconPencil },
-  { id: "created", label: "Criadas", icon: IconPlus },
-  { id: "upcoming", label: "Vencem", icon: IconCalendar },
+  { id: "completed", one: "finalizada", many: "finalizadas", icon: IconCheck },
+  { id: "updated", one: "atualizada", many: "atualizadas", icon: IconPencil },
+  { id: "created", one: "criada", many: "criadas", icon: IconPlus },
+  { id: "upcoming", one: "vence", many: "vencem", icon: IconCalendar },
 ];
 const plotColors = ["gray", "blue", "orange", "violet", "teal"];
 const shade = (color: string) => `var(--mantine-color-${color}-5)`;
 
 function Trend({ days, start, values }: { days: number; start: number; values: number[][] }) {
-  const top = Math.max(4, ...values.map((series) => series.at(-1) ?? 0));
   const last = values.map((series) => series.at(-1) ?? 0);
+  // Tasks are whole, so each of the four steps of the axis is too.
+  const step = Math.max(1, Math.ceil(Math.max(...last) / 4));
+  const top = step * 4;
   const colors = ["blue", "teal", "gray"];
-  const labels = ["Criadas", "Finalizadas", "Finalizadas no período anterior"];
+  const labels = [
+    countOf(last[0], "criada", "criadas"),
+    countOf(last[1], "finalizada", "finalizadas"),
+    `${countOf(last[2], "finalizada", "finalizadas")} no período anterior`,
+  ];
   return (
     <section className={styles.card}>
       <Title order={2} size="h4">Criadas × finalizadas</Title>
       <Group gap="lg" my="md">{labels.map((label, i) => (
-        <Text key={label} size="sm"><b>{last[i]}</b> {label.toLocaleLowerCase("pt-BR")}</Text>
+        <Text key={i} size="sm"><b>{last[i]}</b>{label.slice(String(last[i]).length)}</Text>
       ))}</Group>
       {last.some(Boolean) ? (
-        <svg className={styles.trend} viewBox="0 0 540 190" role="img" aria-label={`Séries acumuladas em ${days} dias: ${last.map((v, i) => `${labels[i]} ${v}`).join(", ")}`}>
+        <svg className={styles.trend} viewBox="0 0 540 190" role="img" aria-label={`Total em ${days} dias: ${labels.join(", ")}`}>
           {[0, 1, 2, 3, 4].map((i) => {
             const y = 155 - i * 35;
             return <g key={i}><line x1="32" x2="525" y1={y} y2={y} className={styles.gridline} />
-              <text x="26" y={y + 4} textAnchor="end">{Number((i * top / 4).toFixed(1))}</text></g>;
+              <text x="26" y={y + 4} textAnchor="end">{i * step}</text></g>;
           })}
           {values.map((series, i) => (
-            <polyline key={labels[i]} fill="none" stroke={shade(colors[i])} strokeWidth="2.5"
+            <polyline key={i} fill="none" stroke={shade(colors[i])} strokeWidth="2.5"
               strokeDasharray={i === 2 ? "5 4" : undefined}
               points={series.map((value, x) => `${32 + 493 * x / Math.max(1, days - 1)},${155 - 140 * value / top}`).join(" ")} />
           ))}
           {[0, Math.floor((days - 1) / 2), days - 1].map((offset, i) => (
             <text key={offset} x={32 + 493 * offset / (days - 1)} y="177"
               textAnchor={i === 0 ? "start" : i === 2 ? "end" : "middle"}>
-              {dayjs(start + offset * DAY).format("DD/MM")}
+              {dayjs(start).add(offset, "day").format("DD/MM")}
             </text>
           ))}
         </svg>
@@ -67,8 +74,7 @@ export default function Overview() {
   const items = useItems(space.id);
   const projectId = projects.data?.some(({ id }) => id === selected) ? selected : "";
   const activity = useOverviewActivity(space.id, days, projectId || undefined);
-  const start = Date.now() - days * DAY;
-  const recentStart = Date.now() - 7 * DAY;
+  const start = periodStart(days);
   const today = dayjs().format("YYYY-MM-DD");
   const scoped = (items.data ?? []).filter((item) => !projectId || item.projectId === projectId);
   const summary = summarizeOverview(scoped, projects.data ?? [], activity.data ?? [], "", start, today);
@@ -125,11 +131,11 @@ export default function Overview() {
           <Button mt="sm" component={Link} to={management()} variant="default">Abrir Gestão</Button>
         </section> : <>
           <SimpleGrid cols={{ base: 2, lg: 4 }}>
-            {METRICS.map(({ id, label, icon: Icon }) => (
-              <Link className={styles.tile} key={id} to={management({ metrica: id, desde: String(recentStart) })}>
+            {METRICS.map(({ id, one, many, icon: Icon }) => (
+              <Link className={styles.tile} key={id} to={management({ metrica: id, desde: String(start) })}>
                 <span className={styles.icon}><Icon size={20} /></span>
-                <div><Text fw={700} size="xl">{scoped.filter((item) => matchesOverviewMetric(item, id, recentStart, today)).length} {label.toLowerCase()}</Text>
-                  <Text size="xs" c="dimmed">{id === "upcoming" ? "Nos próximos 7 dias" : "Nos últimos 7 dias"}</Text></div>
+                <div><Text fw={700} size="xl">{countOf(scoped.filter((item) => matchesOverviewMetric(item, id, start, today)).length, one, many)}</Text>
+                  <Text size="xs" c="dimmed">{id === "upcoming" ? "Nos próximos 7 dias" : `Nos últimos ${days} dias`}</Text></div>
                 <IconChevronRight size={16} className={styles.arrow} />
               </Link>
             ))}
@@ -150,7 +156,7 @@ export default function Overview() {
                   sections={summary.totals.filter(({ count }) => count > 0).map(({ value, count }) => ({
                     value: count / scoped.length * 100, color: plotColors[summary.totals.findIndex((row) => row.value === value)],
                   }))}
-                  label={<Text ta="center" fw={700} size="xl">{scoped.length}<Text size="xs" c="dimmed">tarefas</Text></Text>} />
+                  label={<Text ta="center" fw={700} size="xl">{scoped.length}<Text size="xs" c="dimmed">{scoped.length === 1 ? "tarefa" : "tarefas"}</Text></Text>} />
                 <Stack gap={2}>{summary.totals.map(({ value, label, count }, index) => (
                   <Link className={styles.row} key={value} to={management({ coluna: value })}>
                     <span className={styles.dot} style={{ background: shade(plotColors[index]) }} />
@@ -162,7 +168,7 @@ export default function Overview() {
             <Trend days={days} start={start} values={[
               cumulativeSeries(scoped, "createdAt", start, days),
               cumulativeSeries(scoped, "completedAt", start, days),
-              cumulativeSeries(scoped, "completedAt", start - days * DAY, days),
+              cumulativeSeries(scoped, "completedAt", dayjs(start).subtract(days, "day").valueOf(), days),
             ]} />
           </div>
           <div className={styles.detail}>
@@ -172,9 +178,9 @@ export default function Overview() {
               {!summary.people.length && <Text size="sm" c="dimmed">Nenhuma atividade ou tarefa no recorte.</Text>}
               {summary.people.map((row) => (
                 <Link className={styles.person} key={row.name} to={management({ pessoa: row.name === "Sem responsável" ? "" : row.name.trim().toLocaleLowerCase("pt-BR") })}>
-                  <Avatar size="sm" color="gray" name={row.name} />
-                  <div><Text fw={600} size="sm">{row.name}</Text><Text size="xs" c="dimmed">{row.open} abertas · {row.active} em andamento · {row.done} finalizadas{activity.data ? ` · ${row.activity} versões` : ""}</Text></div>
-                  <Progress.Root aria-label={`${row.count} tarefas`}>
+                  <Avatar size="sm" color="gray" name={initialsSource(row.name)} alt={row.name} />
+                  <div><Text fw={600} size="sm">{row.name}</Text><Text size="xs" c="dimmed">{countOf(row.open, "aberta", "abertas")} · {row.active} em andamento · {countOf(row.done, "finalizada", "finalizadas")}{activity.data ? ` · ${countOf(row.activity, "versão", "versões")}` : ""}</Text></div>
+                  <Progress.Root aria-label={countOf(row.count, "tarefa", "tarefas")}>
                     {[[row.active, "orange"], [row.open - row.active, "blue"], [row.done, "teal"]].map(([value, color]) =>
                       <Progress.Section key={color} value={Number(value) / maxLoad * 100} color={String(color)} />)}
                   </Progress.Root>
@@ -188,7 +194,7 @@ export default function Overview() {
               {(projects.data ?? []).filter((project) => !projectId || project.id === projectId).map((project) => (
                 <Link className={styles.project} key={project.id} to={management({ projeto: project.id })}>
                   <RingProgress size={48} thickness={5} sections={[{ value: project.percent, color: "teal" }]} />
-                  <div><Text fw={600} size="sm">{project.name}</Text><Text size="xs" c="dimmed">{project.total} tarefas · {project.percent}% finalizado</Text></div>
+                  <div><Text fw={600} size="sm">{project.name}</Text><Text size="xs" c="dimmed">{countOf(project.total, "tarefa", "tarefas")} · {project.percent}% finalizado</Text></div>
                   <IconChevronRight size={16} className={styles.arrow} />
                 </Link>
               ))}
@@ -197,7 +203,7 @@ export default function Overview() {
             <section className={styles.card}>
               <Group justify="space-between" mb="sm">
                 <Title order={2} size="h4">Precisa de atenção</Title>
-                <Link className={styles.inline} to={management({ metrica: "overdue" })}>{pastDue.length} atrasadas</Link>
+                <Link className={styles.inline} to={management({ metrica: "overdue" })}>{countOf(pastDue.length, "atrasada", "atrasadas")}</Link>
               </Group>
               {!pastDue.length && <Text size="sm" c="dimmed">Nenhuma tarefa atrasada.</Text>}
               {pastDue.slice(0, 5).map((item) => (

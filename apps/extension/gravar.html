@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Gravar chamada</title>
+    <link rel="stylesheet" href="estilo.css" />
+    <script type="module" src="gravar.js"></script>
+  </head>
+  <body>
+    <section id="preparar" class="pilha" hidden>
+      <h1>Gravar chamada</h1>
+      <form id="formulario">
+        <label class="campo">Título
+          <input id="titulo" maxlength="300" required />
+        </label>
+        <label class="campo">Guardar no espaço
+          <select id="espaco" required></select>
+        </label>
+        <label class="marcar">
+          <input id="com-microfone" type="checkbox" checked />
+          <span>Gravar também o meu microfone</span>
+        </label>
+        <label class="marcar">
+          <input id="avisei" type="checkbox" />
+          <span>Já avisei os participantes que vou gravar</span>
+        </label>
+        <p class="apoio">O navegador vai perguntar o que compartilhar. Se a chamada é no navegador, escolha a aba dela. Se é em um programa, escolha a janela dele. A tela inteira também serve, mas grava todos os sons do computador. Deixe o áudio ligado na parte de baixo da janela de escolha. Só o som é guardado.</p>
+        <p id="erro" class="erro" role="alert" hidden></p>
+        <button class="gravar" id="comecar" disabled>Começar a gravar</button>
+      </form>
+    </section>
+    <section id="gravando" class="pilha" hidden>
+      <h1>Gravando a chamada</h1>
+      <div class="gravando"><span class="ponto"></span><span id="tempo" role="timer">00:00</span></div>
+      <p id="sem-som" class="erro" role="alert" hidden>Não estou ouvindo a chamada. Se alguém está falando, pare e grave de novo com o áudio do compartilhamento ligado.</p>
+      <p>Deixe esta janela aberta. Pode minimizar. Se você fechar, a gravação se perde.</p>
+      <button class="gravar" id="parar">Parar e guardar</button>
+    </section>
+    <section id="guardando" class="pilha" hidden>
+      <h1>Guardando no Dogy</h1>
+      <p role="status">Não feche esta janela.</p>
+    </section>
+    <section id="falhou" class="pilha" hidden>
+      <h1>A gravação ainda não foi guardada</h1>
+      <p id="motivo" class="erro" role="alert"></p>
+      <button class="principal" id="tentar">Tentar guardar de novo</button>
+      <button id="baixar">Baixar a gravação</button>
+      <label id="novo-codigo" class="campo" hidden>Novo código de conexão
+        <input id="codigo" type="password" autocomplete="off" spellcheck="false" />
+      </label>
+      <p class="apoio">Não feche esta janela antes de guardar ou baixar.</p>
+    </section>
+    <section id="pronta" class="pilha" hidden>
+      <h1>Gravação guardada</h1>
+      <p>Abra a reunião no Dogy para transcrever e ver resumo, assuntos e tarefas.</p>
+      <button class="principal" id="abrir">Abrir a reunião</button>
+      <button id="outra">Gravar outra chamada</button>
+    </section>
+    <section id="sem-dogy" class="pilha" hidden>
+      <h1>Gravar chamada</h1>
+      <p id="motivo-dogy" class="erro" role="alert"></p>
+      <button class="principal" id="recarregar">Tentar de novo</button>
+      <button id="reconectar">Conectar de novo</button>
+    </section>
+  </body>
+</html>

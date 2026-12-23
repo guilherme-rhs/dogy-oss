@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Dogy</title>
+    <link rel="stylesheet" href="estilo.css" />
+    <script type="module" src="menu.js"></script>
+  </head>
+  <body class="menu">
+    <h1>Dogy</h1>
+    <div class="pilha" id="desligado" hidden>
+      <p>Conecte a extensão ao seu Dogy para começar.</p>
+      <button class="principal" id="conectar">Conectar</button>
+    </div>
+    <div class="pilha" id="ligado" hidden>
+      <button class="principal" id="gravar">Gravar chamada</button>
+      <button id="tarefa">Criar tarefa</button>
+      <button id="reunioes">Abrir reuniões</button>
+      <label class="marcar">
+        <input id="silenciar" type="checkbox" />
+        <span>Silenciar o Dogy (fica só o botão)</span>
+      </label>
+      <p class="apoio">Conectado a <span id="endereco"></span></p>
+      <button id="desligar">Desconectar</button>
+    </div>
+  </body>
+</html>

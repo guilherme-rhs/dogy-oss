@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Conectar ao Dogy</title>
+    <link rel="stylesheet" href="estilo.css" />
+    <script type="module" src="conectar.js"></script>
+  </head>
+  <body>
+    <h1>Conectar ao Dogy</h1>
+    <p>No Dogy, abra Configurações, Extensão do navegador, e crie um código de conexão. Cole aqui.</p>
+    <form id="formulario">
+      <label class="campo">Código de conexão
+        <input id="codigo" type="password" autocomplete="off" spellcheck="false" required />
+      </label>
+      <p id="sem-cadeado" class="apoio" hidden>Este endereço não usa conexão segura (https). Use só na sua rede.</p>
+      <p id="erro" class="erro" role="alert" hidden></p>
+      <button class="principal" id="conectar">Conectar</button>
+      <p class="apoio">O navegador vai pedir acesso só ao endereço do seu Dogy. O código permite criar tarefas e guardar gravações. Ele não lê nada.</p>
+    </form>
+  </body>
+</html>
