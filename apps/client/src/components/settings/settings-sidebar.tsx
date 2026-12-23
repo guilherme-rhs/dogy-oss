@@ -8,6 +8,7 @@ import {
   IconMicrophone,
   IconPlug,
   IconPuzzle,
+  IconRobot,
   IconSettings,
   IconSpaces,
   IconUser,
@@ -56,6 +57,7 @@ const groups: { heading: string; items: SettingsItem[] }[] = [
         path: "/settings/account/connections",
         needsIntegration: true,
       },
+      { label: "Agentes", icon: IconRobot, path: "/settings/account/agents" },
       {
         label: "Access tokens",
         icon: IconKey,

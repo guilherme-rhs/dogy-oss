@@ -26,7 +26,8 @@ const APP_ROUTE = {
 
 export function safeRedirectPath(input: unknown): string | null {
   if (typeof input !== "string") return null;
-  if (input.length === 0 || input.length > 2048) return null;
+  // An agent's sign-in brings a long address through the login page.
+  if (input.length === 0 || input.length > 8192) return null;
   // Reject whitespace, backslash, and any Unicode "Other" category char
   // (ASCII controls, zero-width space, BOM, bidi marks, etc).
   if (/[\s\\]|\p{C}/u.test(input)) return null;

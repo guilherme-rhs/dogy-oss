@@ -39,6 +39,10 @@ describe('createPinoConfig request serializer', () => {
     ['/mcp?token=dogy_pat_abc', '/mcp'],
     ['/mcp/dogy_pat_ab-C1', '/mcp/dogy_pat_[oculto]'],
     ['/home?t=dogy_pat_ab-C1&x=1', '/home?t=dogy_pat_[oculto]&x=1'],
+    ['/home?t=dogy_oat_ab-C1&x=1', '/home?t=dogy_oat_[oculto]&x=1'],
+    ['/home?t=dogy_ort_ab-C1', '/home?t=dogy_ort_[oculto]'],
+    ['/api/x/dogy_wake_ab-C1/y', '/api/x/dogy_wake_[oculto]/y'],
+    ['/home?t=dogy%5Foat%5Fab-C1&x=1', '/home?t=dogy_oat_[oculto]&x=1'],
   ])('hides the secret of %s', (url, expected) => {
     expect(serializeRequest({ ...raw, method: 'GET', url })).toMatchObject({
       url: expected,

@@ -115,7 +115,7 @@ export class ExtensionController {
     }
     if (!access) {
       throw new UnauthorizedException(
-        'A ligação com a Dogy venceu ou foi revogada. Conecte de novo.',
+        'A ligação com o Dogy venceu ou foi revogada. Conecte de novo.',
       );
     }
     return access;

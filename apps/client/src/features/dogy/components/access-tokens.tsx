@@ -29,6 +29,7 @@ import useUserRole from "@/hooks/use-user-role";
 import { getAppUrl } from "@/lib/config";
 import {
   AccessToken,
+  AccessTokenUse,
   TokenKind,
   useAccessTokens,
   useAccessTokenUses,
@@ -279,19 +280,19 @@ function CreateModal({
   );
 }
 
-function UsesModal({
-  token,
-  onClose,
+/** What a token or an agent did, the newest first. */
+export function UseList({
+  uses,
+  empty,
 }: {
-  token: AccessToken;
-  onClose: () => void;
+  uses?: AccessTokenUse[];
+  empty: string;
 }) {
-  const { data: uses } = useAccessTokenUses(token.id);
   return (
-    <Modal opened onClose={onClose} title={`Uso de ${token.name}`}>
+    <>
       {uses?.length === 0 && (
         <Text size="sm" c="dimmed">
-          Este token ainda não foi usado.
+          {empty}
         </Text>
       )}
       <Stack gap="xs">
@@ -309,6 +310,21 @@ function UsesModal({
           </Group>
         ))}
       </Stack>
+    </>
+  );
+}
+
+function UsesModal({
+  token,
+  onClose,
+}: {
+  token: AccessToken;
+  onClose: () => void;
+}) {
+  const { data: uses } = useAccessTokenUses(token.id);
+  return (
+    <Modal opened onClose={onClose} title={`Uso de ${token.name}`}>
+      <UseList uses={uses} empty="Este token ainda não foi usado." />
     </Modal>
   );
 }
@@ -434,7 +450,7 @@ export function TokenManager({ kind }: { kind: TokenKind }) {
 }
 
 /** Off, /mcp answers nobody, and every token stops until it is on again. */
-function McpSwitch() {
+export function McpSwitch() {
   const { isAdmin } = useUserRole();
   const [workspace, setWorkspace] = useAtom(workspaceAtom);
   const [isSaving, setIsSaving] = useState(false);
@@ -455,7 +471,7 @@ function McpSwitch() {
   if (!isAdmin) {
     return isOn ? null : (
       <Alert color="orange" icon={<IconAlertTriangle size={18} />}>
-        A conexão com programas de IA está desligada nesta Dogy. Peça a um
+        A conexão com programas de IA está desligada neste Dogy. Peça a um
         administrador para ligar.
       </Alert>
     );
@@ -465,7 +481,7 @@ function McpSwitch() {
       checked={isOn}
       disabled={isSaving}
       onChange={(event) => change(event.currentTarget.checked)}
-      label="Permitir programas de IA nesta Dogy (MCP)"
+      label="Permitir programas de IA neste Dogy (MCP)"
       description={
         isOn
           ? "Vale para todas as pessoas. Desligar corta o acesso de todos os tokens na hora."

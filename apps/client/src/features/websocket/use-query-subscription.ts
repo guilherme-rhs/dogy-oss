@@ -45,6 +45,9 @@ export const useQuerySubscription = () => {
             queryKey: [...data.entity, data.id].filter(Boolean),
           });
           break;
+        case "dogyRoom":
+          queryClient.invalidateQueries({ queryKey: ["dogy-room"] });
+          break;
         case "commentCreated": {
           const createCache = queryClient.getQueryData(RQ_KEY(data.pageId)) as
             | InfiniteData<IPagination<IComment>>

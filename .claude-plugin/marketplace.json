@@ -1,0 +1,12 @@
+{
+  "name": "dogy",
+  "description": "Complementos do Dogy para o Claude Code",
+  "owner": { "name": "Dogy" },
+  "plugins": [
+    {
+      "name": "dogy",
+      "source": "./integrations/claude-code",
+      "description": "Acorda o Claude Code quando alguém chama o agente na Sala do Dogy."
+    }
+  ]
+}

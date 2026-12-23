@@ -9,6 +9,7 @@ import { InjectKysely } from 'nestjs-kysely';
 import { RawBuilder, SelectQueryBuilder, sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import { KyselyDB, KyselyTransaction } from '@dogy/db/types/kysely.types';
+import { RefType, RoomRef } from '@dogy/db/types/dogy.types';
 import { User } from '@dogy/db/types/entity.types';
 import { SpaceMemberRepo } from '@dogy/db/repos/space/space-member.repo';
 import { PagePermissionRepo } from '@dogy/db/repos/page/page-permission.repo';
@@ -58,7 +59,7 @@ const contains = (column: RawBuilder<unknown>, text: string) =>
   sql<boolean>`strpos(lower(f_unaccent(${column})), lower(f_unaccent(${text}::text))) > 0`;
 
 /** The columns, as one text, have each word of the text. */
-const containsWords = (column: RawBuilder<unknown>, text: string) =>
+export const containsWords = (column: RawBuilder<unknown>, text: string) =>
   sql<boolean>`(${sql.join(
     text
       .trim()
@@ -146,6 +147,20 @@ export class DogyService {
     return spaces.filter((_, index) => allowed[index]);
   }
 
+  /** The user's active spaces, also the ones they can only read. */
+  async listMySpaces(user: User) {
+    const spaceIds = await this.spaceMemberRepo.getUserSpaceIds(user.id);
+    if (spaceIds.length === 0) return [];
+    return this.db
+      .selectFrom('spaces')
+      .select(['id', 'name', 'slug'])
+      .where('id', 'in', spaceIds)
+      .where('workspaceId', '=', user.workspaceId)
+      .where('archivedAt', 'is', null)
+      .orderBy('name')
+      .execute();
+  }
+
   /** The user's active spaces where they can create. */
   async myEditableSpaces(user: User) {
     return this.listEditableSpaces(
@@ -164,6 +179,20 @@ export class DogyService {
   /** Names of the people with access to each of the user's spaces. */
   async listPeople(user: User, spaceId?: string) {
     await this.assertMember(user, spaceId);
+    return this.peopleQuery(user, spaceId)
+      .select(['spaceMembers.spaceId', 'users.name'])
+      .execute();
+  }
+
+  /** The people with access to one space, for who is one of them. */
+  async listMembers(user: User, spaceId: string) {
+    await this.assertMember(user, spaceId);
+    return this.peopleQuery(user, spaceId)
+      .select(['users.id', 'users.name', 'users.avatarUrl'])
+      .execute();
+  }
+
+  private peopleQuery(user: User, spaceId?: string) {
     return this.db
       .selectFrom('spaceMembers')
       .leftJoin('groupUsers', 'groupUsers.groupId', 'spaceMembers.groupId')
@@ -175,7 +204,6 @@ export class DogyService {
           ]),
         ),
       )
-      .select(['spaceMembers.spaceId', 'users.name'])
       .distinct()
       .where('users.workspaceId', '=', user.workspaceId)
       .where('users.name', 'is not', null)
@@ -187,8 +215,94 @@ export class DogyService {
         this.spaceMemberRepo.getUserSpaceIdsQuery(user.id),
       )
       .$if(!!spaceId, (qb) => qb.where('spaceMembers.spaceId', '=', spaceId))
-      .orderBy('users.name')
-      .execute();
+      .orderBy('users.name');
+  }
+
+  /** Of these tasks, pages and meetings, the ones the user can open. */
+  async describeRefs(refs: RoomRef[], user: User) {
+    const idsOf = (type: RefType) => [
+      ...new Set(refs.filter((ref) => ref.type === type).map(({ id }) => id)),
+    ];
+    const [taskIds, docIds, meetingIds] = (
+      ['task', 'doc', 'meeting'] as const
+    ).map(idsOf);
+    const [tasks, docs, meetings, openable] = await Promise.all([
+      taskIds.length === 0
+        ? []
+        : this.itemQuery(user)
+            .select((eb) =>
+              eb
+                .selectFrom('dogyProjects')
+                .select('dogyProjects.name')
+                .whereRef('dogyProjects.id', '=', 'dogyWorkItems.projectId')
+                .as('projectName'),
+            )
+            .where('dogyWorkItems.id', 'in', taskIds)
+            .execute(),
+      docIds.length === 0
+        ? []
+        : this.db
+            .selectFrom('pages')
+            .innerJoin('spaces', 'spaces.id', 'pages.spaceId')
+            .select([
+              'pages.id',
+              'pages.slugId',
+              'pages.title',
+              'pages.spaceId',
+              'spaces.slug as spaceSlug',
+              'spaces.name as spaceName',
+            ])
+            .where('pages.id', 'in', docIds)
+            .where('pages.workspaceId', '=', user.workspaceId)
+            .where('pages.deletedAt', 'is', null)
+            .where('pages.isBase', '=', false)
+            .where(
+              'pages.spaceId',
+              'in',
+              this.spaceMemberRepo.getUserSpaceIdsQuery(user.id),
+            )
+            .execute(),
+      meetingIds.length === 0
+        ? []
+        : this.meetingQuery(user)
+            .where('dogyMeetings.id', 'in', meetingIds)
+            .execute(),
+      this.openablePages(docIds, user),
+    ]);
+    const place = (row: GraphNodeSpace) => ({
+      spaceId: row.spaceId,
+      spaceSlug: row.spaceSlug,
+      spaceName: row.spaceName,
+    });
+    return [
+      ...tasks.map((task) => ({
+        type: 'task' as const,
+        id: task.id,
+        title: task.title,
+        ...place(task),
+        number: task.number,
+        status: task.status,
+        assigneeName: task.assigneeName,
+        dueDate: task.dueDate,
+        projectName: task.projectName,
+      })),
+      ...docs
+        .filter(({ id }) => openable.has(id))
+        .map((doc) => ({
+          type: 'doc' as const,
+          id: doc.id,
+          title: doc.title || 'Sem título',
+          ...place(doc),
+          slugId: doc.slugId,
+        })),
+      ...meetings.map((meeting) => ({
+        type: 'meeting' as const,
+        id: meeting.id,
+        title: meeting.title,
+        ...place(meeting),
+        startsAt: meeting.startsAt,
+      })),
+    ];
   }
 
   // Work items
@@ -431,8 +545,12 @@ export class DogyService {
     return this.updateItem(dto, user);
   }
 
-  async deleteItem(id: string, user: User) {
+  async assertCanDeleteItem(id: string, user: User) {
     await this.assertCanEditSpace(user, (await this.getItem(id, user)).spaceId);
+  }
+
+  async deleteItem(id: string, user: User) {
+    await this.assertCanDeleteItem(id, user);
     await this.db
       .updateTable('dogyWorkItems')
       .set({ deletedAt: new Date() })
@@ -948,17 +1066,19 @@ export class DogyService {
 
   async listMeetings(user: User, spaceId?: string) {
     await this.assertMember(user, spaceId);
-    return this.meetingQuery(user)
-      // How many suggested tasks wait for a review. Only who transcribed knows.
-      .select(
-        sql<number | null>`case
+    return (
+      this.meetingQuery(user)
+        // How many suggested tasks wait for a review. Only who transcribed knows.
+        .select(
+          sql<number | null>`case
           when ${this.owned(user)} and digest_draft is not null
           then jsonb_array_length(digest_draft->'tasks')
         end`.as('suggestedTasks'),
-      )
-      .$if(!!spaceId, (qb) => qb.where('dogyMeetings.spaceId', '=', spaceId))
-      .orderBy('startsAt', 'desc')
-      .execute();
+        )
+        .$if(!!spaceId, (qb) => qb.where('dogyMeetings.spaceId', '=', spaceId))
+        .orderBy('startsAt', 'desc')
+        .execute()
+    );
   }
 
   /**
@@ -1164,7 +1284,7 @@ export class DogyService {
     return this.getMeeting(id, user);
   }
 
-  async deleteMeeting(id: string, user: User) {
+  async assertCanDeleteMeeting(id: string, user: User) {
     const meeting = await this.assertCanEditMeeting(id, user);
     // With no owner left, nobody reads the text, but the space can clean up.
     if (
@@ -1173,6 +1293,10 @@ export class DogyService {
     ) {
       throw new ForbiddenException(NOT_YOURS);
     }
+  }
+
+  async deleteMeeting(id: string, user: User) {
+    await this.assertCanDeleteMeeting(id, user);
     await this.db
       .updateTable('dogyMeetings')
       .set({ deletedAt: new Date() })

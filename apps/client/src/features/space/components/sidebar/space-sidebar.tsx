@@ -61,6 +61,8 @@ import { FavoriteIcon } from "@/features/favorite/components/favorite-icon";
 import { mobileSidebarAtom } from "@/components/layouts/global/hooks/atoms/sidebar-atom.ts";
 import { useToggleSidebar } from "@/components/layouts/global/hooks/hooks/use-toggle-sidebar.ts";
 import APP_ROUTE from "@/lib/app-route.ts";
+import { RoomCount } from "@/features/dogy/room/room-count";
+import { useRooms } from "@/features/dogy/room/room-api";
 import {
   GENERAL_BRAIN_URL,
   LAST_SPACE_KEY,
@@ -110,6 +112,12 @@ export function SpaceSidebar() {
     : user?.settings?.preferences?.pageTreeSort ?? "tree";
 
   const activeModule = spaceModuleAt(location.pathname)?.path;
+  const { data: rooms } = useRooms();
+  const room = rooms?.find(({ spaceId }) => spaceId === space?.id);
+  // A room that is off only shows to who can turn it on.
+  const modules = SPACE_MODULES.filter(
+    ({ path }) => path !== "sala" || room?.enabled || room?.canManage,
+  );
 
   useEffect(() => {
     if (space) localStorage.setItem(LAST_SPACE_KEY, space.slug);
@@ -204,7 +212,7 @@ export function SpaceSidebar() {
               </div>
             </UnstyledButton>
 
-            {SPACE_MODULES.map(({ path, label, icon: Icon }) => (
+            {modules.map(({ path, label, icon: Icon }) => (
               <UnstyledButton
                 key={path}
                 component={Link}
@@ -224,6 +232,9 @@ export function SpaceSidebar() {
                   />
                   <span>{label}</span>
                 </div>
+                {path === "sala" && room?.enabled && (
+                  <RoomCount unread={room.unread} mentions={room.mentions} />
+                )}
               </UnstyledButton>
             ))}
           </div>

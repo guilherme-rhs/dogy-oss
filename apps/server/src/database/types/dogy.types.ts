@@ -148,6 +148,131 @@ export interface DogyAccessTokens {
   lastUsedAt: Timestamp | null;
   revokedAt: Timestamp | null;
   createdAt: Generated<Timestamp>;
+  /** With one, the agent's permissions count, not those of this row. */
+  agentId: string | null;
+  refreshHash: string | null;
+  previousRefreshHash: string | null;
+  refreshedAt: Timestamp | null;
+  refreshExpiresAt: Timestamp | null;
+  clientIdHash: string | null;
+}
+
+export interface DogyAgents {
+  id: Generated<string>;
+  workspaceId: string;
+  ownerId: string;
+  name: string;
+  program: Generated<string>;
+  canCreate: Generated<boolean>;
+  canEdit: Generated<boolean>;
+  spaceIds: string[] | null;
+  wakeHash: string | null;
+  lastSeenAt: Timestamp | null;
+  disabledAt: Timestamp | null;
+  disabledById: string | null;
+  deletedAt: Timestamp | null;
+  createdAt: Generated<Timestamp>;
+}
+
+export interface DogyRooms {
+  spaceId: string;
+  workspaceId: string;
+  enabled: Generated<boolean>;
+  updatedById: string | null;
+  updatedAt: Generated<Timestamp>;
+}
+
+export type RefType = 'task' | 'doc' | 'meeting';
+export interface RoomRef {
+  type: RefType;
+  id: string;
+}
+
+export interface DogyRoomMessages {
+  id: Generated<string>;
+  workspaceId: string;
+  spaceId: string;
+  userId: string | null;
+  agentId: string | null;
+  authorName: string;
+  byAgent: Generated<boolean>;
+  body: string;
+  refs: Generated<RoomRef[]>;
+  decisionId: string | null;
+  createdAt: Generated<Timestamp>;
+  deletedAt: Timestamp | null;
+}
+
+export interface DogyRoomMentions {
+  id: Generated<string>;
+  messageId: string;
+  agentId: string | null;
+  userId: string | null;
+  seenAt: Timestamp | null;
+}
+
+export interface DogyRoomFiles {
+  id: Generated<string>;
+  workspaceId: string;
+  spaceId: string;
+  messageId: string | null;
+  userId: string | null;
+  name: string;
+  mime: string;
+  size: number;
+  path: string;
+  createdAt: Generated<Timestamp>;
+}
+
+export interface DogyRoomReads {
+  userId: string;
+  spaceId: string;
+  readAt: Generated<Timestamp>;
+}
+
+/** An item of a decision, as it was when the agent asked. */
+export interface DecisionItem extends RoomRef {
+  title: string;
+  /** Changes with any edit of the item, or of the pages under it. */
+  mark: string;
+  /** Pages under this one, which go with it. */
+  below: number;
+}
+
+export interface DecisionPayload {
+  items: DecisionItem[];
+  /** Only for publishing. */
+  withSubpages?: boolean;
+}
+
+export type DecisionAction = 'apagar' | 'publicar' | 'outra';
+export type DecisionStatus =
+  | 'pendente'
+  | 'executando'
+  | 'aprovada'
+  | 'recusada'
+  | 'mudanca'
+  | 'cancelada'
+  | 'falhou';
+
+export interface DogyDecisions {
+  id: Generated<string>;
+  workspaceId: string;
+  spaceId: string;
+  agentId: string;
+  ownerId: string;
+  action: DecisionAction;
+  title: string;
+  reason: string | null;
+  payload: DecisionPayload;
+  status: Generated<DecisionStatus>;
+  note: string | null;
+  result: string | null;
+  decidedAt: Timestamp | null;
+  executedAt: Timestamp | null;
+  answerSeenAt: Timestamp | null;
+  expiresAt: Timestamp;
+  createdAt: Generated<Timestamp>;
 }
 
 export interface DogyAccessTokenUses {

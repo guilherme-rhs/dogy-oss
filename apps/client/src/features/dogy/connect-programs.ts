@@ -39,6 +39,43 @@ const servers = (dogy: object) =>
 export const cursorConfig = (address: string, token: string) =>
   servers({ url: address, headers: { Authorization: `Bearer ${token}` } });
 
+/** For ~/.codex/config.toml. */
+export const codexConfig = (address: string, token: string) =>
+  [
+    "[mcp_servers.dogy]",
+    `url = "${address}"`,
+    `http_headers = { Authorization = "Bearer ${token}" }`,
+  ].join("\n");
+
+// With sign-in through the browser there is no token to copy: only the address.
+
+export const signInCommands = {
+  "claude-code": (address: string) =>
+    `claude mcp add --transport http --scope user dogy ${address}`,
+  codex: (address: string) => `codex mcp add dogy --url ${address}`,
+  cursor: (address: string) => servers({ url: address }),
+  outro: (address: string) => address,
+};
+
+/**
+ * The optional plugin of Claude Code: it wakes the agent when someone calls it.
+ * The key is not here, or the terminal history would keep it.
+ */
+export const wakeCommands = (address: string) =>
+  [
+    "claude plugin marketplace add guilherme-rhs/dogy-oss --sparse .claude-plugin integrations",
+    `claude plugin install dogy@dogy --config endereco=${address.replace(/\/mcp$/, "")}`,
+  ].join("\n");
+
+/** Typed inside Claude Code: it asks for the key and does not show it. */
+export const WAKE_KEY_COMMAND = "/plugin configure dogy@dogy";
+
+/** Opens Cursor with the question to add this server. */
+export const cursorLink = (address: string) =>
+  `cursor://anysphere.cursor-deeplink/mcp/install?name=dogy&config=${encodeURIComponent(
+    btoa(JSON.stringify({ url: address })),
+  )}`;
+
 export const claudeDesktopConfig = (
   system: System,
   address: string,

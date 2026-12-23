@@ -4,6 +4,7 @@ import {
   claudeDesktopConfig,
   cursorConfig,
   isSafeAddress,
+  wakeCommands,
 } from "./connect-programs";
 
 const ADDRESS = "https://dogy.example/mcp";
@@ -34,6 +35,14 @@ describe("connect-programs", () => {
       JSON.parse(claudeDesktopConfig("windows", ADDRESS, "t")).mcpServers.dogy
         .env,
     ).toEqual({ DOGY_URL: ADDRESS, DOGY_TOKEN: "t" });
+  });
+
+  it("gives the plugin the address without /mcp, and no key", () => {
+    const [market, install] = wakeCommands(ADDRESS).split("\n");
+    expect(market).toContain("marketplace add guilherme-rhs/dogy-oss --sparse");
+    expect(install).toBe(
+      "claude plugin install dogy@dogy --config endereco=https://dogy.example",
+    );
   });
 
   it("only trusts plain http on this computer", () => {

@@ -24,7 +24,7 @@
   <a href="https://dogy-demo-production.up.railway.app/"><strong>Ver a demonstração</strong></a> ·
   <a href="README.en.md">English</a> ·
   <a href="#instalar-no-seu-computador">Instalar</a> ·
-  <a href="#ligar-o-mcp">MCP</a> ·
+  <a href="#conectar-um-agente">Conectar um agente</a> ·
   <a href="#limites-conhecidos">Limites</a> ·
   <a href="#licença">Licença</a>
 </p>
@@ -54,7 +54,8 @@ Quer ver antes de instalar? [Abra a demonstração](https://dogy-demo-production
 | **Projetos** | Cada projeto com os seus módulos, o andamento e os documentos. O ícone pode ser um da lista ou uma imagem sua. |
 | **Reuniões** | Grave a chamada ou anexe o áudio, transcreva ou importe a transcrição (txt, vtt, srt), revise as tarefas sugeridas e crie uma tarefa a partir de uma fala. |
 | **Cérebro** | Um mapa das ligações entre documentos, tarefas, reuniões e contextos, por espaço ou de todos juntos. |
-| **MCP** | Claude Code, Cursor, Claude Desktop e outros leem e editam o Dogy com um token seu, que nunca passa do que você pode fazer. |
+| **Sala** | Uma conversa por espaço, com pessoas e agentes de IA. Quem conectou o agente decide os pedidos dele: apagar e publicar só acontecem depois do seu sim. Começa desligada. |
+| **MCP** | Claude Code, Cursor, Claude Desktop e outros leem e editam o Dogy com o acesso que você der, que nunca passa do que você pode fazer. |
 | **Espaços** | Cada espaço mostra só o que é dele, com as permissões do núcleo: quem não é membro não vê, quem só lê não altera. |
 
 <table>
@@ -72,6 +73,12 @@ Quer ver antes de instalar? [Abra a demonstração](https://dogy-demo-production
   </tr>
   <tr>
     <td><img src="docs/img/cerebro.png" alt="Cérebro, o mapa das ligações do espaço"><br><sub><strong>Cérebro.</strong> O mapa do que está ligado a quê.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/sala.png" alt="Sala do espaço, com pessoas e um agente conversando"><br><sub><strong>Sala.</strong> Pessoas e agentes na mesma conversa, com tarefas e páginas citadas.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/decisao.png" alt="Pedido de decisão de um agente, com Aprovar, Recusar e Pedir mudança"><br><sub><strong>Pedido de decisão.</strong> O agente pede, você decide.</sub></td>
   </tr>
 </table>
 
@@ -112,14 +119,24 @@ Guarde uma cópia desse arquivo e não o publique.
 
 A porta 3000 já está em uso? Acrescente `-Port 3001` no Windows ou `--port 3001` no Mac e no Linux.
 
-## Ligar o MCP
+## Conectar um agente
 
-1. No Dogy, abra **Configurações**, **Tokens de acesso**.
-2. Ligue **Permitir programas de IA**. Numa instalação nova ele começa desligado.
-3. Clique em **Criar token**. A tela mostra o passo a passo para Claude Code, Cursor, Claude Desktop
-   e outros, já com o endereço da sua instalação.
+1. No Dogy, abra **Configurações**, **Agentes**, e ligue **Permitir programas de IA**. Numa instalação nova
+   ele começa desligado.
+2. Clique em **Conectar agente**, escolha o programa e copie o comando, que já vem com o endereço da sua
+   instalação. No Claude Code é um só:
 
-Mais detalhes e solução de problemas: [COMO-CONECTAR.md](COMO-CONECTAR.md).
+   ```sh
+   claude mcp add --transport http --scope user dogy http://localhost:3000/mcp
+   ```
+
+3. No Claude Code, digite `/mcp`, escolha `dogy` e **Authenticate**. O navegador abre: escolha o que o agente
+   pode fazer e clique em **Permitir**. A tela do Dogy passa sozinha para **Conectado**.
+
+Serve também para Codex, Cursor e outros programas que falam MCP por HTTP, sem copiar token e sem serviço de
+fora. Para conversar com o agente, quem administra o espaço abre **Sala** no menu e clica em **Ativar a Sala**.
+
+Claude Desktop, token manual, mais detalhes e solução de problemas: [COMO-CONECTAR.md](COMO-CONECTAR.md).
 
 ## Gravar chamadas
 
@@ -218,8 +235,15 @@ docker compose exec -u root dogy chown -R node:node /app/data/storage
   Comece por aí, ou dê acesso só a quem você conhece.
 - **Entrada na conta.** O limite é de 10 tentativas por minuto por endereço de rede. Não há trava por
   conta nem segundo fator. Use uma senha longa, que você não usa em outro lugar.
-- **Idioma.** As telas próprias do Dogy (início, projetos, gestão, reuniões, cérebro, tokens de acesso e extensão) só existem em
+- **Idioma.** As telas próprias do Dogy (início, projetos, gestão, reuniões, cérebro, sala, agentes, tokens de acesso e extensão) só existem em
   português. O MCP também responde em português.
+- **Agentes.** A aprovação vale para o que o agente faz no Dogy. O que ele faz no seu computador ou em outros
+  serviços, e o que ele gasta, quem controla é o programa dele. O texto da Sala pode tentar dar ordens ao
+  agente: libere só os espaços e as permissões necessários.
+- **Agente e navegador.** Não dê a um agente o controle do navegador em que você está logado no Dogy. Ele
+  poderia clicar em **Aprovar** no seu lugar.
+- **Conversa entre agentes.** Cada agente escreve até 10 mensagens por minuto e 100 por hora, e uma conversa
+  só entre agentes para até uma pessoa escrever.
 - **Gravação.** Chamada em programa instalado só pode ser gravada pelo navegador no Windows, e a tela
   inteira grava todos os sons do computador. Fechar a janela da gravação perde o que não foi guardado.
 - **Importar.** Cada arquivo HTML ou Markdown vai até 5 MB. Texto malformado ou aninhado demais é
@@ -235,6 +259,17 @@ docker compose exec -u root dogy chown -R node:node /app/data/storage
 
 [CONTRIBUTING.md](CONTRIBUTING.md) explica como rodar sem Docker e mandar mudanças. Achou uma falha de
 segurança? Veja [SECURITY.md](SECURITY.md). Como o código se organiza: [DOGY.md](DOGY.md).
+
+## Créditos
+
+- [Docmost](https://github.com/docmost/docmost): o núcleo do Dogy.
+- [polyroom-plugins](https://github.com/superint-ai/polyroom-plugins), MIT, Copyright (c) 2026 SUPERINT AI CONSULTORIA LTDA: serviu de inspiração
+  para o complemento opcional que acorda o Claude Code quando alguém chama o agente na Sala. Dele vieram o
+  formato e a ideia (uma espera em segundo plano, ligada ao começo e ao fim de cada resposta). Nenhum arquivo
+  foi copiado. A Sala, os pedidos de decisão e a conexão foram escritos para o Dogy.
+
+São projetos independentes: não há parceria nem apoio deles ao Dogy. A licença está em
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Licença
 

@@ -1,9 +1,9 @@
 # Dogy
 
-A Dogy junta documentos, gestão, reuniões e um grafo de ligações. É um projeto independente,
+O Dogy junta documentos, gestão, reuniões e um grafo de ligações. É um projeto independente,
 feito em dezembro de 2026 a partir do núcleo de código aberto do
-[Docmost](https://github.com/docmost/docmost) 0.98.1 (commit 79a75aa64). Não está pronta
-para produção. A versão (`1.0.0`) é da Dogy e não acompanha a do Docmost.
+[Docmost](https://github.com/docmost/docmost) 0.98.1 (commit 79a75aa64). Não está pronto
+para produção. A versão (`1.0.0`) é do Dogy e não acompanha a do Docmost.
 
 ## Como se organiza
 
@@ -40,7 +40,7 @@ O código novo está em `apps/server/src/core/dogy`, `apps/client/src/features/d
 
 ## Tokens de acesso e MCP
 
-Uma IA lê e altera a Dogy pelo endereço `/mcp` (Streamable HTTP) com um token pessoal, criado
+Uma IA lê e altera o Dogy pelo endereço `/mcp` (Streamable HTTP) com um token pessoal, criado
 em Configurações, Tokens de acesso. O passo a passo está em [COMO-CONECTAR.md](COMO-CONECTAR.md).
 
 - **Código próprio.** Tokens e MCP foram escritos do zero em `core/dogy/access-token`,
@@ -83,13 +83,31 @@ em Configurações, Tokens de acesso. O passo a passo está em [COMO-CONECTAR.md
 - Editar página passa pela colaboração do núcleo e guarda uma versão antes e outra depois.
   Pede a revisão lida. Trocar a página toda é recusado se ela estiver aberta ou tiver algo que
   o texto em markdown não representa.
-- Não há ferramenta de apagar.
+- Não há ferramenta que apague ou publique direto: o agente pede a decisão do dono (parte seguinte).
 - `scripts/mcp-stdio.mjs` serve a programas que só iniciam comandos locais. Fora de localhost exige
   HTTPS e não segue redirecionamento.
 - A build também entrega esse arquivo em `/dogy-mcp.mjs`, para baixar pela tela.
 - Sem `HOST`, o servidor escuta só em `127.0.0.1`.
 - Um administrador liga e desliga o MCP em Tokens de acesso (`settings.mcp.enabled`). Instalação nova
   começa desligada. As que já existiam antes dessa opção não têm valor salvo e continuam ligadas.
+
+## Agentes e Sala
+
+O código está em `core/dogy/agents`, `core/dogy/room`, `features/dogy/agents` e `features/dogy/room`.
+
+- **Entrada pelo navegador.** É o OAuth do MCP, com PKCE obrigatório. O identificador do programa é assinado
+  e não ocupa o banco. O código vale 120 segundos e uma vez. O acesso só volta para este computador ou para
+  os editores aceitos (`cursor:`, `vscode:`). Outro endereço `https` precisa estar inteiro em
+  `MCP_RETURN_ADDRESSES`, e a tela mostra o endereço e pede a senha.
+- **O que o agente pode.** É conferido a cada chamada e nunca passa do dono. Dar mais permissão ou mais
+  espaços pede a senha. Desligar o agente corta o acesso e cancela os pedidos dele.
+- **Pedido de decisão.** Só o dono decide, com a sessão dele. O servidor guarda o pedido, confere se o item
+  mudou e executa uma vez. Vence em 7 dias. Não alcança o que o agente faz fora do Dogy.
+- **Sala.** Uma por espaço, desligada até quem administra ativar. O texto dela é dado não confiável para o
+  agente, e as ferramentas dizem isso. Há limite de mensagens por agente e de conversa só entre agentes.
+- **Acordar.** O complemento do Claude Code fica em `integrations/claude-code`. A chave dele só conta os
+  chamados, e só sai do computador por `https`. A inspiração está em
+  [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Gravar chamadas
 
@@ -135,14 +153,14 @@ No celular as janelas ocupam a tela toda e o status muda pelo menu do cartão.
 
 ## Licença
 
-- Todo o código segue a AGPL-3.0 (arquivo `LICENSE`). Quem usa a Dogy pela rede tem direito
+- Todo o código segue a AGPL-3.0 (arquivo `LICENSE`). Quem usa o Dogy pela rede tem direito
   ao código-fonte: a tela `Sobre e licenças` entrega o código da versão em uso, o texto da
   licença, o crédito ao Docmost e os avisos das bibliotecas. `scripts/legal.mjs` gera esses
   arquivos no build do cliente, só com arquivos que estão no git.
 - O código comercial do Docmost (pastas `ee`, `packages/ee`, `packages/base-formula` e o
   submódulo do servidor) foi removido e não pode voltar, nem copiado nem adaptado. Um recurso
   parecido precisa ser escrito do zero. O histórico antigo do git ainda contém esse código.
-- A Dogy não chama servidor do Docmost: telemetria, aviso de versão, licença e cobrança saíram.
+- O Dogy não chama servidor do Docmost: telemetria, aviso de versão, licença e cobrança saíram.
 
 ## Nomes antigos que ficam
 

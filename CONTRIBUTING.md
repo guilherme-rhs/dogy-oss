@@ -51,7 +51,7 @@ quando o comportamento mudar. Antes de mandar, rode `pnpm build` e depois `pnpm 
 montam as próprias dependências.
 
 Sem git (pasta baixada), acrescente os arquivos que você criar em `scripts/source-files.txt`: é a lista
-do que entra no pacote de código-fonte que a Dogy oferece. Com git, `pnpm build` atualiza a lista;
+do que entra no pacote de código-fonte que o Dogy oferece. Com git, `pnpm build` atualiza a lista;
 inclua-a no commit.
 
 **Regras.**

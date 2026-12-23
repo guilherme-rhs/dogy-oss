@@ -1,5 +1,5 @@
 ﻿# Installs Dogy on Windows. It needs only Docker Desktop.
-# Instala a Dogy no Windows. Precisa só do Docker Desktop.
+# Instala o Dogy no Windows. Precisa só do Docker Desktop.
 #
 #   powershell -ExecutionPolicy Bypass -File install.ps1                            this computer, http://localhost:3000
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -Port 3001                 this computer, another port
@@ -66,11 +66,11 @@ if (Test-Path -LiteralPath $envFile) {
   Write-Text 'Criei o .env com segredos novos.' 'Created .env with new secrets.'
 }
 
-Write-Text 'Montando e ligando a Dogy. A primeira vez demora vários minutos.' `
+Write-Text 'Montando e ligando o Dogy. A primeira vez demora vários minutos.' `
   'Building and starting Dogy. The first time takes several minutes.'
 docker compose up -d --build --wait --wait-timeout 600
 if ($LASTEXITCODE -ne 0) {
-  Stop-Install "A Dogy não ligou. Veja o motivo acima ou em: docker compose logs dogy`nSe a porta já está em uso, troque PORT e APP_URL no .env e rode de novo." `
+  Stop-Install "O Dogy não ligou. Veja o motivo acima ou em: docker compose logs dogy`nSe a porta já está em uso, troque PORT e APP_URL no .env e rode de novo." `
     "Dogy did not start. See the reason above or in: docker compose logs dogy`nIf the port is already in use, change PORT and APP_URL in .env and run this again."
 }
 
@@ -84,5 +84,5 @@ if ($setup -and $status -eq '404') {
   Write-Host "`n  $($setup.Matches[0].Groups[1].Value)`n"
 } else {
   $address = (Select-String -LiteralPath $envFile '^APP_URL=(\S+)' | Select-Object -Last 1).Matches[0].Groups[1].Value
-  Write-Text "Pronto. A Dogy está em $address" "Done. Dogy is at $address"
+  Write-Text "Pronto. O Dogy está em $address" "Done. Dogy is at $address"
 }

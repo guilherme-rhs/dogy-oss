@@ -13,6 +13,7 @@ import { getAppUrl } from "@/lib/config";
 import {
   claudeCodeCommand,
   claudeDesktopConfig,
+  codexConfig,
   cursorConfig,
   isSafeAddress,
   TOKEN_PLACEHOLDER,
@@ -47,7 +48,14 @@ function Snippet({
 }
 
 /** How to connect each program to this installation, with its own address. */
-export function ConnectProgram({ token }: { token?: string }) {
+export function ConnectProgram({
+  token,
+  first = "claude-code",
+}: {
+  token?: string;
+  /** The program that shows first. */
+  first?: "claude-code" | "codex" | "cursor" | "others";
+}) {
   const [system, setSystem] = useState<System>(
     /win/i.test(navigator.platform ?? "") ? "windows" : "unix",
   );
@@ -77,9 +85,10 @@ export function ConnectProgram({ token }: { token?: string }) {
         ]}
         style={{ alignSelf: "flex-start" }}
       />
-      <Tabs defaultValue="claude-code" keepMounted={false}>
+      <Tabs defaultValue={first} keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="claude-code">Claude Code</Tabs.Tab>
+          <Tabs.Tab value="codex">Codex</Tabs.Tab>
           <Tabs.Tab value="cursor">Cursor</Tabs.Tab>
           <Tabs.Tab value="claude-desktop">Claude Desktop</Tabs.Tab>
           <Tabs.Tab value="others">Outros</Tabs.Tab>
@@ -100,6 +109,26 @@ export function ConnectProgram({ token }: { token?: string }) {
               Depois feche o terminal, abra outro e confira com{" "}
               <Code>claude mcp list</Code>.
             </Text>
+          </Stack>
+        </Tabs.Panel>
+
+        <Tabs.Panel value="codex" pt="md">
+          <Stack gap="sm">
+            <Text size="sm">
+              Abra o arquivo{" "}
+              <Code>
+                {isWindows
+                  ? "%USERPROFILE%\\.codex\\config.toml"
+                  : "~/.codex/config.toml"}
+              </Code>{" "}
+              num editor de texto (crie, se não existir) e cole no fim.
+            </Text>
+            <Snippet
+              build={(value) => codexConfig(address, value)}
+              token={token}
+              label="Copiar configuração"
+            />
+            <Text size="sm">{tokenInFile}</Text>
           </Stack>
         </Tabs.Panel>
 

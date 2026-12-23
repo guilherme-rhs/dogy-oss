@@ -1,0 +1,23 @@
+{
+  "name": "dogy",
+  "version": "1.0.0",
+  "description": "Acorda o Claude Code quando alguém chama o agente na Sala do Dogy, ou responde a um pedido de decisão dele.",
+  "author": { "name": "Dogy" },
+  "homepage": "https://github.com/guilherme-rhs/dogy-oss",
+  "license": "AGPL-3.0",
+  "userConfig": {
+    "endereco": {
+      "type": "string",
+      "title": "Endereço do Dogy",
+      "description": "O endereço que você abre no navegador, como http://localhost:3000",
+      "required": true
+    },
+    "chave": {
+      "type": "string",
+      "title": "Chave de acordar",
+      "description": "No Dogy: Configurações, Agentes, menu do agente, Acordar sozinho",
+      "sensitive": true,
+      "required": true
+    }
+  }
+}

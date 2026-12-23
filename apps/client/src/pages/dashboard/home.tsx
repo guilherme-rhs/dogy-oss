@@ -28,6 +28,8 @@ import {
   useUpdateItem,
   WorkItem,
 } from "@/features/dogy/dogy-api";
+import { DecisionsBox } from "@/features/dogy/room/decisions-box";
+import { useWaitingDecisions } from "@/features/dogy/room/room-api";
 import { lastSpaceOf } from "@/features/dogy/components/space-field";
 import {
   HomeAction,
@@ -81,6 +83,8 @@ export default function Home() {
   const meetingsQuery = useMeetings();
   const projectsQuery = useProjects();
   const { data: people } = usePeople();
+  // Not one of the queries below: the Início opens without it.
+  const { data: decisions } = useWaitingDecisions();
   const moveItem = useMoveItem();
   const updateItem = useUpdateItem();
   const [scope, setScope] = useLocalStorage<HomeScope>({
@@ -176,6 +180,7 @@ export default function Home() {
       today,
     });
     const projectNames = new Map(projects.map(({ id, name }) => [id, name]));
+    const waiting = inActive(decisions);
     const isMine = scope === "minhas";
 
     const place = (item: WorkItem, target: Pick<WorkItem, "status" | "plannedDate">) =>
@@ -251,6 +256,7 @@ export default function Home() {
     return (
       <div className={hasColumn ? classes.columns : classes.column}>
         <div className={classes.column}>
+          <DecisionsBox decisions={waiting} />
           {items.length === 0 ? (
             canCreate ? (
               <>
@@ -304,7 +310,11 @@ export default function Home() {
                   />
                   <div>
                     <Text size="sm" fw={500}>
-                      {isMine ? "Tudo em dia com você" : "Tudo em dia"}
+                      {waiting.length > 0
+                        ? "Tarefas em dia"
+                        : isMine
+                          ? "Tudo em dia com você"
+                          : "Tudo em dia"}
                     </Text>
                     <Text size="sm" c="dimmed">
                       {(home.openCount === 0 || !home.nextDue) && withoutDue}{" "}

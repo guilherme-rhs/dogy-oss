@@ -3,12 +3,19 @@ import { PageEmbeddings } from '@dogy/db/types/embeddings.types';
 import {
   DogyAccessTokens,
   DogyAccessTokenUses,
+  DogyAgents,
   DogyContexts,
+  DogyDecisions,
   DogyFeatures,
   DogyLinks,
   DogyMeetings,
   DogyPageVersions,
   DogyProjects,
+  DogyRoomFiles,
+  DogyRoomMentions,
+  DogyRoomMessages,
+  DogyRoomReads,
+  DogyRooms,
   DogyTranscriptionSettings,
   DogyTranscriptSegments,
   DogyWorkItems,
@@ -27,4 +34,11 @@ export interface DbInterface extends DB {
   dogyPageVersions: DogyPageVersions;
   dogyAccessTokens: DogyAccessTokens;
   dogyAccessTokenUses: DogyAccessTokenUses;
+  dogyAgents: DogyAgents;
+  dogyRooms: DogyRooms;
+  dogyRoomMessages: DogyRoomMessages;
+  dogyRoomMentions: DogyRoomMentions;
+  dogyRoomFiles: DogyRoomFiles;
+  dogyRoomReads: DogyRoomReads;
+  dogyDecisions: DogyDecisions;
 }

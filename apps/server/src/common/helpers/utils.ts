@@ -205,9 +205,9 @@ export function redactSensitiveUrl(url: string): string {
   const isSensitive = SENSITIVE_URL_PREFIXES.some((prefix) =>
     url.includes(prefix),
   );
-  // An access token does not work in an address, but someone may paste it there.
+  // No key works in an address, but someone may paste it there.
   return (isSensitive ? url.split('?', 1)[0] : url).replace(
-    /dogy_pat(_|%5F)[\w%-]*/gi,
-    'dogy_pat_[oculto]',
+    /dogy(?:_|%5F)(pat|oat|ort|wake)(?:_|%5F)[\w%-]*/gi,
+    'dogy_$1_[oculto]',
   );
 }

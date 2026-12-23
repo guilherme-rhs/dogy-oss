@@ -18,14 +18,35 @@ import { PasswordLockService } from '../../auth/services/password-lock.service';
 import { CreateAccessTokenDto, TokenKind } from './access-token.dto';
 
 const PREFIX = 'dogy_pat_';
-const TOKEN_FORMAT = /^dogy_pat_[\w-]{43}$/;
+// "pat" is made on a screen; "oat" comes from a sign-in through the browser.
+const TOKEN_FORMAT = /^dogy_(pat|oat)_[\w-]{43}$/;
 const MAX_ACTIVE_TOKENS = 50;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const USES_KEPT_DAYS = 90;
 
+export const newToken = (prefix: string) =>
+  prefix + randomBytes(32).toString('base64url');
+
 // A random token of 256 bits needs no slow hash: it cannot be guessed.
-const hashToken = (token: string) =>
+export const hashToken = (token: string) =>
   createHash('sha256').update(token).digest('hex');
+
+/** The agent that a token belongs to, with the permissions of this moment. */
+export interface AgentAccess {
+  id: string;
+  name: string;
+  canCreate: boolean;
+  canEdit: boolean;
+}
+
+/** The token is good, but a person turned its agent off. */
+export class AgentOffError extends ForbiddenException {
+  constructor() {
+    super(
+      'Este agente está desligado no Dogy. O dono dele religa em Configurações, Agentes.',
+    );
+  }
+}
 
 /** What a request with a valid token can reach at this moment. */
 export interface TokenAccess {
@@ -34,6 +55,8 @@ export interface TokenAccess {
   canWrite: boolean;
   /** Spaces that the token allows and that the owner is still a member of. */
   spaceIds: string[];
+  /** Tokens from before the agents, and those of the extension, have none. */
+  agent?: AgentAccess;
 }
 
 export type UseOutcome = 'ok' | 'erro' | 'recusado';
@@ -50,21 +73,25 @@ export class AccessTokenService implements OnApplicationBootstrap {
   ) {}
 
   private ownTokens(user: User) {
-    return this.db
-      .selectFrom('dogyAccessTokens')
-      .select([
-        'id',
-        'name',
-        'kind',
-        'canWrite',
-        'spaceIds',
-        'expiresAt',
-        'lastUsedAt',
-        'createdAt',
-      ])
-      .where('userId', '=', user.id)
-      .where('workspaceId', '=', user.workspaceId)
-      .where('revokedAt', 'is', null);
+    return (
+      this.db
+        .selectFrom('dogyAccessTokens')
+        .select([
+          'id',
+          'name',
+          'kind',
+          'canWrite',
+          'spaceIds',
+          'expiresAt',
+          'lastUsedAt',
+          'createdAt',
+        ])
+        .where('userId', '=', user.id)
+        .where('workspaceId', '=', user.workspaceId)
+        // Those of agents are on the screen of the agents.
+        .where('agentId', 'is', null)
+        .where('revokedAt', 'is', null)
+    );
   }
 
   list(user: User) {
@@ -90,7 +117,7 @@ export class AccessTokenService implements OnApplicationBootstrap {
         throw new BadRequestException('Space not found');
       }
     }
-    const token = PREFIX + randomBytes(32).toString('base64url');
+    const token = newToken(PREFIX);
     const { id } = await this.db
       .insertInto('dogyAccessTokens')
       .values({
@@ -114,7 +141,7 @@ export class AccessTokenService implements OnApplicationBootstrap {
   }
 
   /** An open session is not enough for a token that writes or never ends. */
-  private async assertPassword(
+  async assertPassword(
     password: string | undefined,
     user: User,
     sessionId: string,
@@ -166,35 +193,118 @@ export class AccessTokenService implements OnApplicationBootstrap {
     kind: TokenKind,
   ): Promise<TokenAccess | null> {
     if (!token || !workspaceId || !TOKEN_FORMAT.test(token)) return null;
-    const row = await this.db
-      .selectFrom('dogyAccessTokens')
-      .select(['id', 'userId', 'canWrite', 'spaceIds'])
+    const row = await this.validTokens()
+      .select(['id', 'userId', 'canWrite', 'spaceIds', 'agentId'])
       .where('tokenHash', '=', hashToken(token))
       .where('workspaceId', '=', workspaceId)
       .where('kind', '=', kind)
+      .executeTakeFirst();
+    if (!row) return null;
+    const access = await this.accessOf(row, workspaceId);
+    if (access) {
+      await this.db
+        .updateTable('dogyAccessTokens')
+        .set({ lastUsedAt: new Date() })
+        .where('id', '=', row.id)
+        .execute();
+    }
+    return access;
+  }
+
+  /** The same access, checked again: a call that waits can outlive it. */
+  async refreshAccess(access: TokenAccess): Promise<TokenAccess | null> {
+    const row = await this.validTokens()
+      .select(['id', 'userId', 'canWrite', 'spaceIds', 'agentId'])
+      .where('id', '=', access.tokenId)
+      .executeTakeFirst();
+    return row ? this.accessOf(row, access.user.workspaceId) : null;
+  }
+
+  /** What the agent of a wake key reaches. The key itself opens nothing. */
+  async accessByWakeKey(
+    key: string | undefined,
+    workspaceId: string | undefined,
+  ): Promise<TokenAccess | null> {
+    if (!key || !workspaceId || !/^dogy_wake_[\w-]{43}$/.test(key)) return null;
+    const agent = await this.db
+      .selectFrom('dogyAgents')
+      .select(['id', 'ownerId'])
+      .where('wakeHash', '=', hashToken(key))
+      .where('workspaceId', '=', workspaceId)
+      .executeTakeFirst();
+    if (!agent) return null;
+    return this.accessOf(
+      {
+        id: '',
+        userId: agent.ownerId,
+        canWrite: false,
+        spaceIds: null,
+        agentId: agent.id,
+      },
+      workspaceId,
+      false,
+    );
+  }
+
+  private validTokens() {
+    return this.db
+      .selectFrom('dogyAccessTokens')
       .where('revokedAt', 'is', null)
       .where((eb) =>
         eb.or([eb('expiresAt', 'is', null), eb('expiresAt', '>', new Date())]),
-      )
-      .executeTakeFirst();
-    if (!row) return null;
+      );
+  }
 
+  private async accessOf(
+    row: {
+      id: string;
+      userId: string;
+      canWrite: boolean;
+      spaceIds: string[] | null;
+      agentId: string | null;
+    },
+    workspaceId: string,
+    // Waiting in the background is not activity.
+    isActivity = true,
+  ): Promise<TokenAccess | null> {
     const user = await this.userRepo.findById(row.userId, workspaceId);
     if (!user || isUserDisabled(user)) return null;
 
+    let { canWrite, spaceIds } = row;
+    let agent: AgentAccess | undefined;
+    if (row.agentId) {
+      const saved = await this.db
+        .updateTable('dogyAgents')
+        .set(isActivity ? { lastSeenAt: new Date() } : { id: row.agentId })
+        .where('id', '=', row.agentId)
+        .where('ownerId', '=', user.id)
+        .where('deletedAt', 'is', null)
+        .returning([
+          'id',
+          'name',
+          'canCreate',
+          'canEdit',
+          'spaceIds',
+          'disabledAt',
+        ])
+        .executeTakeFirst();
+      if (!saved) return null;
+      if (saved.disabledAt) throw new AgentOffError();
+      const { id, name, canCreate, canEdit } = saved;
+      agent = { id, name, canCreate, canEdit };
+      canWrite = canCreate || canEdit;
+      spaceIds = saved.spaceIds;
+    }
+
     const own = await this.spaceMemberRepo.getUserSpaceIds(user.id);
-    await this.db
-      .updateTable('dogyAccessTokens')
-      .set({ lastUsedAt: new Date() })
-      .where('id', '=', row.id)
-      .execute();
     return {
       tokenId: row.id,
       user,
-      canWrite: row.canWrite,
+      canWrite,
       spaceIds: [...new Set(own)].filter(
-        (id) => !row.spaceIds || row.spaceIds.includes(id),
+        (id) => !spaceIds || spaceIds.includes(id),
       ),
+      ...(agent && { agent }),
     };
   }
 

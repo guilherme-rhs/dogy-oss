@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs Dogy on Mac or Linux. It needs only Docker.
-# Instala a Dogy no Mac ou no Linux. Precisa só do Docker.
+# Instala o Dogy no Mac ou no Linux. Precisa só do Docker.
 #
 #   sh install.sh                             this computer, http://localhost:3000
 #   sh install.sh --port 3001                 this computer, another port
@@ -75,10 +75,10 @@ EOF
   say "Criei o .env com segredos novos." "Created .env with new secrets."
 fi
 
-say "Montando e ligando a Dogy. A primeira vez demora vários minutos." \
+say "Montando e ligando o Dogy. A primeira vez demora vários minutos." \
   "Building and starting Dogy. The first time takes several minutes."
 docker compose up -d --build --wait --wait-timeout 600 ||
-  stop "A Dogy não ligou. Veja o motivo acima ou em: docker compose logs dogy
+  stop "O Dogy não ligou. Veja o motivo acima ou em: docker compose logs dogy
 Se a porta já está em uso, troque PORT e APP_URL no .env e rode de novo." \
     "Dogy did not start. See the reason above or in: docker compose logs dogy
 If the port is already in use, change PORT and APP_URL in .env and run this again."
@@ -93,5 +93,5 @@ if [ -n "$setup" ] && docker compose exec -T dogy curl -s -o /dev/null -w '%{htt
   printf '\n  %s\n\n' "$setup"
 else
   address=$(sed -n 's/^APP_URL=//p' .env | tail -n 1)
-  say "Pronto. A Dogy está em $address" "Done. Dogy is at $address"
+  say "Pronto. O Dogy está em $address" "Done. Dogy is at $address"
 fi

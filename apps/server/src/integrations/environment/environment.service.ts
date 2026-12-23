@@ -72,7 +72,10 @@ export class EnvironmentService {
     let interval: number;
     try {
       interval = ms(
-        this.configService.get<string>('PAGE_HISTORY_INTERVAL', '5m') as StringValue,
+        this.configService.get<string>(
+          'PAGE_HISTORY_INTERVAL',
+          '5m',
+        ) as StringValue,
       );
     } catch (err) {
       interval = NaN;
@@ -203,7 +206,9 @@ export class EnvironmentService {
   }
 
   getUnsplashAccessKey(): string | undefined {
-    return this.configService.get<string>('UNSPLASH_ACCESS_KEY')?.trim() || undefined;
+    return (
+      this.configService.get<string>('UNSPLASH_ACCESS_KEY')?.trim() || undefined
+    );
   }
 
   getCollabUrl(): string {
@@ -263,10 +268,18 @@ export class EnvironmentService {
   }
 
   getIframeAllowedOrigins(): string[] {
-    const raw = this.getConfigValue('IFRAME_ALLOWED_ORIGINS', '');
-    return raw
+    return this.getList('IFRAME_ALLOWED_ORIGINS');
+  }
+
+  /** Whole https addresses that may receive the access of an AI program. */
+  getMcpReturnAddresses(): string[] {
+    return this.getList('MCP_RETURN_ADDRESSES');
+  }
+
+  private getList(key: string): string[] {
+    return this.getConfigValue(key, '')
       .split(',')
-      .map((o) => o.trim())
+      .map((item) => item.trim())
       .filter(Boolean);
   }
 

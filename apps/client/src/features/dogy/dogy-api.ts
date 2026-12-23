@@ -409,7 +409,7 @@ export const usePageVersion = (pageId: string | undefined) =>
     enabled: !!pageId,
   });
 
-function useDogyMutation<Input, Output>(
+export function useDogyMutation<Input, Output>(
   mutationFn: (input: Input) => Promise<Output>,
   errorMessage: string,
   options: {

@@ -19,6 +19,7 @@ import { extractBearerTokenFromHeader } from '../../../common/helpers';
 import { EnvironmentService } from '../../../integrations/environment/environment.service';
 import {
   AccessTokenService,
+  AgentOffError,
   TokenAccess,
 } from '../access-token/access-token.service';
 import { BAD_TOKENS_PER_MINUTE, isOverLimit } from '../access-token/call-limit';
@@ -32,6 +33,7 @@ const CALLS_PER_MINUTE = 120;
 export class McpController implements OnModuleDestroy {
   private readonly logger = new Logger(McpController.name);
   private readonly hostnames: string[];
+  private readonly challenge: string;
   private readonly handler: McpHttpHandler;
 
   constructor(
@@ -44,9 +46,14 @@ export class McpController implements OnModuleDestroy {
       ...localhostAllowedHostnames(),
       new URL(environment.getAppUrl()).hostname,
     ];
+    // Programs with a sign-in find in it where the person allows them.
+    this.challenge = `Bearer realm="Dogy", resource_metadata="${environment.getAppUrl()}/.well-known/oauth-protected-resource/mcp", scope="dogy"`;
     this.handler = createMcpHandler(
       ({ authInfo }) =>
-        this.tools.buildServer(authInfo.extra.access as TokenAccess),
+        this.tools.buildServer(
+          authInfo.extra.access as TokenAccess,
+          authInfo.extra.isGone as () => boolean,
+        ),
       {
         responseMode: 'json',
         onerror: (err) => this.logger.warn(`MCP request failed: ${err.name}`),
@@ -78,23 +85,29 @@ export class McpController implements OnModuleDestroy {
     if (!isMcpEnabled((req.raw as any).workspace)) {
       return refuse(
         403,
-        'O MCP está desligado nesta Dogy. Um administrador liga em Configurações, Tokens de acesso.',
+        'O MCP está desligado neste Dogy. Um administrador liga em Configurações, Agentes.',
       );
     }
 
-    const access = await this.tokens.authenticate(
-      extractBearerTokenFromHeader(req),
-      (req.raw as any).workspaceId,
-      'mcp',
-    );
+    let access: TokenAccess | null;
+    try {
+      access = await this.tokens.authenticate(
+        extractBearerTokenFromHeader(req),
+        (req.raw as any).workspaceId,
+        'mcp',
+      );
+    } catch (err) {
+      if (err instanceof AgentOffError) return refuse(403, err.message);
+      throw err;
+    }
     if (!access) {
       if (await isOverLimit(this.redis, 'ip', req.ip, BAD_TOKENS_PER_MINUTE)) {
         return refuse(429, 'Muitas tentativas. Espere um minuto.');
       }
-      reply.header('WWW-Authenticate', 'Bearer realm="Dogy"');
+      reply.header('WWW-Authenticate', this.challenge);
       return refuse(
         401,
-        'Token ausente, inválido, vencido ou revogado. Crie um em Configurações, Tokens de acesso.',
+        'Acesso ausente, inválido, vencido ou revogado. Conecte em Configurações, Agentes.',
       );
     }
     if (
@@ -117,13 +130,13 @@ export class McpController implements OnModuleDestroy {
     }
     const refused = this.tools.refusedTool(body, access);
     if (refused) {
-      await this.tokens.recordUse(access.tokenId, refused, 'recusado');
+      await this.tokens.recordUse(access.tokenId, refused.name, 'recusado');
       return reply.send({
         jsonrpc: '2.0',
         id: body.id ?? null,
         result: {
           isError: true,
-          content: [{ type: 'text', text: 'Este token é só de leitura.' }],
+          content: [{ type: 'text', text: refused.text }],
         },
       });
     }
@@ -143,7 +156,10 @@ export class McpController implements OnModuleDestroy {
           token: '',
           clientId: access.tokenId,
           scopes: [],
-          extra: { access },
+          extra: {
+            access,
+            isGone: () => reply.raw.destroyed,
+          },
         },
       },
     );

@@ -13,6 +13,9 @@ What protects an installation:
 - MCP starts off. An administrator turns it on, and turning it off cuts every token at once.
 - The database keeps only a hash of each access token. A token opens only `/mcp`, never passes what its
   owner may do, and cannot delete.
+- An AI agent deletes or publishes only after its owner approves the request in Dogy.
+- Agents sign in only from a program on the person's computer, or from an address in `MCP_RETURN_ADDRESSES`.
+- Do not let an agent control the browser where you are signed in: it could approve in your place.
 - Text saved in a page can try to give orders to an AI. Give write access only when you need it.
 
 ## Português
@@ -28,4 +31,7 @@ O que protege uma instalação:
 - O MCP começa desligado. Um administrador liga, e desligar corta todos os tokens na hora.
 - O banco guarda só um resumo (hash) de cada token. O token abre só `/mcp`, nunca passa do que o dono
   pode fazer e não apaga nada.
+- Um agente de IA só apaga ou publica depois que o dono aprova o pedido no Dogy.
+- O agente só entra por um programa do computador da pessoa, ou por um endereço em `MCP_RETURN_ADDRESSES`.
+- Não dê a um agente o controle do navegador em que você está logado: ele poderia aprovar no seu lugar.
 - Um texto guardado numa página pode tentar dar ordens à IA. Dê escrita só quando precisar.

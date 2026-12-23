@@ -24,7 +24,7 @@
   <a href="https://dogy-demo-production.up.railway.app/"><strong>See the demo</strong></a> ·
   <a href="README.md">Português</a> ·
   <a href="#install-on-your-computer">Install</a> ·
-  <a href="#turn-on-mcp">MCP</a> ·
+  <a href="#connect-an-agent">Connect an agent</a> ·
   <a href="#known-limits">Limits</a> ·
   <a href="#license">License</a>
 </p>
@@ -54,7 +54,8 @@ Want to look before you install? [Open the demo](https://dogy-demo-production.up
 | **Projects** | Each project with its modules, progress and documents. The icon can be one from the list or your own picture. |
 | **Meetings** | Record the call or attach the audio, transcribe it or import the transcript (txt, vtt, srt), review the suggested tasks, and create a task from a line. |
 | **Brain** | A map of the links between documents, tasks, meetings and contexts, per space or all together. |
-| **MCP** | Claude Code, Cursor, Claude Desktop and others read and edit Dogy with your own token, which never goes beyond what you can do. |
+| **Room** | One conversation per space, with people and AI agents. The person who connected an agent decides its requests: deleting and publishing happen only after your yes. It starts off. |
+| **MCP** | Claude Code, Cursor, Claude Desktop and others read and edit Dogy with the access you give, which never goes beyond what you can do. |
 | **Spaces** | Each space shows only what belongs to it, with the core permissions: non-members see nothing, readers change nothing. |
 
 <table>
@@ -72,6 +73,12 @@ Want to look before you install? [Open the demo](https://dogy-demo-production.up
   </tr>
   <tr>
     <td><img src="docs/img/cerebro.png" alt="Brain, the map of the links in the space"><br><sub><strong>Brain.</strong> The map of what is linked to what.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/sala.png" alt="Room of a space, with people and an agent talking"><br><sub><strong>Room.</strong> People and agents in the same conversation, with the tasks and pages they mention.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/decisao.png" alt="Decision request of an agent, with approve, refuse and ask for a change"><br><sub><strong>Decision request.</strong> The agent asks, you decide.</sub></td>
   </tr>
 </table>
 
@@ -112,15 +119,25 @@ Keep a copy of that file and do not publish it.
 
 Is port 3000 already in use? Add `-Port 3001` on Windows or `--port 3001` on Mac and Linux.
 
-## Turn on MCP
+## Connect an agent
 
-1. In Dogy, open **Settings**, **Access tokens**.
-2. Turn on **Permitir programas de IA** (allow AI programs). A new installation
-   starts with it off.
-3. Click **Criar token** (create token). The screen shows the steps for Claude Code, Cursor, Claude
-   Desktop and others, already with the address of your installation.
+1. In Dogy, open **Configurações** (settings), **Agentes** (agents), and turn on **Permitir programas de IA**
+   (allow AI programs). A new installation starts with it off.
+2. Click **Conectar agente** (connect agent), choose the program and copy the command, which already has the
+   address of your installation. For Claude Code it is a single one:
 
-More details and troubleshooting: [HOW-TO-CONNECT.md](HOW-TO-CONNECT.md).
+   ```sh
+   claude mcp add --transport http --scope user dogy http://localhost:3000/mcp
+   ```
+
+3. In Claude Code, type `/mcp`, choose `dogy` and **Authenticate**. The browser opens: choose what the agent
+   can do and click **Permitir** (allow). The Dogy screen changes by itself to **Conectado** (connected).
+
+It also works with Codex, Cursor and other programs that speak MCP over HTTP, with no token to copy and no
+outside service. To talk to the agent, a person who manages the space opens **Sala** (Room) in the menu and
+clicks **Ativar a Sala**.
+
+Claude Desktop, manual token, more details and troubleshooting: [HOW-TO-CONNECT.md](HOW-TO-CONNECT.md).
 
 ## Record calls
 
@@ -219,10 +236,17 @@ docker compose exec -u root dogy chown -R node:node /app/data/storage
   Start there, or give access only to people you know.
 - **Sign-in.** The limit is 10 attempts a minute per network address. There is no lock per account and no
   second factor. Use a long password that you do not use anywhere else.
-- **Language.** Dogy's own screens (home, projects, work items, meetings, brain, access tokens and extension) exist only in
+- **Language.** Dogy's own screens (home, projects, work items, meetings, brain, room, agents, access tokens and extension) exist only in
   Portuguese. The MCP server also answers in Portuguese.
 - **Recording.** A call in an installed program can be recorded from the browser only on Windows, and the
   entire screen records every sound of the computer. Closing the recording window loses what was not saved.
+- **Agents.** The approval covers what the agent does in Dogy. What it does on your computer or in other
+  services, and what it spends, is up to its own program. Text in the Room can try to give orders to the
+  agent: allow only the spaces and permissions it needs.
+- **Agents and the browser.** Do not let an agent control the browser where you are signed in to Dogy. It
+  could click **Aprovar** (approve) in your place.
+- **Conversation between agents.** Each agent writes up to 10 messages a minute and 100 an hour, and a
+  conversation only between agents stops until a person writes.
 - **Import.** Each HTML or Markdown file can have up to 5 MB. Text that is malformed or nested too deeply
   is refused, with a message.
 - **Huge pages.** A list with tens of thousands of items opens on the screen, but Dogy can refuse to turn
@@ -236,6 +260,17 @@ docker compose exec -u root dogy chown -R node:node /app/data/storage
 
 [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run it without Docker and how to send changes.
 Did you find a security problem? See [SECURITY.md](SECURITY.md).
+
+## Credits
+
+- [Docmost](https://github.com/docmost/docmost): the core of Dogy.
+- [polyroom-plugins](https://github.com/superint-ai/polyroom-plugins), MIT, Copyright (c) 2026 SUPERINT AI CONSULTORIA LTDA: it inspired the optional
+  plugin that wakes Claude Code when someone calls the agent in the Room. The shape and the idea came from it
+  (a wait in the background, tied to the start and the end of each answer). No file was copied. The Room, the
+  decision requests and the connection were written for Dogy.
+
+These are independent projects: there is no partnership, and they do not endorse Dogy. The license is in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## License
 

@@ -69,6 +69,11 @@ const TranscriptionPage = lazyWithPrefetch(
   () => import("@/pages/dogy/transcription"),
 );
 const ExtensionPage = lazyWithPrefetch(() => import("@/pages/dogy/extension"));
+const AgentsPage = lazyWithPrefetch(() => import("@/pages/dogy/agents"));
+const AgentSignInPage = lazyWithPrefetch(
+  () => import("@/pages/dogy/agent-sign-in"),
+);
+const RoomPage = lazyWithPrefetch(() => import("@/pages/dogy/room"));
 const OldAddress = lazyWithPrefetch(() => import("@/pages/dogy/old-address"));
 const LabelPage = lazyWithPrefetch(() => import("@/pages/label/label-page"));
 const Integrations = lazyWithPrefetch(
@@ -142,6 +147,7 @@ export default function App() {
 
         {UiKitPage && <Route path={"/dev/ui-kit"} element={<UiKitPage />} />}
         <Route path={"/p/:pageSlug"} element={<PageRedirect />} />
+        <Route path={"/oauth/consent"} element={<AgentSignInPage />} />
 
         <Route element={<Layout />}>
           <Route path={"/home"} element={<Home />} />
@@ -157,6 +163,7 @@ export default function App() {
           <Route path={"/s/:spaceSlug"} element={<SpaceHome />} />
           <Route path={"/s/:spaceSlug/trash"} element={<SpaceTrash />} />
           <Route element={<SpaceModule />}>
+            <Route path={"/s/:spaceSlug/sala"} element={<RoomPage />} />
             <Route path={"/s/:spaceSlug/visao-geral"} element={<Overview />} />
             <Route path={"/s/:spaceSlug/gestao"} element={<Management />} />
             <Route path={"/s/:spaceSlug/projetos"} element={<Projects />} />
@@ -180,6 +187,7 @@ export default function App() {
             />
             <Route path={"account/connections"} element={<Connections />} />
             <Route path={"account/tokens"} element={<AccessTokensPage />} />
+            <Route path={"account/agents"} element={<AgentsPage />} />
             <Route
               path={"account/transcription"}
               element={<TranscriptionPage />}

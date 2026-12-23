@@ -3,6 +3,7 @@ import {
   IconChartBar,
   IconFolders,
   IconLayoutKanban,
+  IconMessages,
   IconMicrophone,
 } from "@tabler/icons-react";
 import { useOutletContext } from "react-router-dom";
@@ -10,6 +11,7 @@ import type { ISpace } from "@/features/space/types/space.types";
 import { getSpaceUrl } from "@/lib/config";
 
 export const SPACE_MODULES = [
+  { path: "sala", label: "Sala", icon: IconMessages, kind: "room" },
   { path: "visao-geral", label: "Visão geral", icon: IconChartBar, kind: "overview" },
   { path: "gestao", label: "Gestão", icon: IconLayoutKanban, kind: "kanban" },
   { path: "projetos", label: "Projetos", icon: IconFolders, kind: "projects" },
