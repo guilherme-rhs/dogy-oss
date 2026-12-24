@@ -34,6 +34,8 @@ export interface RoomAgent {
   canEdit: boolean;
   lastSeenAt: string | null;
   isOff: boolean;
+  /** At work now, for this long unless it says so again. */
+  working: { text: string; leftMs: number } | null;
   ownerName: string;
   isMine: boolean;
 }
@@ -124,6 +126,8 @@ export interface RoomMessage {
   hiddenRefs: number;
   files: RoomFile[];
   callsMe: boolean;
+  /** The agents that it calls, and when each one read it. */
+  calls: { name: string; seenAt: string | null }[];
   decision: Decision | null;
   createdAt: string;
   isDeleted: boolean;

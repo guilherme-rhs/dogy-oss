@@ -47,3 +47,7 @@ lerna-debug.log*
 *.sql
 !**/migrations/**/*.sql
 /arquivos/
+
+# Optional engine of the agents: only package.json and the lock file are kept.
+/motor/node_modules
+/motor/conta

@@ -202,6 +202,34 @@
     padding-left: 38px;
   }
 
+  /* Or a person has the whole line, with the role and the menu below. */
+  [data-phone-person] :is(table, tbody) {
+    display: block;
+  }
+
+  [data-phone-person] thead {
+    display: none;
+  }
+
+  [data-phone-person] tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  [data-phone-person] td {
+    border: 0;
+  }
+
+  [data-phone-person] td:first-child {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+  }
+
+  [data-phone-person] td:nth-last-child(2) {
+    padding-left: 40px;
+  }
+
   .mantine-Tabs-list {
     min-width: 0;
   }

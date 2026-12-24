@@ -1,3 +1,4 @@
+import { groupName } from "@/features/group/group-name";
 import {
   Center,
   Group,
@@ -12,6 +13,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { IconDots, IconTrash } from "@tabler/icons-react";
 import { modals } from "@mantine/modals";
 import { CustomAvatar } from "@/components/ui/custom-avatar.tsx";
+import { EmailText } from "@/components/ui/email-text";
 import {
   useChangeSpaceMemberRoleMutation,
   useRemoveSpaceMemberMutation,
@@ -137,7 +139,7 @@ export default function SpaceMembersList({
     <>
       <SearchInput onSearch={handleSearch} />
       <ScrollArea h={450} viewportRef={viewportRef}>
-        <Table.ScrollContainer minWidth={500}>
+        <Table.ScrollContainer minWidth={500} data-phone-person>
           <Table highlightOnHover>
             <Table.Thead>
               <Table.Tr>
@@ -163,10 +165,14 @@ export default function SpaceMembersList({
 
                       <div style={{ minWidth: 0, overflow: "hidden", maxWidth: 260 }}>
                         <AutoTooltipText fz="sm" fw={500}>
-                          {member?.name}
+                          {member.type === "group"
+                            ? groupName(member.name, t)
+                            : member.name}
                         </AutoTooltipText>
                         <Text fz="xs" c="dimmed">
-                          {member.type == "user" && member?.email}
+                          {member.type == "user" && (
+                            <EmailText>{member.email}</EmailText>
+                          )}
 
                           {member.type == "group" &&
                             `${t("Group")} - ${formatMemberCount(member?.memberCount, t)}`}

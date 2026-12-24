@@ -12,14 +12,26 @@ import { sql } from 'kysely';
 import { KyselyDB } from '@dogy/db/types/kysely.types';
 import { User } from '@dogy/db/types/entity.types';
 import { SpaceMemberRepo } from '@dogy/db/repos/space/space-member.repo';
+import {
+  EncryptionPurpose,
+  EncryptionService,
+} from '../../../integrations/encryption/encryption.service';
+import {
+  OutboundUrlError,
+  OutboundUrlGuard,
+} from '../../../integrations/outbound/outbound-url.guard';
 import { UserRole } from '../../../common/helpers/types/permission';
 import {
   AccessTokenService,
   hashToken,
   newToken,
 } from '../access-token/access-token.service';
+import { AgentWebhookService, isSafeUrl } from '../room/agent-webhook.service';
+import { plainName } from '../room/mentions';
+import { looksLike, mixesAlphabets } from './lookalike';
 import {
   AgentPermissionsDto,
+  AgentWebhookDto,
   CreateAgentDto,
   UpdateAgentDto,
 } from './agents.dto';
@@ -28,6 +40,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_AGENTS = 30;
 /** Of a token made by hand, for a program without sign-in. */
 const MANUAL_TOKEN_DAYS = 90;
+const NO_WEBHOOK = {
+  autoReply: false,
+  webhookUrl: null,
+  webhookSecret: null,
+  webhookSavedAt: null,
+  webhookError: null,
+};
 const UNIQUE_VIOLATION = '23505';
 
 const isAdmin = (user: User) =>
@@ -42,6 +61,9 @@ export class AgentsService {
     @InjectKysely() private readonly db: KyselyDB,
     private readonly spaceMemberRepo: SpaceMemberRepo,
     private readonly tokens: AccessTokenService,
+    private readonly encryption: EncryptionService,
+    private readonly urlGuard: OutboundUrlGuard,
+    private readonly webhook: AgentWebhookService,
   ) {}
 
   /** The person's own agents; an administrator sees those of everyone. */
@@ -62,6 +84,13 @@ export class AgentsService {
         'dogyAgents.disabledAt',
         'dogyAgents.disabledById',
         'dogyAgents.createdAt',
+        'dogyAgents.purpose',
+        'dogyAgents.instructions',
+        'dogyAgents.autoReply',
+        'dogyAgents.webhookUrl',
+        'dogyAgents.webhookSavedAt',
+        'dogyAgents.webhookError',
+        'dogyAgents.runsIn',
         sql<boolean>`wake_hash is not null`.as('hasWakeKey'),
         eb
           .exists(
@@ -92,13 +121,24 @@ export class AgentsService {
       .$if(!isAdmin(user), (qb) => qb.where('ownerId', '=', user.id))
       .orderBy('dogyAgents.id')
       .execute();
-    return rows.map(({ ownerId, disabledById, ...agent }) => ({
+    return rows.map(({ ownerId, disabledById, webhookUrl, ...agent }) => ({
       ...agent,
       isMine: ownerId === user.id,
+      repliesAtOnce: this.repliesAtOnce({ ...agent, webhookUrl }),
+      hasWebhook: webhookUrl !== null,
+      // What the owner wrote is for the owner and the agent. The address may
+      // carry a key of its own, so that only its host goes to the screen.
+      ...(ownerId === user.id
+        ? { webhookHost: webhookUrl && new URL(webhookUrl).host }
+        : { purpose: null, instructions: null, webhookError: null }),
       // What an administrator turned off, the owner cannot turn on again.
       canTurnOn:
         isAdmin(user) || disabledById === null || disabledById === user.id,
     }));
+  }
+
+  private repliesAtOnce(agent: Parameters<AgentWebhookService['isOn']>[0]) {
+    return agent.runsIn === 'interno' || this.webhook.isOn(agent);
   }
 
   async findOwn(id: string, user: User) {
@@ -166,6 +206,7 @@ export class AgentsService {
     if (dto.canCreate || dto.canEdit) {
       await this.tokens.assertPassword(dto.password, user, sessionId);
     }
+    await this.assertNotAPerson(dto.name, user);
     const spaceIds = await this.checkSpaces(dto.spaceIds, user);
     const { count } = await this.db
       .selectFrom('dogyAgents')
@@ -189,10 +230,38 @@ export class AgentsService {
           canCreate: dto.canCreate,
           canEdit: dto.canEdit,
           spaceIds,
+          runsIn: dto.runsIn,
+          purpose: dto.purpose?.trim() || null,
+          instructions: dto.instructions?.trim() || null,
         })
         .returningAll()
         .executeTakeFirstOrThrow(),
     );
+  }
+
+  /** An agent that looks like a person could speak for them in a room. */
+  private async assertNotAPerson(name: string, user: User) {
+    if (mixesAlphabets(name)) {
+      throw new BadRequestException(
+        'Este nome mistura letras de alfabetos diferentes na mesma palavra. Escreva cada palavra em um só alfabeto.',
+      );
+    }
+    const asked = looksLike(name);
+    const people = await this.db
+      .selectFrom('users')
+      .select('name')
+      .where('workspaceId', '=', user.workspaceId)
+      .where('deletedAt', 'is', null)
+      .execute();
+    const isPerson = people.some((person) => {
+      const full = looksLike(person.name ?? '');
+      return full !== '' && (full === asked || full.split(' ')[0] === asked);
+    });
+    if (isPerson) {
+      throw new BadRequestException(
+        'Este é o nome de uma pessoa deste Dogy. Escolha um nome que mostre que é um agente, como "Claude de Ana".',
+      );
+    }
   }
 
   private async uniqueName<T>(save: () => Promise<T>) {
@@ -212,6 +281,9 @@ export class AgentsService {
     const agent = await this.findOwn(dto.id, user);
     if (this.gains(agent, dto)) {
       await this.tokens.assertPassword(dto.password, user, sessionId);
+    }
+    if (plainName(dto.name) !== plainName(agent.name)) {
+      await this.assertNotAPerson(dto.name, user);
     }
     // Spaces that the owner left stay out without an error.
     const own = await this.spaceMemberRepo.getUserSpaceIds(user.id);
@@ -233,6 +305,15 @@ export class AgentsService {
           canCreate: dto.canCreate,
           canEdit: dto.canEdit,
           spaceIds,
+          runsIn: dto.runsIn,
+          purpose:
+            dto.purpose === undefined ? undefined : dto.purpose.trim() || null,
+          instructions:
+            dto.instructions === undefined
+              ? undefined
+              : dto.instructions.trim() || null,
+          // Without an address there is nothing to turn on.
+          autoReply: agent.webhookUrl ? dto.autoReply : undefined,
         })
         .where('id', '=', agent.id)
         .execute(),
@@ -306,7 +387,7 @@ export class AgentsService {
     await this.db.transaction().execute(async (trx) => {
       await trx
         .updateTable('dogyAgents')
-        .set({ deletedAt: new Date(), wakeHash: null })
+        .set({ deletedAt: new Date(), wakeHash: null, ...NO_WEBHOOK })
         .where('id', '=', id)
         .execute();
       await trx
@@ -392,9 +473,11 @@ export class AgentsService {
     await this.findOwn(id, user);
     return this.db
       .selectFrom('dogyAccessTokenUses as use')
-      .innerJoin('dogyAccessTokens as token', 'token.id', 'use.tokenId')
+      .leftJoin('dogyAccessTokens as token', 'token.id', 'use.tokenId')
       .select(['use.id', 'use.action', 'use.outcome', 'use.createdAt'])
-      .where('token.agentId', '=', id)
+      .where((eb) =>
+        eb.or([eb('token.agentId', '=', id), eb('use.agentId', '=', id)]),
+      )
       .orderBy('use.id', 'desc')
       .limit(50)
       .execute();
@@ -422,6 +505,87 @@ export class AgentsService {
       .execute();
   }
 
+  // Webhook: Dogy tells the program at once that somebody called the agent.
+
+  async saveWebhook(dto: AgentWebhookDto, user: User) {
+    const agent = await this.findOwn(dto.id, user);
+    const url = dto.url.trim();
+    const secret = dto.secret.trim();
+    if (!isSafeUrl(url)) {
+      throw new BadRequestException(
+        'A URL precisa ser completa e começar com https://.',
+      );
+    }
+    if (!/^[\x21-\x7e]{8,}$/.test(secret)) {
+      throw new BadRequestException(
+        'Este segredo não parece completo. Copie de novo, sem espaços.',
+      );
+    }
+    try {
+      await this.urlGuard.validate(url);
+    } catch (err) {
+      if (!(err instanceof OutboundUrlError)) throw err;
+      throw new BadRequestException(
+        err.retryable
+          ? 'Não encontrei este endereço. Confira a URL e a internet.'
+          : 'O Dogy não pode chamar este endereço.',
+      );
+    }
+    await this.db
+      .updateTable('dogyAgents')
+      .set({
+        autoReply: true,
+        webhookUrl: url,
+        webhookSecret: this.encryption.encrypt(
+          secret,
+          EncryptionPurpose.AGENT_WEBHOOKS,
+        ),
+        webhookSavedAt: new Date(),
+        webhookError: null,
+      })
+      .where('id', '=', agent.id)
+      .execute();
+  }
+
+  async removeWebhook(id: string, user: User) {
+    await this.findOwn(id, user);
+    await this.db
+      .updateTable('dogyAgents')
+      .set(NO_WEBHOOK)
+      .where('id', '=', id)
+      .execute();
+  }
+
+  /** What the agent reads about itself. Its token already proved who it is. */
+  async spec(id: string, spaceIds: string[]) {
+    const [agent, spaces] = await Promise.all([
+      this.db
+        .selectFrom('dogyAgents')
+        .select([
+          'id',
+          'name',
+          'purpose',
+          'instructions',
+          'canCreate',
+          'canEdit',
+          'autoReply',
+          'webhookUrl',
+          'runsIn',
+        ])
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow(),
+      spaceIds.length
+        ? this.db
+            .selectFrom('spaces')
+            .select(['id', 'name'])
+            .where('id', 'in', spaceIds)
+            .orderBy('name')
+            .execute()
+        : [],
+    ]);
+    return { ...agent, spaces, repliesAtOnce: this.repliesAtOnce(agent) };
+  }
+
   /** A sign-in that stopped halfway leaves an agent that never connected. */
   @Interval('dogy-agents-cleanup', DAY_MS)
   async deleteUnused() {
@@ -429,6 +593,8 @@ export class AgentsService {
       await this.db
         .deleteFrom('dogyAgents')
         .where('lastSeenAt', 'is', null)
+        // Dogy runs this one: it waits for its first call.
+        .where('runsIn', '=', 'externo')
         .where('createdAt', '<', new Date(Date.now() - DAY_MS))
         .where((eb) =>
           eb.not(

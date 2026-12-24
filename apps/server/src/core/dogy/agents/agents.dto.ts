@@ -14,6 +14,9 @@ import {
 /** Programs with ready instructions on the screen. */
 export const PROGRAMS = ['claude-code', 'codex', 'cursor', 'outro'] as const;
 
+/** 'interno': Dogy runs the agent. 'externo': a program of the person. */
+export const RUNS_IN = ['interno', 'externo'] as const;
+
 /** One line, without "@": people call the agent by it in the room. */
 const AGENT_NAME = /^[^\s@][^@\p{Cc}\p{Cf}]*$/u;
 
@@ -42,6 +45,23 @@ export class AgentPermissionsDto {
   @IsString()
   @MaxLength(1_000)
   password?: string;
+
+  /** Left out: a new agent is external, and an old one stays as it is. */
+  @IsOptional()
+  @IsIn(RUNS_IN)
+  runsIn?: (typeof RUNS_IN)[number];
+
+  // What the agent reads about itself. Left out: stays as it is.
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  purpose?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(8_000)
+  instructions?: string;
 }
 
 export class CreateAgentDto extends AgentPermissionsDto {
@@ -52,6 +72,24 @@ export class CreateAgentDto extends AgentPermissionsDto {
 export class UpdateAgentDto extends AgentPermissionsDto {
   @IsUUID()
   id: string;
+
+  /** Turns the notices off and on again, without a new secret. */
+  @IsOptional()
+  @IsBoolean()
+  autoReply?: boolean;
+}
+
+export class AgentWebhookDto {
+  @IsUUID()
+  id: string;
+
+  @IsString()
+  @MaxLength(2_000)
+  url: string;
+
+  @IsString()
+  @MaxLength(500)
+  secret: string;
 }
 
 export class AgentTokenDto {

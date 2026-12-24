@@ -76,6 +76,9 @@ import { QueueErrorLoggerService } from './queue-error-logger.service';
       name: QueueName.NOTIFICATION_QUEUE,
     }),
     BullModule.registerQueue({
+      name: QueueName.AGENT_WEBHOOK_QUEUE,
+    }),
+    BullModule.registerQueue({
       name: QueueName.INTEGRATION_QUEUE,
       defaultJobOptions: {
         removeOnComplete: true,

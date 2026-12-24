@@ -24,6 +24,7 @@ const item = (fields: Partial<WorkItem> = {}): WorkItem => {
     assigneeName: null,
     dueDate: null,
     plannedDate: null,
+    startDate: null,
     projectId: null,
     featureId: null,
     position: number * 1000,

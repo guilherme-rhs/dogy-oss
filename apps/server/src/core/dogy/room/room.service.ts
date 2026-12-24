@@ -1,12 +1,16 @@
 import {
   BadRequestException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
   PayloadTooLargeException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Interval } from '@nestjs/schedule';
+import { RedisService } from '@nestjs-labs/nestjs-ioredis';
 import { randomUUID } from 'crypto';
 import { sql } from 'kysely';
 import { InjectKysely } from 'nestjs-kysely';
@@ -21,7 +25,10 @@ import {
   SpaceCaslAction,
   SpaceCaslSubject,
 } from '../../casl/interfaces/space-ability.type';
+import { isOverLimit } from '../access-token/call-limit';
 import { asJson, containsWords, DogyService } from '../dogy.service';
+import { AgentWebhookService } from './agent-webhook.service';
+import { AgentWorkingService } from './agent-working.service';
 import { findMentions } from './mentions';
 import { MAX_BODY, MAX_REFS } from './room.dto';
 
@@ -30,11 +37,26 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_UNREAD = 99;
 
+// What one person can send. Enough for a fast conversation.
+const PERSON_PER_MINUTE = 30;
+const FILES_PER_MINUTE = 20;
+const FILE_BYTES_PER_DAY = 1024 * 1024 * 1024;
+
 // What agents can write. A person writing starts the count again.
 const AGENT_PER_MINUTE = 10;
 const AGENT_PER_HOUR = 100;
 const AGENT_TO_AGENT = 6;
 const AGENTS_ALONE = 20;
+
+/** Somebody wrote @Agent in a room. */
+export const AGENTS_CALLED = 'dogy.agents-called';
+export interface AgentsCalled {
+  spaceId: string;
+  messageId: string;
+  agentIds: string[];
+  /** Null: another agent wrote it. */
+  userId: string | null;
+}
 
 export type Author =
   | { user: User; agent?: undefined }
@@ -54,6 +76,10 @@ export class RoomService {
     private readonly spaceAbility: SpaceAbilityFactory,
     private readonly storage: StorageService,
     private readonly ws: WsService,
+    private readonly working: AgentWorkingService,
+    private readonly webhook: AgentWebhookService,
+    private readonly events: EventEmitter2,
+    private readonly redis: RedisService,
   ) {}
 
   // Access
@@ -180,7 +206,12 @@ export class RoomService {
           .where('workspaceId', '=', user.workspaceId)
           .where('deletedAt', 'is', null)
           // Created, but its program never got here: nobody would answer.
-          .where('lastSeenAt', 'is not', null)
+          .where((eb) =>
+            eb.or([
+              eb('lastSeenAt', 'is not', null),
+              eb('runsIn', '=', 'interno'),
+            ]),
+          )
           .where(
             'ownerId',
             'in',
@@ -192,10 +223,15 @@ export class RoomService {
           .orderBy('name')
           .execute()
       : [];
+    const working = await this.working.list(
+      spaceId,
+      agents.filter(({ isOff }) => !isOff).map(({ id }) => id),
+    );
     return {
       people,
       agents: agents.map(({ ownerId, ...agent }) => ({
         ...agent,
+        working: working.get(agent.id) ?? null,
         ownerName: people.find(({ id }) => id === ownerId)?.name ?? null,
         isMine: ownerId === user.id,
       })),
@@ -298,7 +334,7 @@ export class RoomService {
   ) {
     if (rows.length === 0) return [];
     const ids = rows.map(({ id }) => id);
-    const [refs, files, mentions, decisions] = await Promise.all([
+    const [refs, files, mentions, calls, decisions] = await Promise.all([
       this.dogy.describeRefs(
         rows.flatMap((row) => row.refs),
         user,
@@ -314,6 +350,13 @@ export class RoomService {
         .select('messageId')
         .where('messageId', 'in', ids)
         .where('userId', '=', user.id)
+        .execute(),
+      this.db
+        .selectFrom('dogyRoomMentions as mention')
+        .innerJoin('dogyAgents as agent', 'agent.id', 'mention.agentId')
+        .select(['mention.messageId', 'agent.name', 'mention.seenAt'])
+        .where('mention.messageId', 'in', ids)
+        .orderBy('agent.name')
         .execute(),
       this.decisions(
         rows.map(({ decisionId }) => decisionId).filter(Boolean),
@@ -354,6 +397,10 @@ export class RoomService {
           .filter(({ messageId }) => messageId === row.id)
           .map(({ messageId: _, ...file }) => file),
         callsMe: mentions.some(({ messageId }) => messageId === row.id),
+        // The agents that it calls, and when each one read it.
+        calls: calls
+          .filter(({ messageId }) => messageId === row.id)
+          .map(({ name, seenAt }) => ({ name, seenAt })),
         decision: decisions.find(({ id }) => id === row.decisionId) ?? null,
         createdAt: row.createdAt,
         isDeleted: row.deletedAt !== null,
@@ -450,6 +497,9 @@ export class RoomService {
     if (!body && !input.refs?.length && !fileIds.length) {
       throw new BadRequestException('Escreva alguma coisa.');
     }
+    if (!author.agent) {
+      await this.limitPerson('room-message', user, PERSON_PER_MINUTE);
+    }
     const refs = await this.checkRefs(input.refs ?? [], spaceId, user);
     const { people, agents } = await this.members(user, spaceId);
     const called = findMentions(body, [
@@ -497,7 +547,20 @@ export class RoomService {
       }
       return message.id;
     });
+    if (author.agent) await this.working.stop(spaceId, author.agent.id);
     this.announce(spaceId);
+    const agentIds = called
+      .filter(({ isAgent }) => isAgent)
+      .map((agent) => agent.id);
+    if (agentIds.length > 0) {
+      this.webhook.call(spaceId, id, agentIds);
+      this.events.emit(AGENTS_CALLED, {
+        spaceId,
+        messageId: id,
+        agentIds,
+        userId: author.agent ? null : user.id,
+      } satisfies AgentsCalled);
+    }
     return {
       id,
       called: called.map(({ name }) => name),
@@ -528,6 +591,30 @@ export class RoomService {
   }
 
   /** Stops a flood, and two agents that answer each other without an end. */
+  private async limitPerson(kind: string, user: User, perMinute: number) {
+    if (await isOverLimit(this.redis, kind, user.id, perMinute)) {
+      throw new HttpException(
+        `Você passou de ${perMinute} por minuto. Espere um pouco e tente de novo.`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
+  private async assertRoomForFile(user: User, bytes: number) {
+    const { used } = await this.db
+      .selectFrom('dogyRoomFiles')
+      .select(sql<string>`coalesce(sum(size), 0)`.as('used'))
+      .where('userId', '=', user.id)
+      .where('createdAt', '>', new Date(Date.now() - DAY_MS))
+      .executeTakeFirstOrThrow();
+    if (Number(used) + bytes > FILE_BYTES_PER_DAY) {
+      throw new HttpException(
+        'Você passou de 1 GB de anexos em 24 horas. Tente de novo mais tarde.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
   private async limitAgent(
     trx: KyselyDB,
     agentId: string,
@@ -632,6 +719,8 @@ export class RoomService {
 
   async saveFile(req: any, spaceId: string, user: User) {
     await this.assertOpen(user, spaceId);
+    await this.limitPerson('room-file', user, FILES_PER_MINUTE);
+    await this.assertRoomForFile(user, 1);
     let data: Buffer;
     let file: any;
     try {
@@ -644,6 +733,7 @@ export class RoomService {
       throw err;
     }
     if (!data?.length) throw new BadRequestException('Envie um arquivo.');
+    await this.assertRoomForFile(user, data.length);
     const mime = String(file.mimetype ?? '').split(';')[0];
     const path = `${user.workspaceId}/dogy/rooms/${spaceId}/${randomUUID()}`;
     await this.storage.upload(path, data);
@@ -758,18 +848,39 @@ export class RoomService {
     };
   }
 
+  /** Shows in the room that the agent is at work, or takes the sign away. */
+  async setWorking(
+    { user, agent }: Author,
+    spaceId: string,
+    isOn: boolean,
+    text?: string,
+  ) {
+    await this.assertOpen(user, spaceId);
+    if (isOn) await this.working.start(spaceId, agent.id, text);
+    else await this.working.stop(spaceId, agent.id);
+    this.announce(spaceId);
+  }
+
+  /** An agent that gets a call for the first time shows as working on it. */
   async markSeen(
     agentId: string,
     seen: { messageIds?: string[]; decisionIds?: string[] },
   ) {
     if (seen.messageIds?.length) {
-      await this.db
-        .updateTable('dogyRoomMentions')
+      const calls = await this.db
+        .updateTable('dogyRoomMentions as mention')
+        .from('dogyRoomMessages as message')
         .set({ seenAt: new Date() })
-        .where('agentId', '=', agentId)
-        .where('messageId', 'in', seen.messageIds)
-        .where('seenAt', 'is', null)
+        .whereRef('message.id', '=', 'mention.messageId')
+        .where('mention.agentId', '=', agentId)
+        .where('mention.messageId', 'in', seen.messageIds)
+        .where('mention.seenAt', 'is', null)
+        .returning('message.spaceId')
         .execute();
+      for (const id of new Set(calls.map(({ spaceId }) => spaceId))) {
+        await this.working.start(id, agentId);
+        this.announce(id);
+      }
     }
     if (seen.decisionIds?.length) {
       await this.db

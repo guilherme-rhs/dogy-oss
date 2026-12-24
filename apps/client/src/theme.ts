@@ -12,6 +12,7 @@ import {
   Tooltip,
   v8CssVariablesResolver,
 } from "@mantine/core";
+import i18n from "@/i18n";
 import { withDogyCssVariables } from "@/theme/css-variables";
 import { dogyThemeOverride } from "@/theme/theme-override";
 
@@ -54,7 +55,7 @@ const dogyTheme = createTheme({
     red,
   },
   primaryColor: "blue",
-  defaultRadius: 'sm',
+  defaultRadius: "sm",
   components: {
     Portal: Portal.extend({
       defaultProps: { target: sharedPortalNode },
@@ -64,6 +65,13 @@ const dogyTheme = createTheme({
         events: { hover: true, focus: true, touch: false },
       },
     }),
+    // Without a name, a screen reader only says "button" for the X.
+    // A function, so the name follows the language in use.
+    Modal: {
+      defaultProps: () => ({
+        closeButtonProps: { "aria-label": i18n.t("Close") },
+      }),
+    },
     // Lets a diagonal move to a submenu's lower options cross the next submenu row without opening it.
     MenuSub: MenuSub.extend({
       defaultProps: { openDelay: 120 },

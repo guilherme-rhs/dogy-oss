@@ -50,7 +50,7 @@ Want to look before you install? [Open the demo](https://dogy-demo-production.up
 | --- | --- |
 | **Documents** | Pages and subpages per space, with the Docmost editor, version history and Tech and Non-tech versions of each document. Imports and exports HTML and Markdown. Each page has a color (automatic by type, or picked), which its subpages inherit. |
 | **Home** | What to do now across all your spaces: late, due today or stalled tasks, meeting suggestions to review, the next 7 days, projects and recent pages. |
-| **Work items** | Items (story, task, bug, idea) on a kanban board, a list or a Gantt chart, with priority, due date and assignee. |
+| **Work items** | Items (story, task, bug, idea) on a kanban board, a list or a Gantt chart, with priority, planned start, due date and assignee. The Gantt chart shows 1 to 6 months. |
 | **Projects** | Each project with its modules, progress and documents. The icon can be one from the list or your own picture. |
 | **Meetings** | Record the call or attach the audio, transcribe it or import the transcript (txt, vtt, srt), review the suggested tasks, and create a task from a line. |
 | **Brain** | A map of the links between documents, tasks, meetings and contexts, per space or all together. |

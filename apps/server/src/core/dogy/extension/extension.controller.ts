@@ -132,12 +132,12 @@ export class ExtensionController {
         throw new ForbiddenException('Este espaço está fora da ligação.');
       }
       const result = await work();
-      await this.tokens.recordUse(tokenId, action, 'ok');
+      await this.tokens.recordUse({ tokenId }, action, 'ok');
       return result;
     } catch (err) {
       const isRefused = err instanceof ForbiddenException;
       await this.tokens.recordUse(
-        tokenId,
+        { tokenId },
         action,
         isRefused ? 'recusado' : 'erro',
       );

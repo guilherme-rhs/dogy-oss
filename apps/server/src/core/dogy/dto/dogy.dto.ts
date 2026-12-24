@@ -17,6 +17,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { OmitType, PartialType } from '@nestjs/mapped-types';
+import { SEARCH_QUERY_MAX_LENGTH } from '../../search/dto/search.dto';
 
 const ITEM_TYPES = ['tarefa', 'historia', 'bug', 'ideia', 'melhoria'];
 const ITEM_STATUSES = ['a_fazer', 'fazendo', 'revisao', 'feito'];
@@ -33,6 +34,21 @@ export class SpaceFilterDto {
   @IsOptional()
   @IsUUID()
   spaceId?: string;
+}
+
+export class SearchItemsDto extends SpaceFilterDto {
+  @IsString()
+  @MaxLength(SEARCH_QUERY_MAX_LENGTH)
+  query: string;
+
+  @IsOptional()
+  @IsBoolean()
+  titleOnly?: boolean;
+
+  /** Without a space, archived ones stay out unless this is set. */
+  @IsOptional()
+  @IsBoolean()
+  includeArchived?: boolean;
 }
 
 export class OverviewActivityDto {
@@ -88,6 +104,12 @@ export class CreateItemDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   @IsISO8601({ strict: true })
   plannedDate?: string | null;
+
+  /** The day the work is planned to start. Never after the due date. */
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsISO8601({ strict: true })
+  startDate?: string | null;
 
   @IsOptional()
   @IsUUID()

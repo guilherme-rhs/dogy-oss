@@ -1,3 +1,4 @@
+import { groupName } from "@/features/group/group-name";
 import {
   useDeleteGroupMutation,
   useGroupQuery,
@@ -70,7 +71,7 @@ export default function GroupActionMenu(props: GroupActionMenuProps = {}) {
               <ActionIcon
                 variant="subtle"
                 color="gray"
-                aria-label={t("Group actions for {{name}}", { name: group.name })}
+                aria-label={t("Group actions for {{name}}", { name: groupName(group.name, t) })}
               >
                 <IconDots size={20} stroke={2} />
               </ActionIcon>

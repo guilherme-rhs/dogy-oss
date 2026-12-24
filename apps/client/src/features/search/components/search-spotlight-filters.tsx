@@ -48,7 +48,7 @@ export function SearchSpotlightFilters({
   const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(
     spaceId || null
   );
-  const [contentType, setContentType] = useState<string | null>("page");
+  const [contentType, setContentType] = useState<string>("all");
   const [selectedCreatorId, setSelectedCreatorId] = useState<string | null>(null);
   const [selectedCreatorName, setSelectedCreatorName] = useState<string | null>(
     null
@@ -73,7 +73,9 @@ export function SearchSpotlightFilters({
   const spaceArchived = !!selectedSpaceData?.archivedAt;
 
   const contentTypeOptions = [
+    { value: "all", label: t("All") },
     { value: "page", label: t("Pages") },
+    { value: "task", label: t("Tasks") },
   ];
 
   useEffect(() => {
@@ -123,18 +125,21 @@ export function SearchSpotlightFilters({
   const handleChangeContentType = (value: string) => {
     setContentType(value);
 
-    if (value === "attachment") {
+    // A task has no label, and its creator is not a filter.
+    if (value === "task") {
       setSelectedLabelIds([]);
+      setSelectedCreatorId(null);
+      setSelectedCreatorName(null);
     }
   };
 
   const onDemandFilters = [
-    { key: "creator", label: t("Created by"), icon: IconUser, available: true },
+    { key: "creator", label: t("Created by"), icon: IconUser, available: contentType !== "task" },
     {
       key: "labels",
       label: t("Labels"),
       icon: IconTag,
-      available: contentType !== "attachment",
+      available: contentType !== "task",
     },
   ];
 
@@ -142,7 +147,7 @@ export function SearchSpotlightFilters({
     if (openedFilter === key) return true;
     if (key === "creator") return !!selectedCreatorId;
     if (key === "labels")
-      return contentType !== "attachment" && selectedLabelIds.length > 0;
+      return contentType !== "task" && selectedLabelIds.length > 0;
     return false;
   };
 
@@ -202,9 +207,7 @@ export function SearchSpotlightFilters({
             className={classes.filterButton}
             fw={500}
           >
-            {contentType
-              ? `${t("Type")}: ${contentTypeOptions.find((opt) => opt.value === contentType)?.label || t(contentType === "page" ? "Pages" : "Attachments")}`
-              : t("Type")}
+            {`${t("Type")}: ${contentTypeOptions.find((opt) => opt.value === contentType)?.label}`}
           </Button>
         </Menu.Target>
         <Menu.Dropdown>

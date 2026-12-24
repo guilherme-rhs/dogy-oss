@@ -97,7 +97,7 @@ describe('McpController', () => {
     );
     expect(reply.body.result.isError).toBe(true);
     expect(tokens.recordUse).toHaveBeenCalledWith(
-      't',
+      access,
       'criar_pagina',
       'recusado',
     );

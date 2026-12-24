@@ -17,7 +17,9 @@ import { IdDto } from '../dto/dogy.dto';
 import { DogyService } from '../dogy.service';
 import { isMcpEnabled } from '../mcp/mcp-enabled';
 import {
+  AgentPermissionsDto,
   AgentTokenDto,
+  AgentWebhookDto,
   ApproveSignInDto,
   CreateAgentDto,
   SignInRequestDto,
@@ -53,6 +55,22 @@ export class AgentsController {
       isMcpEnabled: isMcpEnabled((req.raw as any).workspace),
       now: new Date(),
     };
+  }
+
+  /** One that Dogy runs needs no token. */
+  @HttpCode(HttpStatus.OK)
+  @Post('create-internal')
+  async createInternal(
+    @Body() dto: AgentPermissionsDto,
+    @AuthUser() user: User,
+    @Req() req: FastifyRequest,
+  ) {
+    const { id } = await this.agents.create(
+      { ...dto, program: 'claude-code', runsIn: 'interno' },
+      user,
+      sessionOf(req),
+    );
+    return { id };
   }
 
   @HttpCode(HttpStatus.OK)
@@ -128,6 +146,18 @@ export class AgentsController {
   @Post('wake-key/remove')
   removeWakeKey(@Body() dto: IdDto, @AuthUser() user: User) {
     return this.agents.removeWakeKey(dto.id, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('webhook/save')
+  saveWebhook(@Body() dto: AgentWebhookDto, @AuthUser() user: User) {
+    return this.agents.saveWebhook(dto, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('webhook/remove')
+  removeWebhook(@Body() dto: IdDto, @AuthUser() user: User) {
+    return this.agents.removeWebhook(dto.id, user);
   }
 
   // The screen that the program opens in the browser.

@@ -7,7 +7,7 @@ const item = (fields: Partial<WorkItem>): WorkItem => ({
   id: "task", number: 1, title: "Trabalho", description: null, position: 0,
   spaceId: "space", spaceSlug: "space", spaceName: "Espaço", isExample: false,
   status: "a_fazer", priority: "media", type: "tarefa", dueDate: null,
-  assigneeName: "Ana", plannedDate: null, projectId: "p", featureId: null,
+  assigneeName: "Ana", plannedDate: null, startDate: null, projectId: "p", featureId: null,
   ...fields,
 });
 const projects = [{ id: "p", name: "Produto" }] as Project[];

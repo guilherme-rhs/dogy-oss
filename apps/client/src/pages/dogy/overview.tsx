@@ -94,8 +94,8 @@ export default function Overview() {
       const text = String(value);
       return '"' + (/^\s*[=+@-]/.test(text) ? "'" : "") + text.replaceAll('"', '""') + '"';
     };
-    const rows = [["Nº", "Tarefa", "Responsável", "Status", "Prazo"], ...scoped.map((item) =>
-      [item.number, item.title, item.assigneeName ?? "", BOARD_COLUMNS.find(({ value }) => value === columnOf(item))?.label ?? "", item.dueDate ?? ""])];
+    const rows = [["Nº", "Tarefa", "Responsável", "Status", "Início planejado", "Prazo"], ...scoped.map((item) =>
+      [item.number, item.title, item.assigneeName ?? "", BOARD_COLUMNS.find(({ value }) => value === columnOf(item))?.label ?? "", item.startDate ?? "", item.dueDate ?? ""])];
     const url = URL.createObjectURL(new Blob(["\ufeff" + rows.map((row) => row.map(escape).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;

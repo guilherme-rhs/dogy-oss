@@ -16,6 +16,7 @@ import React from "react";
 import { IconDots, IconTrash } from "@tabler/icons-react";
 import { modals } from "@mantine/modals";
 import { CustomAvatar } from "@/components/ui/custom-avatar.tsx";
+import { EmailText } from "@/components/ui/email-text";
 import { StatusPill } from "@/components/ui/status-pill";
 import useUserRole from "@/hooks/use-user-role.tsx";
 import { useTranslation } from "react-i18next";
@@ -85,7 +86,7 @@ export default function GroupMembersList() {
                         avatarUrl={user.avatarUrl}
                         name={user.name}
                       />
-                      <div>
+                      <div style={{ minWidth: 0 }}>
                         {user.deactivatedAt && !isAdmin ? (
                           <Text fz="sm" fw={500} lineClamp={1}>
                             {user.name}
@@ -105,7 +106,7 @@ export default function GroupMembersList() {
                           </Anchor>
                         )}
                         <Text fz="xs" c="dimmed">
-                          {user.email}
+                          <EmailText>{user.email}</EmailText>
                         </Text>
                       </div>
                     </Group>

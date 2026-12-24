@@ -6,7 +6,7 @@ import { BOARD_COLUMNS, columnOf } from "./board-columns";
 /** The person filter value for items with nobody responsible. */
 export const NOBODY = "__ninguem__";
 
-export type SortBy = "manual" | "priority" | "plannedDate" | "dueDate" | "status" | "assignee";
+export type SortBy = "manual" | "priority" | "plannedDate" | "startDate" | "dueDate" | "status" | "assignee";
 
 export interface WorkFilters {
   search: string;
@@ -81,6 +81,8 @@ export function sortItems(
         return PRIORITY_RANK[item.priority];
       case "plannedDate":
         return item.plannedDate;
+      case "startDate":
+        return item.startDate;
       case "dueDate":
         return item.dueDate;
       case "status":

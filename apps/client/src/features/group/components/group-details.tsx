@@ -5,6 +5,7 @@ import AddGroupMemberModal from "@/features/group/components/add-group-member-mo
 import React from "react";
 import { useDisclosure } from "@mantine/hooks";
 import EditGroupModal from "@/features/group/components/edit-group-modal.tsx";
+import { groupName } from "@/features/group/group-name";
 import GroupActionMenu from "@/features/group/components/group-action-menu.tsx";
 import useUserRole from "@/hooks/use-user-role.tsx";
 import { useTranslation } from "react-i18next";
@@ -14,13 +15,14 @@ export default function GroupDetails() {
   const { data: group, isLoading } = useGroupQuery(groupId);
   const [opened, { open, close }] = useDisclosure(false);
   const { isAdmin } = useUserRole();
+  const { t } = useTranslation();
 
   return (
     <>
       {group && (
         <div>
           {/* Todo: back navigation */}
-          <Title order={4}>{group.name}</Title>
+          <Title order={4}>{groupName(group.name, t)}</Title>
           <Text c="dimmed">{group.description}</Text>
 
           <Group my="md" justify="flex-end">

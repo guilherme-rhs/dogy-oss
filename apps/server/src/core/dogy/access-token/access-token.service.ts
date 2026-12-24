@@ -246,6 +246,26 @@ export class AccessTokenService implements OnApplicationBootstrap {
     );
   }
 
+  /** What an agent that Dogy itself runs reaches at this moment. */
+  async accessOfAgent(agentId: string): Promise<TokenAccess | null> {
+    const agent = await this.db
+      .selectFrom('dogyAgents')
+      .select(['id', 'ownerId', 'workspaceId'])
+      .where('id', '=', agentId)
+      .executeTakeFirst();
+    if (!agent) return null;
+    return this.accessOf(
+      {
+        id: '',
+        userId: agent.ownerId,
+        canWrite: false,
+        spaceIds: null,
+        agentId: agent.id,
+      },
+      agent.workspaceId,
+    );
+  }
+
   private validTokens() {
     return this.db
       .selectFrom('dogyAccessTokens')
@@ -326,14 +346,26 @@ export class AccessTokenService implements OnApplicationBootstrap {
   }
 
   /** Keeps which tool ran and when, not what was read or written. */
-  async recordUse(tokenId: string, action: string, outcome: UseOutcome) {
+  async recordUse(
+    { tokenId, agent }: Pick<TokenAccess, 'tokenId' | 'agent'>,
+    action: string,
+    outcome: UseOutcome,
+  ) {
     try {
       await this.db
         .insertInto('dogyAccessTokenUses')
-        .values({ tokenId, action, outcome })
+        .values({
+          tokenId: tokenId || null,
+          agentId: tokenId ? null : agent.id,
+          action,
+          outcome,
+        })
         .execute();
     } catch (err) {
-      this.logger.error(`Could not record the use of token ${tokenId}`, err);
+      this.logger.error(
+        `Could not record the use of ${tokenId || agent?.id}`,
+        err,
+      );
     }
   }
 }

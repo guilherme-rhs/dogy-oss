@@ -16,12 +16,13 @@ import {
 import { modals } from "@mantine/modals";
 import {
   IconBell,
+  IconBolt,
   IconCheck,
   IconDots,
   IconHistory,
   IconKey,
   IconLock,
-  IconPencil,
+  IconId,
   IconPlug,
   IconPlugOff,
   IconPlus,
@@ -52,77 +53,14 @@ import {
   useNewAgentToken,
   useRemoveAgent,
   useSwitchAgent,
-  useUpdateAgent,
 } from "./agents-api";
+import { SpecModal } from "./agent-spec";
+import { AutoReplyModal, ReplyStatus, webhookProblem } from "./auto-reply";
 import { ConnectAgent } from "./connect-agent";
-import {
-  PermissionFields,
-  type PermissionValues,
-  toPermissions,
-  usePermissionForm,
-} from "./permission-fields";
+import { useEngine } from "./engine-api";
+import { EnginePanel, engineProblem } from "./engine-panel";
+import { NewInternalAgent } from "./new-internal-agent";
 import classes from "./agents.module.css";
-
-/** The same rule as the server: the password is for what the agent gains. */
-export const gainsAccess = (agent: Agent, values: PermissionValues) => {
-  const { canCreate, canEdit, scope, spaceIds } = values;
-  return (
-    (canCreate && !agent.canCreate) ||
-    (canEdit && !agent.canEdit) ||
-    (agent.spaceIds !== null &&
-      (scope === "all" || spaceIds.some((id) => !agent.spaceIds.includes(id))))
-  );
-};
-
-function EditModal({
-  agent,
-  spaces,
-  onClose,
-}: {
-  agent: Agent;
-  spaces: AgentSpace[];
-  onClose: () => void;
-}) {
-  const update = useUpdateAgent();
-  const gains = (values: PermissionValues) => gainsAccess(agent, values);
-  const known = new Set(spaces.map(({ id }) => id));
-  const form = usePermissionForm(
-    {
-      name: agent.name,
-      canCreate: agent.canCreate,
-      canEdit: agent.canEdit,
-      scope: agent.spaceIds ? "some" : "all",
-      spaceIds: agent.spaceIds?.filter((id) => known.has(id)) ?? [],
-    },
-    gains,
-  );
-  return (
-    <Modal opened onClose={onClose} title={`Editar ${agent.name}`}>
-      <form
-        onSubmit={form.onSubmit((values) =>
-          update.mutate(
-            { id: agent.id, ...toPermissions(values) },
-            { onSuccess: onClose },
-          ),
-        )}
-      >
-        <PermissionFields
-          form={form}
-          spaces={spaces}
-          askPassword={gains(form.values)}
-        />
-        <ModalFooter>
-          <Button variant="default" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button type="submit" loading={update.isPending}>
-            Salvar
-          </Button>
-        </ModalFooter>
-      </form>
-    </Modal>
-  );
-}
 
 function UsesModal({ agent, onClose }: { agent: Agent; onClose: () => void }) {
   const { data: uses } = useAgentUses(agent.id);
@@ -345,10 +283,14 @@ function AgentRow({
 }) {
   const switchAgent = useSwitchAgent();
   const removeAgent = useRemoveAgent();
-  const [open, setOpen] = useState<"edit" | "uses" | "token" | "wake" | null>(
-    null,
-  );
+  const [open, setOpen] = useState<
+    "spec" | "reply" | "uses" | "token" | "wake" | null
+  >(null);
   const isOff = !!agent.disabledAt;
+  const isInternal = agent.runsIn === "interno";
+  const { data: engine } = useEngine();
+  // The engine of another person is not known here.
+  const stopped = isInternal && agent.isMine ? engineProblem(engine) : null;
   const names = spaces
     .filter(({ id }) => agent.spaceIds?.includes(id))
     .map(({ name }) => name);
@@ -388,9 +330,10 @@ function AgentRow({
             {agent.name}
           </Text>
           <Text size="xs" c="dimmed">
-            {PROGRAMS[agent.program]}
+            {isInternal ? "Dentro do Dogy" : PROGRAMS[agent.program]}
             {!agent.isMine && ` · em nome de ${agent.ownerName}`}
           </Text>
+          {agent.purpose && <Text size="xs">{agent.purpose}</Text>}
         </div>
       </div>
       <div className={classes.chips} role="group" aria-label="Pode">
@@ -419,11 +362,26 @@ function AgentRow({
         <Text size="sm">
           {agent.lastSeenAt
             ? firstUpper(timeAgo(new Date(agent.lastSeenAt)))
-            : "Nunca conectou"}
+            : isInternal
+              ? "Ainda não trabalhou"
+              : "Nunca conectou"}
         </Text>
         <Text size="xs" c="dimmed">
-          {isOff ? "Desligado" : agent.hasConnection ? "Ligado" : "Sem conexão"}
+          {isOff
+            ? "Desligado"
+            : agent.hasConnection || isInternal
+              ? "Ligado"
+              : "Sem conexão"}
         </Text>
+        {!isOff &&
+          (stopped ? (
+            <Text size="xs">{stopped}</Text>
+          ) : (
+            <ReplyStatus agent={agent} />
+          ))}
+        {!isOff && webhookProblem(agent) && (
+          <Text size="xs">Último aviso falhou</Text>
+        )}
       </div>
       <Group gap="xs" wrap="nowrap" justify="flex-end">
         {isOff ? (
@@ -454,7 +412,7 @@ function AgentRow({
           </Button>
         )}
         {agent.isMine && (
-          <Menu position="bottom-end" width={210}>
+          <Menu position="bottom-end" width={250}>
             <Menu.Target>
               <ActionIcon
                 variant="subtle"
@@ -467,18 +425,28 @@ function AgentRow({
             </Menu.Target>
             <Menu.Dropdown>
               <Menu.Item
-                leftSection={<IconPencil size={16} />}
-                onClick={() => setOpen("edit")}
+                leftSection={<IconId size={16} />}
+                onClick={() => setOpen("spec")}
               >
-                Editar
+                Ficha do agente
               </Menu.Item>
+              {!isInternal && (
+                <Menu.Item
+                  leftSection={<IconBolt size={16} />}
+                  onClick={() => setOpen("reply")}
+                >
+                  {agent.hasWebhook
+                    ? "Resposta automática"
+                    : "Ativar resposta automática"}
+                </Menu.Item>
+              )}
               <Menu.Item
                 leftSection={<IconHistory size={16} />}
                 onClick={() => setOpen("uses")}
               >
                 Ver atividade
               </Menu.Item>
-              {!isOff && (
+              {!isOff && !isInternal && (
                 <Menu.Item
                   leftSection={<IconKey size={16} />}
                   onClick={() => setOpen("token")}
@@ -486,7 +454,7 @@ function AgentRow({
                   Novo token
                 </Menu.Item>
               )}
-              {!isOff && agent.program === "claude-code" && (
+              {!isOff && !isInternal && agent.program === "claude-code" && (
                 <Menu.Item
                   leftSection={<IconBell size={16} />}
                   onClick={() => setOpen("wake")}
@@ -506,12 +474,15 @@ function AgentRow({
           </Menu>
         )}
       </Group>
-      {open === "edit" && (
-        <EditModal
+      {open === "spec" && (
+        <SpecModal
           agent={agent}
           spaces={spaces}
           onClose={() => setOpen(null)}
         />
+      )}
+      {open === "reply" && (
+        <AutoReplyModal agent={agent} onClose={() => setOpen(null)} />
       )}
       {open === "uses" && (
         <UsesModal agent={agent} onClose={() => setOpen(null)} />
@@ -533,14 +504,26 @@ function AgentRow({
 export function AgentsPanel() {
   const { data: list, isError } = useAgents();
   const [isConnecting, setIsConnecting] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [newId, setNewId] = useState<string>();
+  const newAgent = list?.agents.find(({ id }) => id === newId);
   const hasAgents = !!list?.agents.length;
-  const connectButton = (
-    <Button
-      leftSection={<IconPlus size={16} />}
-      onClick={() => setIsConnecting(true)}
-    >
-      Conectar agente
-    </Button>
+  const buttons = (
+    <Group gap="xs">
+      <Button
+        leftSection={<IconPlus size={16} />}
+        onClick={() => setIsCreating(true)}
+      >
+        Criar agente
+      </Button>
+      <Button
+        variant="default"
+        leftSection={<IconPlug size={16} />}
+        onClick={() => setIsConnecting(true)}
+      >
+        Conectar agente
+      </Button>
+    </Group>
   );
 
   return (
@@ -550,8 +533,10 @@ export function AgentsPanel() {
           Um agente é um programa de IA que age em nome de uma pessoa. Ele só vê
           o que ela vê e só faz o que ela liberou.
         </Text>
-        {hasAgents && connectButton}
+        {hasAgents && buttons}
       </Group>
+
+      <EnginePanel />
 
       {list && !list.isMcpEnabled && <McpSwitch />}
       {isError && !list && (
@@ -564,9 +549,9 @@ export function AgentsPanel() {
         <EmptyState
           compact
           icon={IconRobot}
-          title="Nenhum agente conectado"
-          description="Conecte o Claude Code, o Codex, o Cursor ou outro programa. Você copia um comando e permite no navegador."
-          action={connectButton}
+          title="Nenhum agente"
+          description="Crie um agente que o próprio Dogy roda, ou conecte o Claude Code, o Codex, o Cursor ou outro programa."
+          action={buttons}
         />
       )}
       {hasAgents && (
@@ -602,7 +587,32 @@ export function AgentsPanel() {
         </div>
       </div>
 
-      {isConnecting && <ConnectAgent onClose={() => setIsConnecting(false)} />}
+      {isCreating && (
+        <NewInternalAgent
+          spaces={list?.spaces ?? []}
+          onClose={() => setIsCreating(false)}
+          onCreated={(id) => {
+            setIsCreating(false);
+            setNewId(id);
+          }}
+        />
+      )}
+      {isConnecting && (
+        <ConnectAgent
+          onClose={() => setIsConnecting(false)}
+          onOpenSpec={(id) => {
+            setIsConnecting(false);
+            setNewId(id);
+          }}
+        />
+      )}
+      {newAgent && (
+        <SpecModal
+          agent={newAgent}
+          spaces={list.spaces}
+          onClose={() => setNewId(undefined)}
+        />
+      )}
     </Stack>
   );
 }

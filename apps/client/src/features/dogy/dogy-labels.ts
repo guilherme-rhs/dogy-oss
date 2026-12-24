@@ -44,14 +44,17 @@ export const typeOptions = (current?: ItemType) =>
     (value) => ({ value, label: TYPES[value].label }),
   );
 
+/** Red text that reads well on the light and on the dark background. */
+export const WARNING_TEXT = "light-dark(#b42318, #ff9a91)";
+
 export const PRIORITIES: Record<
   ItemPriority,
   { label: string; color: string }
 > = {
   baixa: { label: "Baixa", color: "dimmed" },
   media: { label: "Média", color: "dimmed" },
-  alta: { label: "Alta", color: "#B42318" },
-  urgente: { label: "Urgente", color: "#B42318" },
+  alta: { label: "Alta", color: WARNING_TEXT },
+  urgente: { label: "Urgente", color: WARNING_TEXT },
 };
 
 export const ENTITIES: Record<

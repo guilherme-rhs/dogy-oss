@@ -130,7 +130,7 @@ export class SessionService {
       }
 
       if (os) {
-        return browser ? `${browser} on ${os}` : os;
+        return browser ? `${browser} · ${os}` : os;
       }
 
       return browser || null;

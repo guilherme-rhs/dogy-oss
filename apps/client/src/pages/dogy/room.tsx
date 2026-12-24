@@ -45,6 +45,7 @@ import {
   useToggleRoom,
 } from "@/features/dogy/room/room-api";
 import { RoomSide } from "@/features/dogy/room/room-side";
+import { WorkingLine } from "@/features/dogy/room/working-line";
 import { useCurrentSpace } from "@/features/dogy/space-modules";
 import board from "@/features/dogy/dogy.module.css";
 import classes from "@/features/dogy/room/room.module.css";
@@ -100,7 +101,7 @@ export default function RoomPage() {
   const { data: rooms, isError, refetch } = useRooms();
   const room = rooms?.find((one) => one.spaceId === spaceId);
   const isOn = !!room?.enabled;
-  const { data: members } = useRoomMembers(spaceId, isOn);
+  const { data: members, dataUpdatedAt } = useRoomMembers(spaceId, isOn);
   const [searchText, setSearchText] = useState<string>();
   const [debounced] = useDebouncedValue(searchText?.trim() ?? "", 300);
   const search = debounced.length >= 2 ? debounced : "";
@@ -338,6 +339,7 @@ export default function RoomPage() {
             )}
           </ul>
         </div>
+        <WorkingLine agents={agents} readAt={dataUpdatedAt} />
         <Composer spaceId={spaceId} members={members} />
       </section>
       <aside className={classes.side} aria-label="Quem está na Sala">

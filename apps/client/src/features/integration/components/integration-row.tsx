@@ -27,7 +27,7 @@ export default function IntegrationRow({
     <IntegrationRowLayout
       icon={getIntegrationIcon(definition.type, 28)}
       name={definition.name}
-      description={definition.description}
+      description={t(definition.description)}
       actions={
         isInstalled ? (
           <Button

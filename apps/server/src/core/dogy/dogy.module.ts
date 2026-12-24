@@ -12,11 +12,16 @@ import { OauthController } from './agents/oauth.controller';
 import { OauthService } from './agents/oauth.service';
 import { DogyController } from './dogy.controller';
 import { DogyService } from './dogy.service';
+import { EngineController } from './engine/engine.controller';
+import { EngineService } from './engine/engine.service';
+import { EngineSettingsService } from './engine/engine-settings.service';
 import { ExtensionController } from './extension/extension.controller';
 import { McpPagesService } from './mcp/mcp-pages.service';
 import { McpToolsService } from './mcp/mcp-tools.service';
 import { McpController } from './mcp/mcp.controller';
 import { AgentWaitService } from './room/agent-wait.service';
+import { AgentWebhookService } from './room/agent-webhook.service';
+import { AgentWorkingService } from './room/agent-working.service';
 import { DecisionsService } from './room/decisions.service';
 import { RoomController } from './room/room.controller';
 import { RoomService } from './room/room.service';
@@ -38,6 +43,7 @@ import { TranscriptionSettingsService } from './transcription/transcription-sett
     OauthController,
     RoomController,
     WakeController,
+    EngineController,
   ],
   providers: [
     DogyService,
@@ -52,7 +58,11 @@ import { TranscriptionSettingsService } from './transcription/transcription-sett
     RoomService,
     DecisionsService,
     AgentWaitService,
+    AgentWebhookService,
+    AgentWorkingService,
     RoomToolsService,
+    EngineSettingsService,
+    EngineService,
   ],
 })
 export class DogyModule {}

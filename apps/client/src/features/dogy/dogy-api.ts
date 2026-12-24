@@ -7,6 +7,7 @@ import {
 import { isAxiosError } from "axios";
 import { notifications } from "@mantine/notifications";
 import api from "@/lib/api-client";
+import { serverMessage } from "./server-message";
 
 export type EntityType = "doc" | "task" | "meeting" | "context";
 export type ItemStatus =
@@ -37,6 +38,8 @@ export interface WorkItem extends InSpace {
   dueDate: string | null;
   /** With it, a card to do is "Planejado"; without, "Não planejado". */
   plannedDate: string | null;
+  /** The day the work is planned to start. Never after the due date. */
+  startDate: string | null;
   completedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
@@ -44,6 +47,16 @@ export interface WorkItem extends InSpace {
   featureId: string | null;
   position: number;
   isExample: boolean;
+}
+
+/** What an agent changed in a task, with the values before and after. */
+export interface ItemChange {
+  id: string;
+  author: string;
+  before: Record<string, string | null>;
+  after: Record<string, string | null>;
+  createdAt: string;
+  undoneAt: string | null;
 }
 
 export interface Progress {
@@ -273,6 +286,17 @@ export const useItems = (spaceId?: string) =>
     queryFn: () => post<WorkItem[]>("items", { spaceId }),
   });
 
+/** The tasks with all the words, for the search box. */
+export const useSearchItems = (
+  params: { query: string; spaceId?: string; titleOnly?: boolean; includeArchived?: boolean },
+  enabled: boolean,
+) =>
+  useQuery({
+    queryKey: ["dogy", "items-search", params],
+    queryFn: () => post<WorkItem[]>("items/search", params),
+    enabled: enabled && !!params.query.trim(),
+  });
+
 /** The active spaces where the user can create and change things. */
 export const useEditableSpaces = () =>
   useQuery({
@@ -448,6 +472,19 @@ export const useUpdateItem = () =>
     (input: Partial<WorkItemInput> & { id: string }) =>
       post<WorkItem>("items/update", input),
     "Não foi possível salvar a tarefa.",
+  );
+
+export const useAgentChanges = (itemId: string) =>
+  useQuery({
+    queryKey: ["dogy", "agent-changes", itemId],
+    queryFn: () => post<ItemChange[]>("items/agent-changes", { id: itemId }),
+  });
+
+export const useUndoAgentChange = () =>
+  useDogyMutation(
+    (id: string) => post<WorkItem>("items/undo-agent-change", { id }),
+    "Não foi possível desfazer.",
+    { getMessage: serverMessage },
   );
 
 export const useDeleteItem = () =>

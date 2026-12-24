@@ -8,8 +8,11 @@ export interface OauthClient {
 
 const MAX_URIS = 10;
 const LOOPBACK = ['localhost', '127.0.0.1', '[::1]'];
-/** Programs that open an address of their own instead of a local page. */
-const APP_SCHEMES = ['cursor:', 'vscode:', 'vscode-insiders:'];
+/**
+ * Whole addresses of programs that do not use a local page. Any extension of an
+ * editor can receive the other addresses of the same scheme.
+ */
+const APP_ADDRESSES = ['cursor://anysphere.cursor-mcp/oauth/callback'];
 
 function parse(uri: string): URL | null {
   try {
@@ -38,7 +41,7 @@ export function isAllowedRedirect(
     !url.username &&
     !url.password &&
     (isLoopback(url) ||
-      APP_SCHEMES.includes(url.protocol) ||
+      APP_ADDRESSES.includes(uri) ||
       (url.protocol === 'https:' && allowed.includes(uri)))
   );
 }

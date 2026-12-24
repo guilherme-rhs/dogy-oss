@@ -33,6 +33,7 @@ import {
   OverviewActivityDto,
   PageIdDto,
   SavePageVersionDto,
+  SearchItemsDto,
   SpaceFilterDto,
   TaskFromExcerptDto,
   UpdateItemDto,
@@ -70,6 +71,12 @@ export class DogyController {
   }
 
   @HttpCode(HttpStatus.OK)
+  @Post('items/search')
+  searchItems(@Body() dto: SearchItemsDto, @AuthUser() user: User) {
+    return this.dogy.searchItems(dto, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
   @Post('items/create')
   createItem(@Body() dto: CreateItemDto, @AuthUser() user: User) {
     return this.dogy.createItem(dto, user);
@@ -79,6 +86,18 @@ export class DogyController {
   @Post('items/update')
   updateItem(@Body() dto: UpdateItemDto, @AuthUser() user: User) {
     return this.dogy.updateItem(dto, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('items/agent-changes')
+  agentChanges(@Body() dto: IdDto, @AuthUser() user: User) {
+    return this.dogy.listAgentChanges(dto.id, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('items/undo-agent-change')
+  undoAgentChange(@Body() dto: IdDto, @AuthUser() user: User) {
+    return this.dogy.undoAgentChange(dto.id, user);
   }
 
   @HttpCode(HttpStatus.OK)

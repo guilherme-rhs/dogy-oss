@@ -1,4 +1,4 @@
-import { findMentions } from './mentions';
+import { findMentions, plainName } from './mentions';
 
 const all = [
   'Ana Lima',
@@ -26,6 +26,17 @@ describe('findMentions', () => {
     ['@@bruno @bruno', ['Bruno Costa']],
   ])('%s', (text, names) => {
     expect(called(text)).toEqual(names);
+  });
+
+  it('calls the person when an agent has the same name', () => {
+    const person = { id: 'p', name: 'Bruno Costa', isAgent: false };
+    const agent = { id: 'a', name: 'bruno costa', isAgent: true };
+    expect(findMentions('@Bruno Costa', [agent, person])).toEqual([person]);
+    expect(findMentions('@Bruno Costa', [agent])).toEqual([agent]);
+  });
+
+  it('compares names without accents, capitals or extra spaces', () => {
+    expect(plainName('  ANA   Júlia ')).toBe('ana julia');
   });
 
   it('ignores an empty name', () => {

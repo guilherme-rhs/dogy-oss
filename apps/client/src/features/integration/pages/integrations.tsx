@@ -31,9 +31,13 @@ export default function Integrations() {
         const { authorizationUrl } = await getOAuthInstallUrl({ type });
         window.location.href = authorizationUrl;
       } catch (err: any) {
+        const reason: string | undefined = err?.response?.data?.message;
         notifications.show({
-          message:
-            err?.response?.data?.message ?? t("Failed to start installation"),
+          message: reason?.startsWith("Missing environment variable")
+            ? t(
+                "This integration needs a key that is not set up on this server yet.",
+              )
+            : (reason ?? t("Failed to start installation")),
           color: "red",
         });
       }

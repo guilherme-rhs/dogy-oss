@@ -18,8 +18,51 @@ import {
   IPageSearch,
 } from "@/features/search/types/search.types";
 import DOMPurify from "dompurify";
+import type { WorkItem } from "@/features/dogy/dogy-api";
+import { EntityIcon } from "@/features/dogy/components/small-parts";
+import { taskUrl } from "@/features/dogy/home/task-row";
+import { columnLabel } from "@/features/dogy/work/board-columns";
 import { useTranslation } from "react-i18next";
 import { timeAgo } from "@/lib/time.ts";
+
+/** A task in the results. It opens in the Gestão of its space. */
+export function TaskResultItem({
+  item,
+  showSpace,
+}: {
+  item: WorkItem;
+  showSpace?: boolean;
+}) {
+  return (
+    <Spotlight.Action
+      component={Link}
+      ref={makeActionTabbable}
+      //@ts-ignore
+      to={taskUrl(item)}
+      style={{ userSelect: "none" }}
+    >
+      <Group wrap="nowrap" w="100%">
+        <Center>
+          <EntityIcon type="task" />
+        </Center>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <Group justify="space-between" wrap="nowrap" gap="xs">
+            <Text truncate>{item.title}</Text>
+            <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>
+              DOG-{item.number}
+            </Text>
+          </Group>
+          <Group gap="xs">
+            {showSpace && <Tag>{item.spaceName}</Tag>}
+            <Text size="xs" c="dimmed">
+              {columnLabel(item)}
+            </Text>
+          </Group>
+        </div>
+      </Group>
+    </Spotlight.Action>
+  );
+}
 
 interface SearchResultItemProps {
   result: IPageSearch | IAttachmentSearch;

@@ -6,10 +6,12 @@ export enum QueueName {
   HISTORY_QUEUE = '{history-queue}',
   NOTIFICATION_QUEUE = '{notification-queue}',
   INTEGRATION_QUEUE = '{integration-queue}',
+  AGENT_WEBHOOK_QUEUE = '{agent-webhook-queue}',
 }
 
 export enum QueueJob {
   SEND_EMAIL = 'send-email',
+  AGENT_CALLED = 'agent-called',
   DELETE_SPACE_ATTACHMENTS = 'delete-space-attachments',
   DELETE_PAGE_ATTACHMENTS = 'delete-page-attachments',
   DELETE_UNUSED_COVER = 'delete-unused-cover',

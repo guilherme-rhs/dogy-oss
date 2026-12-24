@@ -8,15 +8,16 @@ import { useTranslation } from "react-i18next";
 import { searchSpotlight, searchSpotlightStore } from "../constants.ts";
 import { SearchSpotlightFilters } from "./search-spotlight-filters.tsx";
 import { useUnifiedSearch } from "../hooks/use-unified-search.ts";
-import { SearchResultItem } from "./search-result-item.tsx";
-import { useAtomValue } from "jotai";
-import { workspaceAtom } from "@/features/user/atoms/current-user-atom.ts";
+import { SearchResultItem, TaskResultItem } from "./search-result-item.tsx";
+import { useSearchItems } from "@/features/dogy/dogy-api";
+
+/** With pages in the same list, only the first tasks show. */
+const TASKS_WITH_PAGES = 5;
 
 interface SearchSpotlightProps {
   spaceId?: string;
 }
 export function SearchSpotlight({ spaceId }: SearchSpotlightProps) {
-  const workspace = useAtomValue(workspaceAtom);
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [debouncedSearchQuery] = useDebouncedValue(query, 300);
@@ -29,14 +30,13 @@ export function SearchSpotlight({ spaceId }: SearchSpotlightProps) {
     titleOnly?: boolean;
     includeArchived?: boolean;
   }>({
-    contentType: "page",
+    contentType: "all",
   });
 
   // Build unified search params
   const searchParams = useMemo(() => {
     const params: any = {
       query: debouncedSearchQuery,
-      contentType: filters.contentType || "page", // Only used for frontend routing
     };
 
     // Handle space filtering - only pass spaceId if a specific space is selected
@@ -63,19 +63,34 @@ export function SearchSpotlight({ spaceId }: SearchSpotlightProps) {
     return params;
   }, [debouncedSearchQuery, filters]);
 
-  const {
-    data: searchResults,
-    isFetching,
-  } = useUnifiedSearch(searchParams);
   const isFilterBrowse =
     (filters.labelIds?.length ?? 0) > 0 ||
     !!filters.creatorId;
+  const showPages = filters.contentType !== "task";
+  // The creator and the labels are of pages.
+  const showTasks = filters.contentType !== "page" && !isFilterBrowse;
+  const pages = useUnifiedSearch(searchParams, showPages);
+  const tasks = useSearchItems(
+    {
+      query: debouncedSearchQuery,
+      spaceId: filters.spaceId ?? undefined,
+      titleOnly: filters.titleOnly,
+      includeArchived: filters.includeArchived,
+    },
+    showTasks,
+  );
+  const isFetching = pages.isFetching || tasks.isFetching;
   // while the debounce is pending the empty list is not a settled "no results"
   const isQuerySettled = query === debouncedSearchQuery;
 
   // Determine result type for rendering
 
-  const resultItems = (searchResults || []).map((result) => (
+  const taskItems = (showTasks && debouncedSearchQuery ? (tasks.data ?? []) : [])
+    .slice(0, showPages ? TASKS_WITH_PAGES : undefined)
+    .map((item) => (
+      <TaskResultItem key={item.id} item={item} showSpace={!filters.spaceId} />
+    ));
+  const pageItems = (showPages ? (pages.data ?? []) : []).map((result) => (
     <SearchResultItem
       key={result.id}
       result={result}
@@ -83,6 +98,7 @@ export function SearchSpotlight({ spaceId }: SearchSpotlightProps) {
       showSpace={!filters.spaceId}
     />
   ));
+  const resultItems = [...taskItems, ...pageItems];
 
   const handleFiltersChange = useCallback((newFilters: any) => {
     setFilters(newFilters);
@@ -146,7 +162,16 @@ export function SearchSpotlight({ spaceId }: SearchSpotlightProps) {
                   <Spotlight.Empty>{t("No results found...")}</Spotlight.Empty>
                 )}
 
-              {resultItems.length > 0 && <>{resultItems}</>}
+              {taskItems.length > 0 && (
+                <Spotlight.ActionsGroup label={t("Tasks")}>
+                  {taskItems}
+                </Spotlight.ActionsGroup>
+              )}
+              {pageItems.length > 0 && (
+                <Spotlight.ActionsGroup label={t("Pages")}>
+                  {pageItems}
+                </Spotlight.ActionsGroup>
+              )}
 
               {(query.length > 0 || isFilterBrowse) &&
                 isFetching &&

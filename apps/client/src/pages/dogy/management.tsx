@@ -15,7 +15,7 @@ import {
   Tooltip,
   UnstyledButton,
 } from "@mantine/core";
-import { useLocalStorage } from "@mantine/hooks";
+import { useLocalStorage, useMediaQuery } from "@mantine/hooks";
 import {
   IconTimeline,
   IconFilterOff,
@@ -80,6 +80,7 @@ const SORT_OPTIONS: { value: SortBy; label: string }[] = [
   { value: "manual", label: "Ordem manual" },
   { value: "priority", label: "Prioridade" },
   { value: "plannedDate", label: "Data planejada" },
+  { value: "startDate", label: "Início planejado" },
   { value: "dueDate", label: "Prazo" },
   { value: "status", label: "Status" },
   { value: "assignee", label: "Responsável" },
@@ -94,15 +95,20 @@ export default function Management() {
   const { data: items = [], isPending, isError } = useItems(space.id);
   const { data: projects = [] } = useProjects(space.id);
   const [params, setParams] = useSearchParams();
+  // Two columns of filters: the long hints do not fit.
+  const isPhone = useMediaQuery("(max-width: 47.99em)");
   const [draft, setDraft] = useState<Partial<WorkItemInput> | null>(null);
   const [view, setView] = useLocalStorage({
     key: "dogyItemsView",
     defaultValue: "quadro",
+    // Each window keeps its own view. The last choice opens next time.
+    sync: false,
   });
   const [savedFilters, setSavedFilters] = useLocalStorage<WorkFilters>({
     key: `dogyGestaoFiltros:${space.id}`,
     defaultValue: DEFAULT_FILTERS,
     getInitialValueInEffect: false,
+    sync: false,
   });
   const fromOverview = params.has("painel");
   const column = BOARD_COLUMNS.find(({ value }) => value === params.get("coluna"));
@@ -227,7 +233,7 @@ export default function Management() {
         />
         <Select
           aria-label="Filtrar por projeto"
-          placeholder="Todos os projetos"
+          placeholder={isPhone ? "Projetos" : "Todos os projetos"}
           clearable
           searchable
           w={{ base: "100%", md: 190 }}
@@ -258,7 +264,7 @@ export default function Management() {
         />
         <MultiSelect
           aria-label="Filtrar por prioridade"
-          placeholder={filters.priorities.length ? undefined : "Toda prioridade"}
+          placeholder={filters.priorities.length ? undefined : isPhone ? "Prioridade" : "Toda prioridade"}
           clearable
           w={{ base: "100%", md: 220 }}
           data={PRIORITY_OPTIONS}
@@ -267,7 +273,7 @@ export default function Management() {
         />
         <MultiSelect
           aria-label="Filtrar por responsável"
-          placeholder={filters.people.length ? undefined : "Todas as pessoas"}
+          placeholder={filters.people.length ? undefined : isPhone ? "Pessoas" : "Todas as pessoas"}
           clearable
           searchable
           w={{ base: "100%", md: 240 }}
@@ -402,6 +408,9 @@ function ItemTable({
               Projeto
             </Table.Th>
             <Table.Th w={100}>Planejada</Table.Th>
+            <Table.Th w={100} data-column="start">
+              Início
+            </Table.Th>
             <Table.Th w={100}>Prazo</Table.Th>
           </Table.Tr>
         </Table.Thead>
@@ -478,6 +487,11 @@ function ItemTable({
                 <Table.Td>
                   <Text size="sm">
                     {item.plannedDate && formatDay(item.plannedDate)}
+                  </Text>
+                </Table.Td>
+                <Table.Td data-column="start">
+                  <Text size="sm">
+                    {item.startDate && formatDay(item.startDate)}
                   </Text>
                 </Table.Td>
                 <Table.Td>

@@ -35,6 +35,7 @@ import {
   toPermissions,
   usePermissionForm,
 } from "./permission-fields";
+import { AutoReplyForm, ReplyStatus } from "./auto-reply";
 import classes from "./agents.module.css";
 
 const POLL_MS = 2_000;
@@ -237,7 +238,13 @@ function ManualToken({
   );
 }
 
-export function ConnectAgent({ onClose }: { onClose: () => void }) {
+export function ConnectAgent({
+  onClose,
+  onOpenSpec,
+}: {
+  onClose: () => void;
+  onOpenSpec: (agentId: string) => void;
+}) {
   const client = useQueryClient();
   // The clock of the server, from an answer that came after this opened.
   const [since, setSince] = useState<string>();
@@ -265,17 +272,44 @@ export function ConnectAgent({ onClose }: { onClose: () => void }) {
     }
     if (!list || !since) return <Skeleton height={220} />;
     if (connected) {
+      // The list knows what changed since the agent was found.
+      const agent =
+        list.agents.find(({ id }) => id === connected.id) ?? connected;
       return (
-        <div className={classes.waiting} data-done role="status">
-          <IconCircleCheck size={28} stroke={1.6} style={{ flex: "none" }} />
-          <div>
-            <Text fw={600}>Conectado</Text>
-            <Text size="sm">
-              {connected.name} já fala com o Dogy. Na Sala de um espaço, chame
-              com @{connected.name}.
-            </Text>
+        <Stack gap="lg">
+          <div className={classes.waiting} data-done role="status">
+            <IconCircleCheck size={28} stroke={1.6} style={{ flex: "none" }} />
+            <div>
+              <Text fw={600}>Conectado</Text>
+              <Text size="sm">
+                {agent.name} já fala com o Dogy. Na Sala de um espaço, chame com
+                @{agent.name}.
+              </Text>
+            </div>
           </div>
-        </div>
+          <div>
+            <Group gap="xs" mb="xs">
+              <Text fw={600}>Ativar resposta automática</Text>
+              <ReplyStatus agent={agent} />
+            </Group>
+            {agent.hasWebhook ? (
+              <Text size="sm">
+                Pronto. Um @{agent.name} na Sala faz o agente começar sozinho.
+              </Text>
+            ) : (
+              <AutoReplyForm agent={agent} />
+            )}
+          </div>
+          <div>
+            <Text fw={600}>Ficha do agente</Text>
+            <Text size="sm" mb="xs">
+              Diga para que ele serve e como deve trabalhar. Há modelos prontos.
+            </Text>
+            <Button variant="default" onClick={() => onOpenSpec(agent.id)}>
+              Preencher ficha
+            </Button>
+          </div>
+        </Stack>
       );
     }
     return (

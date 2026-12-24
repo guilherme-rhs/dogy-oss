@@ -39,6 +39,7 @@ import { ShareService } from '../../share/share.service';
 import { TokenAccess } from '../access-token/access-token.service';
 import { asJson, DogyService } from '../dogy.service';
 import { DecideDto } from './room.dto';
+import { AgentWorkingService } from './agent-working.service';
 import { RoomService } from './room.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -75,6 +76,7 @@ export class DecisionsService implements OnApplicationBootstrap {
   constructor(
     @InjectKysely() private readonly db: KyselyDB,
     private readonly room: RoomService,
+    private readonly working: AgentWorkingService,
     private readonly dogy: DogyService,
     private readonly pageRepo: PageRepo,
     private readonly pagePermissionRepo: PagePermissionRepo,
@@ -134,6 +136,7 @@ export class DecisionsService implements OnApplicationBootstrap {
               'assigneeName',
               'dueDate',
               'plannedDate',
+              'startDate',
               'projectId',
               'featureId',
               'spaceId',
@@ -162,7 +165,14 @@ export class DecisionsService implements OnApplicationBootstrap {
             .where('deletedAt', 'is', null)
             .executeTakeFirst();
     if (!row) return null;
-    const mark = createHash('sha256').update(JSON.stringify(row)).digest('hex');
+    // An empty start stays out, so requests from before this field still match.
+    const mark = createHash('sha256')
+      .update(
+        JSON.stringify(row, (key, value) =>
+          key === 'startDate' && value === null ? undefined : value,
+        ),
+      )
+      .digest('hex');
     return { mark, below: [] };
   }
 
@@ -270,6 +280,8 @@ export class DecisionsService implements OnApplicationBootstrap {
         .execute();
       return decision.id;
     });
+    // Now it waits for the owner.
+    await this.working.stop(spaceId, agent.id);
     this.announce(spaceId, user.id);
     return this.answer(agent.id, id);
   }

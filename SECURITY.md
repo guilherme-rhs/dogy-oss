@@ -16,7 +16,9 @@ What protects an installation:
 - An AI agent deletes or publishes only after its owner approves the request in Dogy.
 - Agents sign in only from a program on the person's computer, or from an address in `MCP_RETURN_ADDRESSES`.
 - Do not let an agent control the browser where you are signed in: it could approve in your place.
-- Text saved in a page can try to give orders to an AI. Give write access only when you need it.
+- Text saved in a page can try to give orders to an AI. Give write access only when you need it. If it
+  happens, an agent makes at most 20 edits a minute and 200 an hour, and a person can undo in the task what
+  an agent changed.
 
 ## Português
 
@@ -34,4 +36,5 @@ O que protege uma instalação:
 - Um agente de IA só apaga ou publica depois que o dono aprova o pedido no Dogy.
 - O agente só entra por um programa do computador da pessoa, ou por um endereço em `MCP_RETURN_ADDRESSES`.
 - Não dê a um agente o controle do navegador em que você está logado: ele poderia aprovar no seu lugar.
-- Um texto guardado numa página pode tentar dar ordens à IA. Dê escrita só quando precisar.
+- Um texto guardado numa página pode tentar dar ordens à IA. Dê escrita só quando precisar. Se acontecer,
+  cada agente faz até 20 edições por minuto e 200 por hora, e uma pessoa desfaz na tarefa o que ele mudou.

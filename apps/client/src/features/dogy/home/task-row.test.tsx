@@ -10,7 +10,7 @@ const item = {
   id: "t1", number: 1, title: "Conferir o estoque", description: null, position: 0,
   spaceId: "space", spaceSlug: "space", spaceName: "Loja", isExample: false,
   status: "a_fazer", priority: "media", type: "tarefa", dueDate: "2026-12-21",
-  assigneeName: null, plannedDate: null, projectId: null, featureId: null,
+  assigneeName: null, plannedDate: null, startDate: null, projectId: null, featureId: null,
   updatedAt: "2026-12-21T12:00:00",
 } as WorkItem;
 

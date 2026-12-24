@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   Anchor,
-  Avatar,
   Button,
   FileButton,
   Group,
@@ -12,7 +11,7 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { IconFileImport, IconUpload } from "@tabler/icons-react";
-import { initialsSource } from "@/components/ui/custom-avatar.tsx";
+import { CustomAvatar } from "@/components/ui/custom-avatar.tsx";
 import { Link } from "react-router-dom";
 import { notifications } from "@mantine/notifications";
 import {
@@ -100,12 +99,7 @@ export function Transcript({ meeting, playingMs, onSeek, readOnly }: Props) {
               className={classes.speech}
               data-playing={segment === playing || undefined}
             >
-              <Avatar
-                name={initialsSource(segment.speaker ?? "?")}
-                alt={segment.speaker ?? "Sem nome"}
-                color="initials"
-                size={28}
-              />
+              <CustomAvatar name={segment.speaker ?? "Sem nome"} size={28} />
               <div>
                 <Group gap="xs">
                   <Text size="sm" fw={600}>

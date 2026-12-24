@@ -4,6 +4,7 @@ import {
   useWorkspaceMembersQuery,
 } from "@/features/workspace/queries/workspace-query.ts";
 import { CustomAvatar } from "@/components/ui/custom-avatar.tsx";
+import { EmailText } from "@/components/ui/email-text";
 import { StatusPill } from "@/components/ui/status-pill";
 import React, { useState } from "react";
 import RoleSelectMenu from "@/components/ui/role-select-menu.tsx";
@@ -75,7 +76,7 @@ export default function WorkspaceMembersTable() {
           <MemberStatusFilter status={status} onChange={handleStatusChange} />
         )}
       </Group>
-      <Table.ScrollContainer minWidth={600} data-phone-hide="2">
+      <Table.ScrollContainer minWidth={600} data-phone-hide="2" data-phone-person>
         <Table highlightOnHover>
           <Table.Thead>
             <Table.Tr>
@@ -96,7 +97,7 @@ export default function WorkspaceMembersTable() {
                         avatarUrl={user.avatarUrl}
                         name={user.name}
                       />
-                      <div>
+                      <div style={{ minWidth: 0 }}>
                         {user.deletedAt ? (
                           <Text fz="sm" fw={500} lineClamp={1}>
                             {user.name}
@@ -125,7 +126,7 @@ export default function WorkspaceMembersTable() {
                                   locale,
                                 ),
                               })
-                            : user.email}
+                            : <EmailText>{user.email}</EmailText>}
                         </Text>
                       </div>
                     </Group>

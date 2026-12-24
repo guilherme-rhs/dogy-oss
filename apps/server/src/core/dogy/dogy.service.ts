@@ -34,6 +34,7 @@ import {
   MoveItemDto,
   OverviewActivityDto,
   SavePageVersionDto,
+  SearchItemsDto,
   TaskFromExcerptDto,
   UpdateItemDto,
   UpdateMeetingDto,
@@ -44,6 +45,21 @@ import { parseTranscript } from './transcription/transcript-parser';
 import type { ParsedSegment } from './transcription/transcript-parser';
 import { asLine, withoutSpeech } from './transcription/speech';
 
+/** What an agent can change in a task, and a person can put back. */
+const AGENT_FIELDS = [
+  'title',
+  'description',
+  'type',
+  'status',
+  'priority',
+  'assigneeName',
+  'dueDate',
+  'plannedDate',
+  'startDate',
+] as const;
+const CHANGE_DAYS = 90;
+const ALREADY_UNDONE = 'Esta mudança já foi desfeita.';
+
 /** A part of a list, filtered in the database. */
 export interface ListPart {
   /** Only these spaces, and only if the user is a member of them. */
@@ -51,6 +67,8 @@ export interface ListPart {
   status?: string;
   /** The row has all the words of this text, with no regard to accents. */
   text?: string;
+  /** The words must be in the title or the number. */
+  titleOnly?: boolean;
   from: number;
   size: number;
 }
@@ -337,6 +355,9 @@ export class DogyService {
           'plannedDate',
         ),
       )
+      .select(
+        sql<string | null>`to_char(start_date, 'YYYY-MM-DD')`.as('startDate'),
+      )
       .where('dogyWorkItems.workspaceId', '=', user.workspaceId)
       .where('dogyWorkItems.deletedAt', 'is', null)
       .where(
@@ -395,8 +416,29 @@ export class DogyService {
       .execute();
   }
 
+  /** The tasks for the search box. The same spaces as its pages. */
+  async searchItems(dto: SearchItemsDto, user: User) {
+    const text = dto.query.trim();
+    if (!text) return [];
+    await this.assertMember(user, dto.spaceId);
+    const spaceIds = dto.spaceId
+      ? [dto.spaceId]
+      : await this.spaceMemberRepo.getUserSpaceIds(user.id, {
+          excludeArchived: !dto.includeArchived,
+        });
+    if (spaceIds.length === 0) return [];
+    const { rows } = await this.findItems(user, {
+      spaceIds,
+      text,
+      titleOnly: dto.titleOnly,
+      from: 0,
+      size: 25,
+    });
+    return rows;
+  }
+
   /** Like listItems, but one part at a time. */
-  findItems(user: User, { status, text, ...part }: ListPart) {
+  findItems(user: User, { status, text, titleOnly, ...part }: ListPart) {
     return this.readPart(
       this.itemQuery(user)
         .where('dogyWorkItems.spaceId', 'in', part.spaceIds)
@@ -404,7 +446,9 @@ export class DogyService {
         .$if(!!text, (qb) =>
           qb.where(
             containsWords(
-              sql`concat_ws(' ', 'DOG-' || number, title, dogy_work_items.description)`,
+              titleOnly
+                ? sql`concat_ws(' ', 'DOG-' || number, title)`
+                : sql`concat_ws(' ', 'DOG-' || number, title, dogy_work_items.description)`,
               text,
             ),
           ),
@@ -464,6 +508,7 @@ export class DogyService {
     place: { projectId: string | null; featureId: string | null },
     origin?: { meetingId: string; excerpt: string | null },
   ): Promise<string> {
+    this.assertDates(dto);
     const status = dto.status ?? 'a_fazer';
     // One creation at a time per workspace, so numbers do not repeat.
     await sql`select pg_advisory_xact_lock(hashtext(${'dogy:' + user.workspaceId}))`.execute(
@@ -495,6 +540,7 @@ export class DogyService {
         assigneeName: dto.assigneeName?.trim() || null,
         dueDate: dto.dueDate || null,
         plannedDate: dto.plannedDate || null,
+        startDate: dto.startDate || null,
         ...place,
       })
       .returning('id')
@@ -516,10 +562,26 @@ export class DogyService {
     return row.id;
   }
 
+  private assertDates({
+    startDate,
+    dueDate,
+  }: Pick<CreateItemDto, 'startDate' | 'dueDate'>) {
+    if (startDate && dueDate && startDate > dueDate) {
+      throw new BadRequestException(
+        'O início planejado não pode ser depois do prazo.',
+      );
+    }
+  }
+
   async updateItem(dto: UpdateItemDto, user: User) {
     const { id, projectId, featureId, ...changes } = dto;
     const item = await this.getItem(id, user);
     await this.assertCanEditSpace(user, item.spaceId);
+    this.assertDates({
+      startDate:
+        changes.startDate === undefined ? item.startDate : changes.startDate,
+      dueDate: changes.dueDate === undefined ? item.dueDate : changes.dueDate,
+    });
     let place = {};
     if (projectId !== undefined || featureId !== undefined) {
       const project = projectId !== undefined ? projectId : item.projectId;
@@ -539,6 +601,100 @@ export class DogyService {
       .where('workspaceId', '=', user.workspaceId)
       .execute();
     return this.getItem(id, user);
+  }
+
+  /** The same change, and what it replaced is kept for a person to undo. */
+  async updateItemAsAgent(
+    dto: UpdateItemDto,
+    user: User,
+    agent?: { id: string; name: string },
+  ) {
+    const old = await this.getItem(dto.id, user);
+    const now = await this.updateItem(dto, user);
+    const changed = AGENT_FIELDS.filter((field) => old[field] !== now[field]);
+    if (changed.length === 0) return now;
+    const pick = (item: typeof old) =>
+      Object.fromEntries(changed.map((field) => [field, item[field]]));
+    await this.db
+      .insertInto('dogyItemChanges')
+      .values({
+        workspaceId: user.workspaceId,
+        itemId: dto.id,
+        agentId: agent?.id ?? null,
+        author: agent?.name ?? 'Token de acesso',
+        before: asJson(pick(old)),
+        after: asJson(pick(now)),
+      })
+      .execute();
+    await this.db
+      .deleteFrom('dogyItemChanges')
+      .where('itemId', '=', dto.id)
+      .where('createdAt', '<', new Date(Date.now() - CHANGE_DAYS * 86_400_000))
+      .execute();
+    return now;
+  }
+
+  async listAgentChanges(itemId: string, user: User) {
+    await this.getItem(itemId, user);
+    return this.db
+      .selectFrom('dogyItemChanges')
+      .select(['id', 'author', 'before', 'after', 'createdAt', 'undoneAt'])
+      .where('itemId', '=', itemId)
+      .orderBy('id', 'desc')
+      .limit(20)
+      .execute();
+  }
+
+  /** Puts back only what is still as the agent left it. */
+  async undoAgentChange(id: string, user: User) {
+    const change = await this.db
+      .selectFrom('dogyItemChanges')
+      .selectAll()
+      .where('id', '=', id)
+      .where('workspaceId', '=', user.workspaceId)
+      .executeTakeFirst();
+    if (!change) throw new NotFoundException('Mudança não encontrada.');
+    const item = await this.getItem(change.itemId, user);
+    await this.assertCanEditSpace(user, item.spaceId);
+    if (change.undoneAt) {
+      throw new ConflictException(ALREADY_UNDONE);
+    }
+    const back = Object.keys(change.after).filter(
+      (field) => item[field] === change.after[field],
+    );
+    if (back.length === 0) {
+      throw new ConflictException(
+        'Alguém já mudou esta tarefa depois. Nada foi alterado.',
+      );
+    }
+    // Of two calls at the same time, only one gets the change.
+    const taken = await this.db
+      .updateTable('dogyItemChanges')
+      .set({ undoneAt: new Date() })
+      .where('id', '=', id)
+      .where('undoneAt', 'is', null)
+      .returning('id')
+      .executeTakeFirst();
+    if (!taken) throw new ConflictException(ALREADY_UNDONE);
+    try {
+      return await this.updateItem(
+        {
+          id: item.id,
+          ...Object.fromEntries(
+            back.map((field) => [field, change.before[field]]),
+          ),
+        },
+        user,
+      );
+    } catch (err) {
+      // Nothing went back, so the person can try again.
+      await this.db
+        .updateTable('dogyItemChanges')
+        .set({ undoneAt: null })
+        .where('id', '=', id)
+        .execute();
+      throw err;
+    }
   }
 
   moveItem(dto: MoveItemDto, user: User) {

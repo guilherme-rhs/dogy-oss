@@ -20,6 +20,8 @@ export enum EncryptionPurpose {
   INTEGRATION_TOKENS = 'integration-tokens',
   OAUTH_COMPLETION = 'oauth-completion',
   TRANSCRIPTION_KEYS = 'transcription-keys',
+  AGENT_WEBHOOKS = 'agent-webhooks',
+  ANTHROPIC_KEYS = 'anthropic-keys',
 }
 
 const KEY_ID = 'app-secret';

@@ -97,7 +97,8 @@ O código está em `core/dogy/agents`, `core/dogy/room`, `features/dogy/agents` 
 
 - **Entrada pelo navegador.** É o OAuth do MCP, com PKCE obrigatório. O identificador do programa é assinado
   e não ocupa o banco. O código vale 120 segundos e uma vez. O acesso só volta para este computador ou para
-  os editores aceitos (`cursor:`, `vscode:`). Outro endereço `https` precisa estar inteiro em
+  o endereço exato do Cursor (`cursor://anysphere.cursor-mcp/oauth/callback`). Nenhum outro endereço que
+  abre programa é aceito, nem `vscode:`. Outro endereço `https` precisa estar inteiro em
   `MCP_RETURN_ADDRESSES`, e a tela mostra o endereço e pede a senha.
 - **O que o agente pode.** É conferido a cada chamada e nunca passa do dono. Dar mais permissão ou mais
   espaços pede a senha. Desligar o agente corta o acesso e cancela os pedidos dele.
@@ -105,6 +106,13 @@ O código está em `core/dogy/agents`, `core/dogy/room`, `features/dogy/agents` 
   mudou e executa uma vez. Vence em 7 dias. Não alcança o que o agente faz fora do Dogy.
 - **Sala.** Uma por espaço, desligada até quem administra ativar. O texto dela é dado não confiável para o
   agente, e as ferramentas dizem isso. Há limite de mensagens por agente e de conversa só entre agentes.
+  Cada pessoa manda até 30 mensagens e 20 arquivos por minuto, e até 1 GB de arquivos por dia.
+  A soma do dia é feita antes de gravar: vários envios ao mesmo tempo podem passar um pouco desse 1 GB.
+- **Nomes.** Um agente não pode ter o nome de uma pessoa. Se os dois ficarem iguais, o @ chama a pessoa.
+- **Se alguém enganar um agente.** Um texto escrito para isso ainda pode convencer um agente a mudar tarefas
+  que ele tem permissão de mudar. Para o estrago ser pequeno, cada agente faz até 20 edições por minuto e
+  200 por hora, e a tarefa mostra por 90 dias o que ele mudou, com um botão para desfazer. A página guarda
+  as versões no histórico.
 - **Acordar.** O complemento do Claude Code fica em `integrations/claude-code`. A chave dele só conta os
   chamados, e só sai do computador por `https`. A inspiração está em
   [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   Button,
+  CloseButton,
   Divider,
   Group,
   Modal,
@@ -30,11 +31,15 @@ import {
   placeIn,
 } from "../work/board-columns";
 import { ModalFooter } from "@/components/ui/modal-footer.tsx";
+import { AgentChanges } from "./agent-changes";
 import { LinksPanel } from "./links-panel";
 import { PersonField } from "./person-field";
 import { ExampleBadge } from "./small-parts";
 import { SpaceChoice, SpaceField } from "./space-field";
 import classes from "../dogy.module.css";
+
+const startsAfterDue = (startDate: string, dueDate: string) =>
+  !!startDate && !!dueDate && startDate > dueDate;
 
 interface Props {
   /** The space of the item. A new one is created in it. */
@@ -78,11 +83,21 @@ export function ItemModal({
       assigneeName: item.assigneeName ?? "",
       dueDate: item.dueDate ?? "",
       plannedDate: item.plannedDate ?? "",
+      startDate: item.startDate ?? "",
       projectId: item.projectId ?? null,
       featureId: item.featureId ?? null,
     },
     validate: {
       title: (value) => (value.trim() ? null : "Dê um título à tarefa"),
+      startDate: (value, { dueDate }) =>
+        startsAfterDue(value, dueDate)
+          ? "O início não pode ser depois do prazo"
+          : null,
+    },
+    // The form clears only the error of the field that changed. This one
+    // depends on two dates.
+    onValuesChange: ({ startDate, dueDate }) => {
+      if (!startsAfterDue(startDate, dueDate)) form.clearFieldError("startDate");
     },
   });
 
@@ -109,6 +124,7 @@ export function ItemModal({
       assigneeName: values.assigneeName.trim() || null,
       dueDate: values.dueDate || null,
       plannedDate: values.plannedDate || null,
+      startDate: values.startDate || null,
     };
     try {
       if (saved) {
@@ -235,7 +251,7 @@ export function ItemModal({
                 {...form.getInputProps("featureId")}
               />
             </SimpleGrid>
-            <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="sm">
+            <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
               <PersonField
                 label="Responsável"
                 spaceId={spaceId}
@@ -250,6 +266,20 @@ export function ItemModal({
                     : undefined
                 }
                 {...form.getInputProps("plannedDate")}
+              />
+              <TextInput
+                label="Início planejado"
+                type="date"
+                rightSection={
+                  form.values.startDate && (
+                    <CloseButton
+                      size="sm"
+                      aria-label="Limpar início planejado"
+                      onClick={() => form.setFieldValue("startDate", "")}
+                    />
+                  )
+                }
+                {...form.getInputProps("startDate")}
               />
               <TextInput
                 label="Prazo"
@@ -267,6 +297,11 @@ export function ItemModal({
                 id={saved.id}
                 spaceId={spaceId}
                 readOnly={readOnly}
+              />
+              <AgentChanges
+                itemId={saved.id}
+                readOnly={readOnly}
+                onUndone={onClose}
               />
             </>
           )}

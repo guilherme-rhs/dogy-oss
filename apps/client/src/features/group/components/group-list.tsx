@@ -13,6 +13,7 @@ import { SearchInput } from "@/components/common/search-input.tsx";
 import NoTableResults from "@/components/common/no-table-results.tsx";
 import { usePaginateAndSearch } from "@/hooks/use-paginate-and-search.tsx";
 import rowClasses from "@/components/ui/clickable-table-row.module.css";
+import { groupName } from "@/features/group/group-name";
 import GroupActionMenu from "@/features/group/components/group-action-menu.tsx";
 
 export default function GroupList() {
@@ -62,7 +63,7 @@ export default function GroupList() {
                       <IconGroupCircle />
                       <div style={{ minWidth: 0, overflow: "hidden" }}>
                         <AutoTooltipText fz="sm" fw={500} lineClamp={1}>
-                          {group.name}
+                          {groupName(group.name, t)}
                         </AutoTooltipText>
                         <Text fz="xs" c="dimmed" lineClamp={2}>
                           {group.description}

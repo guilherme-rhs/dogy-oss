@@ -35,6 +35,12 @@ export default function Connections() {
   const prompted = useRef(false);
   const mounted = useRef(true);
 
+  const connectable = (available ?? []).filter(
+    (def) =>
+      def.capabilities.includes("oauth") &&
+      installed?.some((i) => i.type === def.type),
+  );
+
   const isLoading = loadingAvailable || loadingInstalled || loadingConnections;
 
   const handleConnect = async (type: string) => {
@@ -166,33 +172,26 @@ export default function Connections() {
 
       {isLoading ? (
         <IntegrationListSkeleton rows={3} withBadges={false} />
-      ) : !available?.length ? (
+      ) : !connectable.length ? (
         <Text c="dimmed" size="sm">
           {t("No integrations available.")}
         </Text>
       ) : (
         <Stack gap={0}>
-          {available
-            .filter((def) => {
-              if (!def.capabilities.includes("oauth")) return false;
-              return installed?.some((i) => i.type === def.type);
-            })
-            .map((def) => {
-              const connection = myConnections?.find(
-                (c) => c.type === def.type,
-              );
+          {connectable.map((def) => {
+            const connection = myConnections?.find((c) => c.type === def.type);
 
-              return (
-                <ConnectionRow
-                  key={def.type}
-                  definition={def}
-                  connection={connection}
-                  onConnect={handleConnect}
-                  onDisconnect={handleDisconnect}
-                  disconnectingId={disconnectingId}
-                />
-              );
-            })}
+            return (
+              <ConnectionRow
+                key={def.type}
+                definition={def}
+                connection={connection}
+                onConnect={handleConnect}
+                onDisconnect={handleDisconnect}
+                disconnectingId={disconnectingId}
+              />
+            );
+          })}
         </Stack>
       )}
     </>
@@ -216,11 +215,11 @@ function ConnectPromptBody({
     <>
       <Stack gap="sm">
         <Text size="sm">
-            {t(
-              "Connect your {{name}} account so links you paste show rich previews.",
-              { name: definition.name },
-            )}
-          </Text>
+          {t(
+            "Connect your {{name}} account so links you paste show rich previews.",
+            { name: definition.name },
+          )}
+        </Text>
       </Stack>
       <ModalFooter>
         <Button variant="default" onClick={onCancel}>

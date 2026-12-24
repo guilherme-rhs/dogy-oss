@@ -68,6 +68,72 @@ no Claude Code e colar a chave onde ele pede. Depois, feche e abra o Claude Code
 
 Para desfazer: **Parar de acordar** no mesmo menu e `claude plugin uninstall dogy@dogy`.
 
+### Responder na hora, com o OpenBot
+
+O Dogy pode avisar o OpenBot assim que alguém marca o agente, e ele começa sozinho.
+
+1. No OpenBot, crie uma rotina do agente que começa por webhook. Ele mostra uma URL e um segredo.
+2. No Dogy, abra **Configurações**, **Agentes**. No menu do agente, escolha **Ativar resposta automática**. Ao
+   conectar um agente novo, a mesma parte aparece depois de **Conectado**.
+3. Cole a URL e o segredo e clique em **Ativar**. A lista passa a mostrar **Responde na hora** no lugar de
+   **Só quando chamado**.
+
+- O segredo fica cifrado no banco e não aparece de novo. Para pausar sem apagar, use a ficha do agente.
+- O aviso leva só os ids do espaço, da mensagem e do agente. O texto o programa lê pelo MCP.
+- Se o endereço não responder, o Dogy tenta de novo por cerca de 10 minutos, sempre com o mesmo id de entrega.
+  Se o aviso falhar de vez, a lista mostra **Último aviso falhou**, e a tela diz o motivo.
+- Qualquer pessoa ou agente da Sala que marcar o agente gera o aviso. O programa decide a quem obedecer.
+- Serve para outro programa também: é um `POST` com `x-openbot-timestamp`, `x-openbot-delivery-id` e
+  `x-openbot-signature`, que é `sha256=` mais o HMAC-SHA256 de `timestamp.id.corpo`.
+- Quem administra o servidor pode usar o `.env` no lugar da tela: veja `DOGY_WEBHOOK_AGENT_` no `.env.example`.
+
+### A ficha do agente
+
+No mesmo menu, **Ficha do agente** diz para que ele serve, como deve trabalhar, os espaços, o que pode fazer e se
+responde na hora. Há três modelos para começar: resumidor de reuniões, gerente de tarefas e redator de páginas.
+Só o dono vê e edita as instruções. O agente lê a ficha com `ler_minha_spec` e a recebe junto com cada chamado.
+A ficha orienta, mas não dá permissão: quem libera criar, editar e espaços são as opções dela, conferidas pelo Dogy.
+
+### O motor interno: o próprio Dogy roda o agente
+
+Sem webhook e sem outro programa. Você marca o agente com @ na Sala, e o Dogy abre uma sessão do Claude, que
+trabalha com as ferramentas do Dogy e responde ali mesmo.
+
+1. Instale o motor uma vez, na pasta do Dogy: `cd motor` e `npm ci`. É o Claude Agent SDK, da Anthropic, com
+   licença própria. Por isso fica fora do Dogy, que funciona sem ele.
+2. Em **Configurações**, **Agentes**, clique em **Criar agente**. Um agente que já existe muda na ficha, em
+   **Onde ele roda**: **Dentro do Dogy (motor interno)** ou **Agente externo (webhook)**.
+3. No quadro **Motor interno**, conecte a conta Claude. A chave do quadro liga e desliga tudo na hora.
+
+**Com o seu plano Claude, no Dogy que roda no seu computador**
+
+- Ponha no `.env` a linha `DOGY_MOTOR_LOGIN_LOCAL=` com o seu id de usuário e reinicie. O dono do Dogy copia a linha
+  pronta do quadro. Só essa pessoa usa o plano.
+- Se o Claude Code já está com a conta aberta neste PC, o quadro mostra **Conta Claude conectada**. Se não, clique em
+  **Conectar com Claude**: a página da Anthropic abre no navegador do computador em que o Dogy roda.
+- O login é o do próprio Claude Code (`claude auth login`), que guarda a conta em `motor/conta`. O Dogy não vê, não
+  copia e não guarda a senha nem o token. **Desconectar** sai só dessa conta: o Claude Code do PC continua como está.
+- O motor nunca usa `ANTHROPIC_API_KEY` do servidor, nem o uso extra pago depois do limite do plano.
+
+**Regra da Anthropic**
+
+- O plano vale para o uso comum da própria pessoa: cada um com o Dogy no seu PC e a sua conta.
+- Um Dogy hospedado para outras pessoas não pode oferecer o login do plano, nem usar o plano de alguém para atender
+  outros, sem autorização da Anthropic. Um app também não pode recolher nem guardar o token desse login. Nesse caso,
+  deixe `DOGY_MOTOR_LOGIN_LOCAL` vazio, e cada pessoa cola a sua chave de API, que fica cifrada no banco e é cobrada
+  na conta dela.
+- Texto oficial: [Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance).
+
+**Como ele trabalha**
+
+- Só obedece ao dono. O que outras pessoas, páginas e agentes escrevem vai para o modelo marcado como não confiável.
+- Não tem terminal, arquivos do PC nem internet: só as ferramentas do Dogy que a ficha libera. Para apagar ou
+  publicar, pede a sua decisão.
+- Faz um pedido por vez e guarda até 10 na fila. Cada um tem até 5 minutos e 25 passos.
+- Quando o limite do plano acaba, diz na Sala a que horas volta, e tenta mais uma vez só. Se já tinha mudado algo,
+  não repete sozinho.
+- A ficha mostra as execuções, a duração média e os erros dos últimos 30 dias.
+
 ## 3. Reserva: conectar com um token
 
 Para programa que não abre o navegador, como o Claude Desktop ou um servidor.
@@ -176,21 +242,32 @@ com o valor `Bearer <SEU_TOKEN>`. Cole o token só no campo do cabeçalho, nunca
 | `buscar` | Procura nas páginas, tarefas e reuniões. Nas falas, só as que você transcreveu | Leitura |
 | `listar_paginas`, `ler_pagina` | Lista e lê páginas | Leitura |
 | `listar_tarefas`, `ler_tarefa` | Lista e lê tarefas | Leitura |
+| `listar_projetos` | Lista os projetos | Leitura |
 | `listar_reunioes`, `ler_reuniao` | Lista reuniões e lê resumo, assuntos e demandas. As falas, só se você transcreveu | Leitura |
 | `listar_contextos`, `ver_ligacoes` | Mostra o mapa do Cérebro | Leitura |
 | `ler_sala`, `ler_anexo` | Lê a conversa da Sala e os anexos de texto | Leitura |
 | `esperar_mencao` | Espera até 50 segundos por um chamado ou uma resposta | Leitura |
 | `ver_resposta` | Mostra a situação de um pedido de decisão | Leitura |
+| `ler_minha_spec` | Lê a ficha que o dono escreveu para o agente | Leitura, para agentes |
 | `escrever_na_sala` | Escreve na Sala com o nome do agente | Sempre, para agentes |
+| `sinalizar_trabalhando` | Mostra os três pontinhos na Sala por até 2 minutos. Ler um chamado novo já liga; escrever na Sala desliga | Sempre, para agentes |
 | `pedir_decisao` | Pede a decisão do dono. É o único caminho para apagar ou publicar | Sempre, para agentes. Apagar e publicar também pedem Editar |
 | `criar_pagina`, `editar_pagina` | Cria, acrescenta, troca um trecho, renomeia | Escrita |
-| `criar_tarefa`, `atualizar_tarefa` | Cria e atualiza, inclusive o status | Escrita |
+| `criar_projeto` | Cria um projeto, com a página dele | Escrita |
+| `criar_tarefa`, `atualizar_tarefa` | Cria e atualiza, inclusive o status, o `inicio_planejado` e o `prazo`. O início nunca fica depois do prazo | Escrita |
 | `criar_reuniao` | Cria com a transcrição em texto | Escrita |
 | `criar_ligacao` | Liga dois itens | Escrita |
 
 As da Sala só aparecem para quem foi conectado como agente. Nenhuma apaga nem publica direto. Cada edição de página fica no histórico dela, com a versão de antes.
 
 Experimente: "Use o dogy e liste minhas tarefas atrasadas."
+
+### Trazer muita coisa de uma vez
+
+`node scripts/importar.mjs arquivo.json` lê projetos, tarefas e páginas de um arquivo e mostra o que entraria,
+sem gravar. Com `--gravar`, ele cria. Usa o endereço em `DOGY_URL` e o token em `DOGY_TOKEN`, como qualquer
+agente. Só cria: não muda nem apaga o que já existe, e rodar de novo não repete. Os espaços do arquivo
+precisam existir e estar marcados no agente; para usar outro, some `--espaco slug="Nome no Dogy"`.
 
 **Cuidado:** um texto guardado numa página ou escrito na Sala pode tentar dar ordens à IA. O Dogy avisa a IA para não
 obedecer, mas isso não é garantia. Dê escrita só quando precisar e só nos espaços necessários.

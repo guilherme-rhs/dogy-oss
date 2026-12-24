@@ -72,6 +72,75 @@ It needs Node.js and git.
 
 To undo it: **Parar de acordar** in the same menu and `claude plugin uninstall dogy@dogy`.
 
+### Answer right away, with OpenBot
+
+Dogy can tell OpenBot as soon as someone mentions the agent, and the agent starts by itself.
+
+1. In OpenBot, create a routine of the agent that starts from a webhook. It shows a URL and a secret.
+2. In Dogy, open **Configurações**, **Agentes**. In the menu of the agent, choose **Ativar resposta automática**
+   (turn on automatic answers). When you connect a new agent, the same part appears after **Conectado**.
+3. Paste the URL and the secret and click **Ativar**. The list then shows **Responde na hora** (answers right
+   away) in place of **Só quando chamado** (only when asked).
+
+- The secret is encrypted in the database and never appears again. To pause without deleting it, use the sheet of
+  the agent.
+- The notice has only the ids of the space, the message and the agent. The program reads the text by MCP.
+- If the address does not answer, Dogy tries again for about 10 minutes, always with the same delivery id. If the
+  notice fails for good, the list shows **Último aviso falhou**, and the screen says why.
+- Any person or agent of the Room that mentions the agent causes a notice. The program decides whom to obey.
+- It works with other programs too: it is a `POST` with `x-openbot-timestamp`, `x-openbot-delivery-id` and
+  `x-openbot-signature`, which is `sha256=` plus the HMAC-SHA256 of `timestamp.id.body`.
+- The person who runs the server can use `.env` instead of the screen: see `DOGY_WEBHOOK_AGENT_` in `.env.example`.
+
+### The sheet of the agent
+
+In the same menu, **Ficha do agente** says what the agent is for, how it must work, its spaces, what it can do and
+whether it answers right away. There are three templates to start from: meeting summarizer, task manager and page
+writer. Only the owner sees and edits the instructions. The agent reads the sheet with `ler_minha_spec` and gets it
+with each call. The sheet guides, but it does not give permission: Dogy checks the options for creating, editing
+and spaces.
+
+### The internal engine: Dogy itself runs the agent
+
+No webhook and no other program. You mention the agent in the Room, and Dogy opens a session of Claude that works
+with the tools of Dogy and answers right there.
+
+1. Install the engine once, in the folder of Dogy: `cd motor` and `npm ci`. It is the Claude Agent SDK, by Anthropic,
+   with its own license. That is why it stays out of Dogy, which works without it.
+2. In **Configurações**, **Agentes**, click **Criar agente** (create an agent). For an existing agent, use its sheet,
+   in **Onde ele roda** (where it runs): inside Dogy, or an external agent with a webhook.
+3. In the box **Motor interno**, connect the Claude account. The switch of the box turns everything on and off.
+
+**With your Claude plan, in a Dogy that runs on your own computer**
+
+- Put the line `DOGY_MOTOR_LOGIN_LOCAL=` with your user id in `.env` and restart. The owner of Dogy copies the whole
+  line from the box. Only that person uses the plan.
+- If Claude Code is already signed in on this computer, the box shows **Conta Claude conectada**. If not, click
+  **Conectar com Claude**: the page of Anthropic opens in the browser of the computer that runs Dogy.
+- The login is the one of Claude Code itself (`claude auth login`), which keeps the account in `motor/conta`. Dogy
+  does not see, copy or store the password or the token. **Desconectar** leaves only that account: the Claude Code of
+  the computer stays as it is.
+- The engine never uses an `ANTHROPIC_API_KEY` of the server, nor the paid extra use after the plan limit.
+
+**The rule of Anthropic**
+
+- A plan is for the ordinary use of its own person: each one with Dogy on their computer and their account.
+- A Dogy hosted for other people must not offer the plan login, nor use one plan to serve others, without the approval
+  of Anthropic. An app must not collect or store the token of that login either. In that case, leave
+  `DOGY_MOTOR_LOGIN_LOCAL` empty, and each person pastes an API key of their own. It is encrypted in the database and
+  charged to their account.
+- Official text: [Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance).
+
+**How it works**
+
+- It obeys only its owner. What other people, pages and agents write goes to the model marked as not trusted.
+- It has no terminal, files or internet: only the tools of Dogy that the sheet allows. To delete or publish, it asks
+  for your decision.
+- It takes one request at a time and keeps up to 10 waiting. Each one has up to 5 minutes and 25 steps.
+- When the plan limit ends, it says in the Room when it comes back, and tries only once more. If it had already
+  changed something, it does not repeat by itself.
+- The sheet shows the runs, the average time and the errors of the last 30 days.
+
 ## 3. Fallback: connect with a token
 
 For a program that does not open the browser, such as Claude Desktop or one on a server.
@@ -184,21 +253,33 @@ The tools have Portuguese names. Any AI program understands them.
 | `buscar` | Searches pages, work items and meetings. In transcripts, only those you made | Read |
 | `listar_paginas`, `ler_pagina` | Lists and reads pages | Read |
 | `listar_tarefas`, `ler_tarefa` | Lists and reads work items | Read |
+| `listar_projetos` | Lists the projects | Read |
 | `listar_reunioes`, `ler_reuniao` | Lists meetings and reads the summary, topics and requests. The lines, only if you transcribed | Read |
 | `listar_contextos`, `ver_ligacoes` | Shows the map of links | Read |
 | `ler_sala`, `ler_anexo` | Reads the conversation of the Room and its text attachments | Read |
 | `esperar_mencao` | Waits up to 50 seconds for a call or an answer | Read |
 | `ver_resposta` | Shows the state of a decision request | Read |
+| `ler_minha_spec` | Reads the sheet that the owner wrote for the agent | Read, for agents |
 | `escrever_na_sala` | Writes in the Room with the name of the agent | Always, for agents |
+| `sinalizar_trabalhando` | Shows the three dots in the Room for up to 2 minutes. Reading a new call turns them on; writing in the Room turns them off | Always, for agents |
 | `pedir_decisao` | Asks the owner to decide. It is the only way to delete or publish | Always, for agents. Deleting and publishing also need Edit |
 | `criar_pagina`, `editar_pagina` | Creates, appends, replaces a passage, renames | Write |
-| `criar_tarefa`, `atualizar_tarefa` | Creates and updates, including the status | Write |
+| `criar_projeto` | Creates a project, with its page | Write |
+| `criar_tarefa`, `atualizar_tarefa` | Creates and updates, including the status, the planned start (`inicio_planejado`) and the due date (`prazo`). The start is never after the due date | Write |
 | `criar_reuniao` | Creates with the transcript as text | Write |
 | `criar_ligacao` | Links two items | Write |
 
 Only a program connected as an agent sees the tools of the Room. None of them deletes or publishes directly. Every page edit stays in its history, with the version from before.
 
 Try it: "Use dogy and list my late work items."
+
+### Bringing a lot at once
+
+`node scripts/importar.mjs file.json` reads projects, work items and pages from a file and shows what would
+enter, without saving. With `--gravar`, it creates them. It uses the address in `DOGY_URL` and the token in
+`DOGY_TOKEN`, like any agent. It only creates: it never changes or deletes what exists, and running it again
+does not repeat anything. The spaces in the file must exist and be checked for the agent; to use another one,
+add `--espaco slug="Name in Dogy"`.
 
 **Careful:** text saved in a page or written in the Room can try to give orders to the AI. Dogy tells the AI not to obey, but that
 is no guarantee. Give write access only when you need it and only to the spaces that need it.

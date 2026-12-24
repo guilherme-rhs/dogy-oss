@@ -1,3 +1,4 @@
+import { groupName } from "@/features/group/group-name";
 import React, { useEffect, useState } from "react";
 import { useDebouncedValue } from "@mantine/hooks";
 import { Group, MultiSelect, MultiSelectProps, Text } from "@mantine/core";
@@ -58,7 +59,7 @@ export function MultiMemberSelect({ value, onChange }: MultiMemberSelectProps) {
 
       const groupItems = suggestion?.groups.map((group: IGroup) => ({
         value: `group-${group.id}`,
-        label: group.name,
+        label: groupName(group.name, t),
         type: "group",
       }));
 

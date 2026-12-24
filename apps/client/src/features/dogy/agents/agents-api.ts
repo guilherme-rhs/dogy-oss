@@ -6,6 +6,8 @@ import { serverMessage } from "../server-message";
 
 export type AgentProgram = "claude-code" | "codex" | "cursor" | "outro";
 
+export type WebhookError = "assinatura" | "recusado" | "sem_resposta";
+
 export interface Agent {
   id: string;
   name: string;
@@ -22,6 +24,17 @@ export interface Agent {
   hasConnection: boolean;
   connectedAt: string | null;
   hasWakeKey: boolean;
+  /** What the owner wrote. Null for the agent of another person. */
+  purpose: string | null;
+  instructions: string | null;
+  /** 'interno': Dogy runs it. 'externo': a program of the person does. */
+  runsIn: "interno" | "externo";
+  /** A mention in the room starts the agent by itself. */
+  repliesAtOnce: boolean;
+  hasWebhook: boolean;
+  webhookHost?: string | null;
+  webhookSavedAt: string | null;
+  webhookError: WebhookError | null;
   createdAt: string;
 }
 
@@ -124,6 +137,13 @@ export const useCreateAgentWithToken = () =>
     "Não foi possível criar o agente.",
   );
 
+export const useCreateInternalAgent = () =>
+  useAgentMutation(
+    (input: AgentPermissions) =>
+      post<{ id: string }>("/create-internal", input),
+    "Não foi possível criar o agente.",
+  );
+
 export const useNewAgentToken = () =>
   useAgentMutation(
     (input: { id: string; password?: string }) =>
@@ -133,7 +153,15 @@ export const useNewAgentToken = () =>
 
 export const useUpdateAgent = () =>
   useAgentMutation(
-    (input: AgentPermissions & { id: string }) => post<void>("/update", input),
+    (
+      input: AgentPermissions & {
+        id: string;
+        purpose?: string;
+        instructions?: string;
+        autoReply?: boolean;
+        runsIn?: Agent["runsIn"];
+      },
+    ) => post<void>("/update", input),
     "Não foi possível salvar o agente.",
   );
 
@@ -160,6 +188,19 @@ export const useRemoveWakeKey = () =>
   useAgentMutation(
     (id: string) => post<void>("/wake-key/remove", { id }),
     "Não foi possível apagar a chave.",
+  );
+
+export const useSaveWebhook = () =>
+  useAgentMutation(
+    (input: { id: string; url: string; secret: string }) =>
+      post<void>("/webhook/save", input),
+    "Não foi possível ativar a resposta automática.",
+  );
+
+export const useRemoveWebhook = () =>
+  useAgentMutation(
+    (id: string) => post<void>("/webhook/remove", { id }),
+    "Não foi possível desativar a resposta automática.",
   );
 
 export const useSignIn = (request: SignInRequest) =>

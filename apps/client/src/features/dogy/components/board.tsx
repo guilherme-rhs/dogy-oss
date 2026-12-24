@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActionIcon, Avatar, Group, Menu, Text } from "@mantine/core";
+import { ActionIcon, Group, Menu, Text } from "@mantine/core";
 import {
   IconCalendar,
   IconCalendarEvent,
@@ -8,7 +8,7 @@ import {
   IconFlag,
   IconPlus,
 } from "@tabler/icons-react";
-import { initialsSource } from "@/components/ui/custom-avatar.tsx";
+import { CustomAvatar } from "@/components/ui/custom-avatar.tsx";
 import dayjs from "dayjs";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import {
@@ -34,6 +34,7 @@ import {
   formatShortDay,
   isLate,
   PRIORITIES,
+  WARNING_TEXT,
   TYPES,
 } from "../dogy-labels";
 import {
@@ -355,7 +356,7 @@ function Card({
           {item.dueDate && (
             <Text
               size="xs"
-              c={isLate(item) ? "red.8" : "dimmed"}
+              c={isLate(item) ? WARNING_TEXT : "dimmed"}
               className={classes.due}
               title="Prazo"
             >
@@ -363,11 +364,9 @@ function Card({
             </Text>
           )}
           {item.assigneeName && (
-            <Avatar
-              name={initialsSource(item.assigneeName)}
-              alt={item.assigneeName}
+            <CustomAvatar
+              name={item.assigneeName}
               title={item.assigneeName}
-              color="initials"
               size={24}
               ml="auto"
             />

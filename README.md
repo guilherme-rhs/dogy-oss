@@ -50,7 +50,7 @@ Quer ver antes de instalar? [Abra a demonstração](https://dogy-demo-production
 | --- | --- |
 | **Documentos** | Páginas e subpáginas por espaço, com o editor do Docmost, histórico de versões e versões Tech e Não tech de cada documento. Importa e exporta HTML e Markdown. Cada página tem uma cor (automática pelo tipo ou escolhida), que as subpáginas herdam. |
 | **Início** | O que fazer agora em todos os seus espaços: tarefas atrasadas, de hoje ou paradas, sugestões de reunião para revisar, os próximos 7 dias, os projetos e as páginas recentes. |
-| **Gestão** | Itens (história, tarefa, bug, ideia) em kanban, lista ou Gantt, com prioridade, prazo e responsável. |
+| **Gestão** | Itens (história, tarefa, bug, ideia) em kanban, lista ou Gantt, com prioridade, início planejado, prazo e responsável. O Gantt mostra de 1 a 6 meses. |
 | **Projetos** | Cada projeto com os seus módulos, o andamento e os documentos. O ícone pode ser um da lista ou uma imagem sua. |
 | **Reuniões** | Grave a chamada ou anexe o áudio, transcreva ou importe a transcrição (txt, vtt, srt), revise as tarefas sugeridas e crie uma tarefa a partir de uma fala. |
 | **Cérebro** | Um mapa das ligações entre documentos, tarefas, reuniões e contextos, por espaço ou de todos juntos. |

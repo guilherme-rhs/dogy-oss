@@ -54,12 +54,35 @@
   align-items: center;
 }
 
-.days span {
-  padding-block: 0.55rem;
-  text-align: center;
+.range {
+  min-width: 13rem;
+}
+
+.month,
+.tick {
+  min-height: 1.75rem;
   font-size: 0.7rem;
+  line-height: 1.75rem;
   color: var(--mantine-color-dimmed);
   border-right: 1px solid var(--mantine-color-default-border);
+}
+
+.month {
+  grid-row: 1;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+/* The name stays in view while the days scroll behind the first column. */
+.month span {
+  position: sticky;
+  left: clamp(8.5rem, 23vw, 15rem);
+  padding-inline: 0.4rem;
+}
+
+.tick {
+  grid-row: 2;
+  overflow: hidden;
+  text-align: center;
 }
 
 .days [data-today] {
@@ -72,13 +95,21 @@
 }
 
 .today,
+.monthLine,
 .bar {
   grid-row: 1;
 }
 
+.monthLine {
+  align-self: stretch;
+  border-left: 1px solid var(--mantine-color-default-border);
+}
+
 .today {
   align-self: stretch;
-  background: var(--mantine-color-default-hover);
+  justify-self: center;
+  width: 2px;
+  background: var(--mantine-color-placeholder);
 }
 
 .bar {
@@ -91,6 +122,19 @@
   );
 }
 
+/* Cut flat where the work goes on outside the period. */
+.bar[data-before] {
+  margin-left: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.bar[data-after] {
+  margin-right: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
 .bar:hover {
   opacity: 0.75;
 }
@@ -101,6 +145,17 @@
   min-height: 0.8rem;
   border-radius: 2px;
   transform: rotate(45deg);
+}
+
+@media (max-width: 36em) {
+  .range {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .periods {
+    width: 100%;
+  }
 }
 
 .undated {

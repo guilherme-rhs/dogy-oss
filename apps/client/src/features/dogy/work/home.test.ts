@@ -8,7 +8,7 @@ const item = (fields: Partial<WorkItem>): WorkItem => ({
   id: `task-${++number}`, number, title: "Trabalho", description: null, position: 0,
   spaceId: "space", spaceSlug: "space", spaceName: "Espaço", isExample: false,
   status: "a_fazer", priority: "media", type: "tarefa", dueDate: null,
-  assigneeName: "Ana", plannedDate: null, projectId: null, featureId: null,
+  assigneeName: "Ana", plannedDate: null, startDate: null, projectId: null, featureId: null,
   updatedAt: "2026-12-21T12:00:00",
   ...fields,
 });

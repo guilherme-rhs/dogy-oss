@@ -34,6 +34,11 @@ describe('places', () => {
     leaves[1]();
     await tick();
     expect(order).toEqual(['ana1', 'bia1', 'caio1', 'ana2']);
+
+    // Nobody stays in line: a late refusal would stop the whole test run.
+    leaves[3]();
+    await tick();
+    expect(order).toEqual(['ana1', 'bia1', 'caio1', 'ana2', 'ana3']);
   });
 
   it('refuses only what is over the limits, and never someone else', async () => {

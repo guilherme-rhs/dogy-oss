@@ -15,6 +15,8 @@ interface CustomAvatarProps {
   component?: any;
   type?: AvatarIconType;
   mt?: string | number;
+  ml?: string | number;
+  title?: string;
 }
 
 // color.shade picks whose FILLED variant (white text on the shade) meets WCAG AA 4.5:1.

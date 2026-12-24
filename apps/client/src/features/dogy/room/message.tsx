@@ -1,6 +1,11 @@
 import { ActionIcon, Anchor, Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
-import { IconFile, IconTrash } from "@tabler/icons-react";
+import {
+  IconChecks,
+  IconClock,
+  IconFile,
+  IconTrash,
+} from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { memo } from "react";
 import { Link } from "react-router-dom";
@@ -108,6 +113,29 @@ function FileCard({ file }: { file: RoomFile }) {
         </Text>
       </div>
     </a>
+  );
+}
+
+/** Tells who called an agent if it read the message already. */
+export function Calls({ calls }: { calls: RoomMessage["calls"] }) {
+  if (calls.length === 0) return null;
+  return (
+    <div className={classes.calls}>
+      {calls.map(({ name, seenAt }) => (
+        <span
+          key={name}
+          className={classes.call}
+          title={seenAt ? formatMoment(seenAt) : undefined}
+        >
+          {seenAt ? (
+            <IconChecks size={14} aria-hidden="true" />
+          ) : (
+            <IconClock size={14} aria-hidden="true" />
+          )}
+          {seenAt ? `Visto por ${name}` : `${name} ainda não viu`}
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -233,6 +261,7 @@ export const Message = memo(function Message({
               </div>
             )}
             {decision && <DecisionCard decision={decision} />}
+            <Calls calls={message.calls} />
           </>
         )}
       </div>

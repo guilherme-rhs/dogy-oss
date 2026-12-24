@@ -289,6 +289,102 @@
   }
 }
 
+/* Under a message that calls an agent. */
+.calls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+}
+
+.call {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+/* It stays over the text field, also with the conversation scrolled up. */
+.working {
+  display: grid;
+  flex: none;
+  gap: 4px;
+  padding: 8px 24px 0;
+  font-size: 13px;
+
+  &:empty {
+    display: none;
+  }
+
+  @media (max-width: 47.99em) {
+    padding-inline: 16px;
+  }
+}
+
+.workingRow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+
+  & > :last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.dots {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 12px;
+  color: light-dark(#6d28d9, #c9aefc);
+  background: light-dark(#f1ebfd, #33234f);
+
+  & > span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: dot 1.2s ease-in-out infinite;
+  }
+
+  & > :nth-child(2) {
+    animation-delay: 0.16s;
+  }
+
+  & > :nth-child(3) {
+    animation-delay: 0.32s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & > span {
+      animation: none;
+    }
+  }
+}
+
+@keyframes dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.4;
+    transform: none;
+  }
+
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
 .composer {
   flex: none;
   padding: 8px 24px calc(16px + env(safe-area-inset-bottom, 0px));

@@ -130,7 +130,7 @@ export class McpController implements OnModuleDestroy {
     }
     const refused = this.tools.refusedTool(body, access);
     if (refused) {
-      await this.tokens.recordUse(access.tokenId, refused.name, 'recusado');
+      await this.tokens.recordUse(access, refused.name, 'recusado');
       return reply.send({
         jsonrpc: '2.0',
         id: body.id ?? null,

@@ -1,5 +1,6 @@
 import { Group, Text } from "@mantine/core";
 import { CustomAvatar } from "@/components/ui/custom-avatar.tsx";
+import { EmailText } from "@/components/ui/email-text";
 import React from "react";
 import { IUser } from '@/features/user/types/user.types.ts';
 
@@ -16,7 +17,7 @@ export function UserInfo({ user, size }: UserInfoProps) {
           {user?.name}
         </Text>
         <Text fz="xs" c="dimmed">
-          {user?.email}
+          <EmailText>{user?.email}</EmailText>
         </Text>
       </div>
     </Group>

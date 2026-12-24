@@ -27,12 +27,26 @@ export interface DogyWorkItems extends DogyBase {
   assigneeName: string | null;
   dueDate: ColumnType<Date | null, string | null, string | null>;
   plannedDate: ColumnType<Date | null, string | null, string | null>;
+  startDate: ColumnType<Date | null, string | null, string | null>;
   completedAt: Generated<Timestamp | null>;
   projectId: string | null;
   featureId: string | null;
   position: Generated<number>;
   isExample: Generated<boolean>;
   deletedAt: Timestamp | null;
+}
+
+/** The task before a change by an agent, so that a person can undo it. */
+export interface DogyItemChanges {
+  id: Generated<string>;
+  workspaceId: string;
+  itemId: string;
+  agentId: string | null;
+  author: string;
+  before: Record<string, string | null>;
+  after: Record<string, string | null>;
+  createdAt: Generated<Timestamp>;
+  undoneAt: Timestamp | null;
 }
 
 export interface DogyProjects extends DogyBase {
@@ -157,6 +171,8 @@ export interface DogyAccessTokens {
   clientIdHash: string | null;
 }
 
+export type RunsIn = 'interno' | 'externo';
+
 export interface DogyAgents {
   id: Generated<string>;
   workspaceId: string;
@@ -167,10 +183,68 @@ export interface DogyAgents {
   canEdit: Generated<boolean>;
   spaceIds: string[] | null;
   wakeHash: string | null;
+  purpose: string | null;
+  instructions: string | null;
+  autoReply: Generated<boolean>;
+  webhookUrl: string | null;
+  /** Encrypted. */
+  webhookSecret: string | null;
+  webhookSavedAt: Timestamp | null;
+  /** Why the last notice did not arrive. */
+  webhookError: 'assinatura' | 'recusado' | 'sem_resposta' | null;
+  /** 'interno': Dogy runs it. 'externo': a program of the person does. */
+  runsIn: ColumnType<RunsIn, RunsIn | undefined, RunsIn>;
   lastSeenAt: Timestamp | null;
   disabledAt: Timestamp | null;
   disabledById: string | null;
   deletedAt: Timestamp | null;
+  createdAt: Generated<Timestamp>;
+}
+
+/**
+ * Which Claude login the engine uses: the one that Claude Code already has in
+ * this computer, the one made with the button of Dogy, or none.
+ */
+export type ClaudeLogin = 'pc' | 'dogy' | 'nenhum';
+
+export interface DogyEngineSettings {
+  userId: string;
+  workspaceId: string;
+  enabled: Generated<boolean>;
+  login: ColumnType<ClaudeLogin, ClaudeLogin | undefined, ClaudeLogin>;
+  /** Encrypted. */
+  apiKey: string | null;
+  apiKeySavedAt: Timestamp | null;
+  /** The plan has no more use until then. */
+  limitedUntil: Timestamp | null;
+  updatedAt: Generated<Timestamp>;
+}
+
+export type RunError =
+  | 'limite'
+  | 'conta'
+  | 'tempo'
+  | 'voltas'
+  | 'interrompido'
+  | 'falha';
+
+/** One call of an agent that Dogy runs. The open ones are the queue. */
+export interface DogyAgentRuns {
+  id: Generated<string>;
+  agentId: string;
+  spaceId: string;
+  messageId: string;
+  state: Generated<
+    'fila' | 'rodando' | 'espera' | 'feito' | 'erro' | 'cancelado'
+  >;
+  error: RunError | null;
+  tries: Generated<number>;
+  /** Only for 'espera'. */
+  runAfter: Timestamp | null;
+  startedAt: Timestamp | null;
+  beatAt: Timestamp | null;
+  finishedAt: Timestamp | null;
+  turns: number | null;
   createdAt: Generated<Timestamp>;
 }
 
@@ -277,7 +351,9 @@ export interface DogyDecisions {
 
 export interface DogyAccessTokenUses {
   id: Generated<string>;
-  tokenId: string;
+  /** One of the two: the agents that Dogy runs have no token. */
+  tokenId: string | null;
+  agentId: string | null;
   action: string;
   outcome: string;
   createdAt: Generated<Timestamp>;
