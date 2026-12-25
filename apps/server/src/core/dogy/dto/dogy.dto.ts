@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayNotEmpty,
+  Equals,
   IsArray,
   IsBoolean,
   IsISO8601,
@@ -24,6 +25,13 @@ const ITEM_STATUSES = ['a_fazer', 'fazendo', 'revisao', 'feito'];
 const ITEM_PRIORITIES = ['baixa', 'media', 'alta', 'urgente'];
 const ENTITY_TYPES = ['doc', 'task', 'meeting', 'context'] as const;
 export type EntityType = (typeof ENTITY_TYPES)[number];
+
+/** The old "data planejada": refused, so that nobody thinks it was saved. */
+const RefusedPlannedDate = () =>
+  Equals(undefined, {
+    message:
+      'O campo plannedDate não existe mais, e nada foi salvo. Use startDate, o início planejado.',
+  });
 
 export class IdDto {
   @IsUUID()
@@ -99,13 +107,10 @@ export class CreateItemDto {
   @IsISO8601({ strict: true })
   dueDate?: string | null;
 
-  /** With a planned date, a card to do is "Planejado"; without, "Não planejado". */
-  @IsOptional()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/)
-  @IsISO8601({ strict: true })
-  plannedDate?: string | null;
-
-  /** The day the work is planned to start. Never after the due date. */
+  /**
+   * The day the work is planned to start. Never after the due date. With it, a
+   * card to do is "Planejado"; without, "Não planejado".
+   */
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   @IsISO8601({ strict: true })
@@ -118,13 +123,20 @@ export class CreateItemDto {
   @IsOptional()
   @IsUUID()
   featureId?: string | null;
+
+  @RefusedPlannedDate()
+  plannedDate?: never;
 }
 
+// PartialType would let a null plannedDate pass, so it is declared again.
 export class UpdateItemDto extends PartialType(
-  OmitType(CreateItemDto, ['spaceId']),
+  OmitType(CreateItemDto, ['spaceId', 'plannedDate']),
 ) {
   @IsUUID()
   id: string;
+
+  @RefusedPlannedDate()
+  plannedDate?: never;
 }
 
 export class MoveItemDto {
@@ -140,7 +152,10 @@ export class MoveItemDto {
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   @IsISO8601({ strict: true })
-  plannedDate?: string | null;
+  startDate?: string | null;
+
+  @RefusedPlannedDate()
+  plannedDate?: never;
 }
 
 export class CreateProjectDto {

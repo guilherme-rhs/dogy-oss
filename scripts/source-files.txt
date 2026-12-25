@@ -213,6 +213,7 @@ apps/client/src/features/dogy/call-recorder.ts
 apps/client/src/features/dogy/components/about-dogy.tsx
 apps/client/src/features/dogy/components/access-tokens.tsx
 apps/client/src/features/dogy/components/agent-changes.tsx
+apps/client/src/features/dogy/components/board.test.tsx
 apps/client/src/features/dogy/components/board.tsx
 apps/client/src/features/dogy/components/browser-extension.tsx
 apps/client/src/features/dogy/components/connect-program.tsx
@@ -268,6 +269,7 @@ apps/client/src/features/dogy/home/home-blocks.tsx
 apps/client/src/features/dogy/home/home.module.css
 apps/client/src/features/dogy/home/task-row.test.tsx
 apps/client/src/features/dogy/home/task-row.tsx
+apps/client/src/features/dogy/home/undo-notice.test.ts
 apps/client/src/features/dogy/home/undo-notice.tsx
 apps/client/src/features/dogy/page-icon-image/page-icon-image-view.tsx
 apps/client/src/features/dogy/page-icon-image/page-icon-image.module.css
@@ -302,6 +304,7 @@ apps/client/src/features/dogy/work/home.ts
 apps/client/src/features/dogy/work/overview.test.ts
 apps/client/src/features/dogy/work/overview.ts
 apps/client/src/features/dogy/work/people.ts
+apps/client/src/features/dogy/work/use-move-card.ts
 apps/client/src/features/dogy/work/use-refresh-page-tree.ts
 apps/client/src/features/dogy/work/work-filters.ts
 apps/client/src/features/dogy/work/work.test.ts
@@ -1496,6 +1499,7 @@ apps/server/src/core/dogy/audio-upload.ts
 apps/server/src/core/dogy/dogy.controller.ts
 apps/server/src/core/dogy/dogy.module.ts
 apps/server/src/core/dogy/dogy.service.ts
+apps/server/src/core/dogy/dto/dogy.dto.spec.ts
 apps/server/src/core/dogy/dto/dogy.dto.ts
 apps/server/src/core/dogy/engine/claude.spec.ts
 apps/server/src/core/dogy/engine/claude.ts
@@ -1528,6 +1532,7 @@ apps/server/src/core/dogy/room/room.controller.ts
 apps/server/src/core/dogy/room/room.dto.ts
 apps/server/src/core/dogy/room/room.service.ts
 apps/server/src/core/dogy/room/wake.controller.ts
+apps/server/src/core/dogy/start-from-planned.integration.spec.ts
 apps/server/src/core/dogy/transcription/audio.ts
 apps/server/src/core/dogy/transcription/local-digest.ts
 apps/server/src/core/dogy/transcription/local-whisper.ts
@@ -1885,6 +1890,7 @@ apps/server/src/database/migrations/20261223T230000-dogy-agent-sheet.ts
 apps/server/src/database/migrations/20261224T100000-dogy-agent-engine.ts
 apps/server/src/database/migrations/20261224T140000-dogy-item-start-date.ts
 apps/server/src/database/migrations/20261224T180000-dogy-item-agent-changes.ts
+apps/server/src/database/migrations/20261224T200000-dogy-start-from-planned.ts
 apps/server/src/database/pagination/cursor-pagination.spec.ts
 apps/server/src/database/pagination/cursor-pagination.ts
 apps/server/src/database/pagination/pagination-options.ts

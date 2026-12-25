@@ -48,12 +48,8 @@ import {
   WeekBlock,
 } from "@/features/dogy/home/home-blocks";
 import { TaskRow, taskUrl } from "@/features/dogy/home/task-row";
-import { showUndoNotice } from "@/features/dogy/home/undo-notice";
-import {
-  BOARD_COLUMNS,
-  BoardColumnId,
-  placeIn,
-} from "@/features/dogy/work/board-columns";
+import { movedMessage, showUndoNotice } from "@/features/dogy/home/undo-notice";
+import { BoardColumnId, placeIn } from "@/features/dogy/work/board-columns";
 import { HomeScope, summarizeHome } from "@/features/dogy/work/home";
 import { useGetSpacesQuery } from "@/features/space/queries/space-query.ts";
 import { userAtom } from "@/features/user/atoms/current-user-atom";
@@ -183,7 +179,7 @@ export default function Home() {
     const waiting = inActive(decisions);
     const isMine = scope === "minhas";
 
-    const place = (item: WorkItem, target: Pick<WorkItem, "status" | "plannedDate">) =>
+    const place = (item: WorkItem, target: Pick<WorkItem, "status" | "startDate">) =>
       moveItem.mutateAsync({ id: item.id, position: item.position, ...target });
     const handleMove = async (item: WorkItem, column: BoardColumnId) => {
       try {
@@ -193,13 +189,10 @@ export default function Home() {
       }
       showUndoNotice(
         item.id,
-        <>
-          “{item.title}” foi para{" "}
-          {BOARD_COLUMNS.find(({ value }) => value === column).label}.
-        </>,
+        movedMessage(item, column),
         () => {
-          const { status, plannedDate } = item;
-          place(item, { status, plannedDate }).catch(() => {});
+          const { status, startDate } = item;
+          place(item, { status, startDate }).catch(() => {});
         },
       );
     };

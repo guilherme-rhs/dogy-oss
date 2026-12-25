@@ -15,7 +15,6 @@ const FIELDS: Record<string, string> = {
   priority: "Prioridade",
   assigneeName: "Responsável",
   dueDate: "Prazo",
-  plannedDate: "Data planejada",
   startDate: "Início planejado",
 };
 

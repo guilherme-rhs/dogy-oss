@@ -1,22 +1,17 @@
 ﻿import dayjs from "dayjs";
 import type { WorkItem } from "../dogy-api";
 
-type Dates = Pick<WorkItem, "startDate" | "plannedDate" | "dueDate">;
+type Dates = Pick<WorkItem, "startDate" | "dueDate">;
 
 /** How many months the timeline can show at once. */
 export const GANTT_PERIODS = [1, 2, 3, 6];
 
 const ISO = "YYYY-MM-DD";
 
-export function ganttDates({ startDate, plannedDate, dueDate }: Dates) {
-  if (startDate) return { first: startDate, last: dueDate ?? startDate };
-  const first = plannedDate ?? dueDate;
-  const last = dueDate ?? plannedDate;
-  if (!first || !last) return null;
-
-  // Older items can have a deadline before their planned date. Show the
-  // deadline as a milestone instead of drawing a backwards interval.
-  return first > last ? { first: last, last } : { first, last };
+export function ganttDates({ startDate, dueDate }: Dates) {
+  const first = startDate ?? dueDate;
+  const last = dueDate ?? startDate;
+  return first && last ? { first, last } : null;
 }
 
 interface Span {

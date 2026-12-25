@@ -8,7 +8,7 @@ const item = (fields: Partial<WorkItem>): WorkItem => ({
   id: `task-${++number}`, number, title: "Trabalho", description: null, position: 0,
   spaceId: "space", spaceSlug: "space", spaceName: "Espaço", isExample: false,
   status: "a_fazer", priority: "media", type: "tarefa", dueDate: null,
-  assigneeName: "Ana", plannedDate: null, startDate: null, projectId: null, featureId: null,
+  assigneeName: "Ana", startDate: null, projectId: null, featureId: null,
   updatedAt: "2026-12-21T12:00:00",
   ...fields,
 });
@@ -29,8 +29,8 @@ describe("Início", () => {
   it("says why a task needs someone today", () => {
     expect(needOf(item({ dueDate: "2026-12-21" }), today)?.label).toBe("Atrasada há 1 dia");
     expect(needOf(item({ dueDate: today }), today)?.label).toBe("Vence hoje");
-    expect(needOf(item({ plannedDate: today }), today)?.label).toBe("Planejada para hoje");
-    expect(needOf(item({ plannedDate: "2026-12-20" }), today)?.label).toBe("Planejada para 20/12");
+    expect(needOf(item({ startDate: today }), today)?.label).toBe("Começa hoje");
+    expect(needOf(item({ startDate: "2026-12-20" }), today)?.label).toBe("Início em 20/12");
     expect(needOf(item({ status: "fazendo", updatedAt: "2026-12-15T23:00:00" }), today)?.label).toBe("Parada há 7 dias");
   });
 
@@ -78,7 +78,7 @@ describe("Início", () => {
 
   it("keeps each open task of the person in some list", () => {
     const undated = item({});
-    const planned = item({ plannedDate: "2026-12-30" });
+    const planned = item({ startDate: "2026-12-30" });
     const week = item({ dueDate: "2026-12-28" });
     const far = item({ dueDate: "2026-12-29" });
     const late = item({ dueDate: "2026-12-20" });

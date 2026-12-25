@@ -54,7 +54,6 @@ const AGENT_FIELDS = [
   'priority',
   'assigneeName',
   'dueDate',
-  'plannedDate',
   'startDate',
 ] as const;
 const CHANGE_DAYS = 90;
@@ -351,11 +350,6 @@ export class DogyService {
       ])
       .select(sql<string | null>`to_char(due_date, 'YYYY-MM-DD')`.as('dueDate'))
       .select(
-        sql<string | null>`to_char(planned_date, 'YYYY-MM-DD')`.as(
-          'plannedDate',
-        ),
-      )
-      .select(
         sql<string | null>`to_char(start_date, 'YYYY-MM-DD')`.as('startDate'),
       )
       .where('dogyWorkItems.workspaceId', '=', user.workspaceId)
@@ -539,7 +533,6 @@ export class DogyService {
         priority: dto.priority ?? 'media',
         assigneeName: dto.assigneeName?.trim() || null,
         dueDate: dto.dueDate || null,
-        plannedDate: dto.plannedDate || null,
         startDate: dto.startDate || null,
         ...place,
       })
@@ -636,13 +629,28 @@ export class DogyService {
 
   async listAgentChanges(itemId: string, user: User) {
     await this.getItem(itemId, user);
-    return this.db
+    const changes = await this.db
       .selectFrom('dogyItemChanges')
       .select(['id', 'author', 'before', 'after', 'createdAt', 'undoneAt'])
       .where('itemId', '=', itemId)
       .orderBy('id', 'desc')
       .limit(20)
       .execute();
+    // Older changes can have fields that tasks no longer show.
+    const shown = (fields: Record<string, string | null>) =>
+      Object.fromEntries(
+        AGENT_FIELDS.filter((field) => field in fields).map((field) => [
+          field,
+          fields[field],
+        ]),
+      );
+    return changes
+      .map((change) => ({
+        ...change,
+        before: shown(change.before),
+        after: shown(change.after),
+      }))
+      .filter(({ after }) => Object.keys(after).length > 0);
   }
 
   /** Puts back only what is still as the agent left it. */

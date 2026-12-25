@@ -148,8 +148,7 @@ export function WorkGantt({ items, onOpen }: WorkGanttProps) {
         />
       </Group>
       <Text size="xs" c="dimmed">
-        Barra: do início planejado até o prazo. Sem início, começa na data
-        planejada. Losango: data única.
+        Barra: do início planejado até o prazo. Losango: data única.
       </Text>
 
       {hasRows ? (
@@ -201,8 +200,6 @@ export function WorkGantt({ items, onOpen }: WorkGanttProps) {
               {rows.map(({ item, placement }) => {
                 const details = [
                   item.startDate && `Início em ${formatDay(item.startDate)}`,
-                  item.plannedDate &&
-                    `Planejado em ${formatDay(item.plannedDate)}`,
                   item.dueDate && `Prazo em ${formatDay(item.dueDate)}`,
                   isLate(item) && "Atrasado",
                 ]

@@ -51,8 +51,8 @@ export function TaskRow({
     need?.label ??
     (item.dueDate
       ? `Prazo ${formatShortDay(item.dueDate)}`
-      : item.status === "a_fazer" && item.plannedDate
-        ? `Planejada para ${formatShortDay(item.plannedDate)}`
+      : item.status === "a_fazer" && item.startDate
+        ? `Início em ${formatShortDay(item.startDate)}`
         : "");
   const canTake = !!onTake && canEdit;
   return (

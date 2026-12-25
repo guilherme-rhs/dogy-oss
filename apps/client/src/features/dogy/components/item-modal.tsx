@@ -82,7 +82,6 @@ export function ItemModal({
       priority: item.priority ?? "media",
       assigneeName: item.assigneeName ?? "",
       dueDate: item.dueDate ?? "",
-      plannedDate: item.plannedDate ?? "",
       startDate: item.startDate ?? "",
       projectId: item.projectId ?? null,
       featureId: item.featureId ?? null,
@@ -103,16 +102,20 @@ export function ItemModal({
 
   const column = columnOf({
     status: form.values.status,
-    plannedDate: form.values.plannedDate || null,
+    startDate: form.values.startDate || null,
   });
   const setColumn = (value: string | null) => {
     if (!value) return;
     const placed = placeIn(
       value as BoardColumnId,
-      { status: form.values.status, plannedDate: form.values.plannedDate || null },
+      {
+        status: form.values.status,
+        startDate: form.values.startDate || null,
+        dueDate: form.values.dueDate || null,
+      },
       dayjs().format("YYYY-MM-DD"),
     );
-    form.setValues({ status: placed.status, plannedDate: placed.plannedDate ?? "" });
+    form.setValues({ status: placed.status, startDate: placed.startDate ?? "" });
   };
   const project = projects.find((p) => p.id === form.values.projectId);
 
@@ -123,7 +126,6 @@ export function ItemModal({
       description: values.description || null,
       assigneeName: values.assigneeName.trim() || null,
       dueDate: values.dueDate || null,
-      plannedDate: values.plannedDate || null,
       startDate: values.startDate || null,
     };
     try {
@@ -240,8 +242,8 @@ export function ItemModal({
                 }
               />
               <Select
-                label="Funcionalidade"
-                placeholder={project ? "Sem funcionalidade" : "Escolha o projeto"}
+                label="Módulo"
+                placeholder={project ? "Sem módulo" : "Escolha o projeto"}
                 clearable
                 disabled={!project}
                 data={(project?.features ?? []).map((f) => ({
@@ -258,18 +260,13 @@ export function ItemModal({
                 {...form.getInputProps("assigneeName")}
               />
               <TextInput
-                label="Data planejada"
+                label="Início planejado"
                 type="date"
                 description={
                   form.values.status === "a_fazer"
                     ? "Com data, vai para Planejado"
                     : undefined
                 }
-                {...form.getInputProps("plannedDate")}
-              />
-              <TextInput
-                label="Início planejado"
-                type="date"
                 rightSection={
                   form.values.startDate && (
                     <CloseButton

@@ -25,7 +25,6 @@ import {
   GraphNode,
   Project,
   useGraph,
-  useMoveItem,
   useProjects,
   WorkItem,
 } from "../dogy-api";
@@ -37,12 +36,8 @@ import {
   WARNING_TEXT,
   TYPES,
 } from "../dogy-labels";
-import {
-  BOARD_COLUMNS,
-  BoardColumnId,
-  columnOf,
-  placeIn,
-} from "../work/board-columns";
+import { BOARD_COLUMNS, BoardColumnId, columnOf } from "../work/board-columns";
+import { useMoveCard } from "../work/use-move-card";
 import { ProjectIcon } from "./project-icon";
 import { ExampleBadge, ItemTypeIcon } from "./small-parts";
 import classes from "../dogy.module.css";
@@ -73,7 +68,7 @@ export function Board({
   onOpen,
   onAdd,
 }: Props & { spaceId: string }) {
-  const { mutate: moveItem } = useMoveItem();
+  const moveCard = useMoveCard();
   const { data: graph } = useGraph(spaceId);
   const { data: projects = [] } = useProjects(spaceId);
   const projectById = useMemo(
@@ -118,14 +113,10 @@ export function Board({
             index = column.findIndex((i) => i.id === overCard.data.overId);
             if (extractClosestEdge(overCard.data) === "bottom") index += 1;
           }
-          moveItem({
-            id,
-            ...placeIn(target, moved, today()),
-            position: positionAt(column, index),
-          });
+          void moveCard(moved, target, positionAt(column, index));
         },
       }),
-    [items, moveItem],
+    [items, moveCard],
   );
 
   return (
@@ -144,11 +135,7 @@ export function Board({
             const last = items.filter(
               (other) => columnOf(other) === target && other.id !== item.id,
             );
-            moveItem({
-              id: item.id,
-              ...placeIn(target, item, today()),
-              position: positionAt(last, last.length),
-            });
+            void moveCard(item, target, positionAt(last, last.length));
           }}
         />
       ))}
@@ -343,14 +330,14 @@ function Card({
           <Text size="xs" c={priority.color} className={classes.due}>
             <IconFlag size={13} /> {priority.label}
           </Text>
-          {item.plannedDate && (
+          {item.startDate && (
             <Text
               size="xs"
               c="dimmed"
               className={classes.due}
-              title="Data planejada"
+              title="Início planejado"
             >
-              <IconCalendarEvent size={13} /> {formatShortDay(item.plannedDate)}
+              <IconCalendarEvent size={13} /> {formatShortDay(item.startDate)}
             </Text>
           )}
           {item.dueDate && (

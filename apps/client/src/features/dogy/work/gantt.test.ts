@@ -4,8 +4,7 @@ import { dayColumn, ganttDates, ganttPlacement, ganttRange } from "./gantt";
 const dates = (
   startDate: string | null,
   dueDate: string | null,
-  plannedDate: string | null = null,
-) => ganttDates({ startDate, plannedDate, dueDate });
+) => ganttDates({ startDate, dueDate });
 const place = (value: ReturnType<typeof dates>, month: string, count = 1) =>
   ganttPlacement(value!, ganttRange(month, count));
 
@@ -15,7 +14,7 @@ describe("Gantt dates", () => {
   });
 
   it("goes from the planned start to the deadline", () => {
-    expect(dates("2026-12-10", "2027-02-03", "2026-12-20")).toEqual({
+    expect(dates("2026-12-10", "2027-02-03")).toEqual({
       first: "2026-12-10",
       last: "2027-02-03",
     });
@@ -34,19 +33,6 @@ describe("Gantt dates", () => {
     expect(place(day, "2028-03")).toBeNull();
   });
 
-  it("with no start, begins at the planned date", () => {
-    expect(dates(null, "2028-03-05", "2028-01-30")).toEqual({
-      first: "2028-01-30",
-      last: "2028-03-05",
-    });
-  });
-
-  it("shows a reversed range as a deadline milestone", () => {
-    expect(dates(null, "2028-03-02", "2028-03-03")).toEqual({
-      first: "2028-03-02",
-      last: "2028-03-02",
-    });
-  });
 });
 
 describe("Gantt range", () => {

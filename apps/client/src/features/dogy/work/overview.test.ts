@@ -7,7 +7,7 @@ const item = (fields: Partial<WorkItem>): WorkItem => ({
   id: "task", number: 1, title: "Trabalho", description: null, position: 0,
   spaceId: "space", spaceSlug: "space", spaceName: "Espaço", isExample: false,
   status: "a_fazer", priority: "media", type: "tarefa", dueDate: null,
-  assigneeName: "Ana", plannedDate: null, startDate: null, projectId: "p", featureId: null,
+  assigneeName: "Ana", startDate: null, projectId: "p", featureId: null,
   ...fields,
 });
 const projects = [{ id: "p", name: "Produto" }] as Project[];
@@ -50,7 +50,7 @@ describe("Visão geral", () => {
   it("counts current columns and overdue cards with the project filter", () => {
     const result = summarizeOverview([
       item({ dueDate: "2026-12-21" }),
-      item({ plannedDate: today, dueDate: today }),
+      item({ startDate: today, dueDate: today }),
       item({ status: "feito", dueDate: "2026-12-01" }),
       item({ status: "fazendo", projectId: "other" }),
     ], projects, [], "p", since, today);

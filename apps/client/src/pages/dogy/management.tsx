@@ -42,7 +42,6 @@ import {
   ItemPriority,
   Project,
   useItems,
-  useMoveItem,
   useProjects,
   WorkItem,
   WorkItemInput,
@@ -61,6 +60,7 @@ import {
   columnOf,
   placeIn,
 } from "@/features/dogy/work/board-columns";
+import { useMoveCard } from "@/features/dogy/work/use-move-card";
 import {
   DEFAULT_FILTERS,
   filterItems,
@@ -79,7 +79,6 @@ const today = () => dayjs().format("YYYY-MM-DD");
 const SORT_OPTIONS: { value: SortBy; label: string }[] = [
   { value: "manual", label: "Ordem manual" },
   { value: "priority", label: "Prioridade" },
-  { value: "plannedDate", label: "Data planejada" },
   { value: "startDate", label: "Início planejado" },
   { value: "dueDate", label: "Prazo" },
   { value: "status", label: "Status" },
@@ -160,7 +159,7 @@ export default function Management() {
   });
   const handleAdd = (column: BoardColumnId) =>
     setDraft({
-      ...placeIn(column, { status: "a_fazer", plannedDate: null }, today()),
+      ...placeIn(column, { status: "a_fazer", startDate: null, dueDate: null }, today()),
       projectId: shownFilters.projectId,
       featureId: shownFilters.featureId,
     });
@@ -244,8 +243,8 @@ export default function Management() {
         />
         {project && (
           <Select
-            aria-label="Filtrar por funcionalidade"
-            placeholder="Todas as funcionalidades"
+            aria-label="Filtrar por módulo"
+            placeholder="Todos os módulos"
             clearable
             w={{ base: "100%", md: 190 }}
             data={project.features.map((f) => ({ value: f.id, label: f.name }))}
@@ -387,7 +386,7 @@ function ItemTable({
   readOnly: boolean;
   onOpen: (item: WorkItem) => void;
 }) {
-  const moveItem = useMoveItem();
+  const moveCard = useMoveCard();
   const projectById = new Map(projects.map((p) => [p.id, p]));
 
   if (items.length === 0) {
@@ -407,10 +406,7 @@ function ItemTable({
             <Table.Th w={180} data-column="person">
               Projeto
             </Table.Th>
-            <Table.Th w={100}>Planejada</Table.Th>
-            <Table.Th w={100} data-column="start">
-              Início
-            </Table.Th>
+            <Table.Th w={100}>Início</Table.Th>
             <Table.Th w={100}>Prazo</Table.Th>
           </Table.Tr>
         </Table.Thead>
@@ -450,11 +446,7 @@ function ItemTable({
                     onChange={(value) => {
                       const column = BOARD_COLUMNS.find((c) => c.value === value);
                       if (!column) return;
-                      moveItem.mutate({
-                        id: item.id,
-                        ...placeIn(column.value, item, today()),
-                        position: item.position,
-                      });
+                      void moveCard(item, column.value, item.position);
                     }}
                   />
                 </Table.Td>
@@ -485,11 +477,6 @@ function ItemTable({
                   )}
                 </Table.Td>
                 <Table.Td>
-                  <Text size="sm">
-                    {item.plannedDate && formatDay(item.plannedDate)}
-                  </Text>
-                </Table.Td>
-                <Table.Td data-column="start">
                   <Text size="sm">
                     {item.startDate && formatDay(item.startDate)}
                   </Text>

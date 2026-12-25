@@ -6,7 +6,7 @@ import { BOARD_COLUMNS, columnOf } from "./board-columns";
 /** The person filter value for items with nobody responsible. */
 export const NOBODY = "__ninguem__";
 
-export type SortBy = "manual" | "priority" | "plannedDate" | "startDate" | "dueDate" | "status" | "assignee";
+export type SortBy = "manual" | "priority" | "startDate" | "dueDate" | "status" | "assignee";
 
 export interface WorkFilters {
   search: string;
@@ -31,10 +31,15 @@ export const DEFAULT_FILTERS: WorkFilters = {
 };
 
 /** Fills in what an older saved filter does not have. */
-export const withDefaults = (saved: Partial<WorkFilters> | null | undefined) => ({
-  ...DEFAULT_FILTERS,
-  ...(saved ?? {}),
-});
+export const withDefaults = (
+  saved: Partial<WorkFilters> | null | undefined,
+): WorkFilters => {
+  const filters = { ...DEFAULT_FILTERS, ...(saved ?? {}) };
+  // The order by the old planned date is now by the planned start.
+  return (filters.sortBy as string) === "plannedDate"
+    ? { ...filters, sortBy: "startDate" }
+    : filters;
+};
 
 export const PRIORITY_RANK: Record<ItemPriority, number> = {
   urgente: 0,
@@ -79,8 +84,6 @@ export function sortItems(
     switch (sortBy) {
       case "priority":
         return PRIORITY_RANK[item.priority];
-      case "plannedDate":
-        return item.plannedDate;
       case "startDate":
         return item.startDate;
       case "dueDate":

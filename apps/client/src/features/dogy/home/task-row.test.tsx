@@ -10,7 +10,7 @@ const item = {
   id: "t1", number: 1, title: "Conferir o estoque", description: null, position: 0,
   spaceId: "space", spaceSlug: "space", spaceName: "Loja", isExample: false,
   status: "a_fazer", priority: "media", type: "tarefa", dueDate: "2026-12-21",
-  assigneeName: null, plannedDate: null, startDate: null, projectId: null, featureId: null,
+  assigneeName: null, startDate: null, projectId: null, featureId: null,
   updatedAt: "2026-12-21T12:00:00",
 } as WorkItem;
 
@@ -55,7 +55,7 @@ it("keeps the title margin for readers, without any button", () => {
   expect(screen.getByText("Atrasada há 1 dia")).toBeTruthy();
 });
 
-it("says the planned day of a task with no due date", () => {
-  show(true, undefined, { dueDate: null, plannedDate: "2026-12-30" });
-  expect(screen.getByText("Planejada para 30/12")).toBeTruthy();
+it("says the planned start of a task with no due date", () => {
+  show(true, undefined, { dueDate: null, startDate: "2026-12-30" });
+  expect(screen.getByText("Início em 30/12")).toBeTruthy();
 });

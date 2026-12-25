@@ -36,11 +36,11 @@ export function needOf(item: WorkItem, today: string): Need | null {
   }
   if (item.dueDate === today) return { kind: "hoje", label: "Vence hoje" };
   if (item.status === "a_fazer") {
-    if (!item.plannedDate || item.plannedDate > today) return null;
+    if (!item.startDate || item.startDate > today) return null;
     const label =
-      item.plannedDate === today
-        ? "Planejada para hoje"
-        : `Planejada para ${dayjs(item.plannedDate).format("DD/MM")}`;
+      item.startDate === today
+        ? "Começa hoje"
+        : `Início em ${dayjs(item.startDate).format("DD/MM")}`;
     return { kind: "hoje", label };
   }
   const still = item.updatedAt ? daysBetween(item.updatedAt, today) : 0;

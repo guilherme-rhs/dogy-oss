@@ -9,6 +9,7 @@ function setup({ access = null as any, hits = 1, settings = null } = {}) {
     recordUse: jest.fn(),
   };
   const tools = new (McpToolsService as any)() as McpToolsService;
+  (tools as any).tokens = tokens;
   const multi: any = { incr: () => multi, expire: () => multi };
   multi.exec = async () => [[null, hits]];
   const redis = {
@@ -101,5 +102,62 @@ describe('McpController', () => {
       'criar_pagina',
       'recusado',
     );
+  });
+
+  describe('with the old data_planejada', () => {
+    const access = { tokenId: 't', user: {}, canWrite: true, spaceIds: [] };
+    const rpc = async (method: string, params: object) => {
+      const { tokens, call } = setup({ access });
+      const { body } = await call(
+        {
+          authorization: `Bearer ${TOKEN}`,
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+        },
+        { jsonrpc: '2.0', id: 1, method, params },
+      );
+      const { result } = JSON.parse(String(body).replace(/^[^{]*/, ''));
+      return { tokens, result };
+    };
+    const id = '0197c0de-0000-7000-8000-000000000001';
+
+    it.each([
+      ['criar_tarefa', { espaco: id, titulo: 'Pão' }],
+      ['atualizar_tarefa', { tarefa: id }],
+    ])('%s refuses it in Portuguese', async (name, args) => {
+      const { tokens, result } = await rpc('tools/call', {
+        name,
+        arguments: { ...args, data_planejada: '2027-01-05' },
+      });
+      expect(result).toEqual({
+        isError: true,
+        content: [
+          {
+            type: 'text',
+            text: 'O campo data_planejada não existe mais, e nada foi salvo. Use inicio_planejado (AAAA-MM-DD).',
+          },
+        ],
+      });
+      expect(tokens.recordUse).toHaveBeenCalledWith(access, name, 'erro');
+    });
+
+    it('still refuses any other unknown field', async () => {
+      const { result } = await rpc('tools/call', {
+        name: 'atualizar_tarefa',
+        arguments: { tarefa: id, outro: 1 },
+      });
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toMatch(/Unrecognized key: "outro"/);
+    });
+
+    it('keeps it out of the schema that programs read', async () => {
+      const { result } = await rpc('tools/list', {});
+      const { inputSchema } = result.tools.find(
+        ({ name }) => name === 'criar_tarefa',
+      );
+      expect(inputSchema.additionalProperties).toBe(false);
+      expect(inputSchema.properties).toHaveProperty('inicio_planejado');
+      expect(inputSchema.properties).not.toHaveProperty('data_planejada');
+    });
   });
 });

@@ -90,17 +90,34 @@ const taskFields = {
     .nullable()
     .optional()
     .describe(
-      'Dia em que o trabalho começa, AAAA-MM-DD. Nunca depois do prazo.',
+      'Dia em que o trabalho começa, AAAA-MM-DD. Nunca depois do prazo. Com ele, a tarefa a fazer fica em Planejado no quadro; sem ele, em Não planejado.',
     ),
   prazo: z.iso.date().nullable().optional().describe('AAAA-MM-DD'),
-  data_planejada: z.iso
-    .date()
-    .nullable()
-    .optional()
-    .describe(
-      'AAAA-MM-DD. Com ela, a tarefa a fazer fica em Planejado no quadro; sem ela, em Não planejado.',
-    ),
 };
+
+/** The name that "inicio_planejado" replaced. */
+const OLD_START = 'data_planejada';
+const hasOldStart = (args: unknown) =>
+  typeof args === 'object' && args !== null && OLD_START in args;
+
+/**
+ * Refuses unknown fields. The old start passes on to the tool, which refuses
+ * it in Portuguese; the schema that programs read does not have it.
+ */
+function inputOf(shape: z.ZodRawShape) {
+  const schema = z.strictObject(shape);
+  if (!('inicio_planejado' in shape)) return schema;
+  const standard = schema['~standard'];
+  return {
+    '~standard': {
+      ...standard,
+      validate: (args: unknown) =>
+        hasOldStart(args)
+          ? { value: args as z.infer<typeof schema> }
+          : standard.validate(args),
+    },
+  };
+}
 
 type TaskFields = z.infer<z.ZodObject<typeof taskFields>>;
 const toItem = (fields: TaskFields) => ({
@@ -111,7 +128,6 @@ const toItem = (fields: TaskFields) => ({
   assigneeName: fields.responsavel,
   startDate: fields.inicio_planejado,
   dueDate: fields.prazo,
-  plannedDate: fields.data_planejada,
 });
 
 /** The answer of a list: these rows of it, and where the next ones start. */
@@ -266,7 +282,6 @@ export class McpToolsService {
       responsavel: item.assigneeName,
       inicio_planejado: item.startDate,
       prazo: item.dueDate,
-      data_planejada: item.plannedDate,
       projeto_id: item.projectId,
       espaco: item.spaceName,
       espaco_id: item.spaceId,
@@ -571,7 +586,7 @@ export class McpToolsService {
     for (const { name, shape, run, ...tool } of this.toolsOf(access, isGone)) {
       server.registerTool(
         name,
-        { ...tool, inputSchema: z.strictObject(shape) },
+        { ...tool, inputSchema: inputOf(shape) },
         (args: any) => run(args),
       );
     }
@@ -612,6 +627,11 @@ export class McpToolsService {
         },
         run: (args: any) =>
           this.run(access, name, async () => {
+            if (hasOldStart(args)) {
+              throw new BadRequestException(
+                `O campo ${OLD_START} não existe mais, e nada foi salvo. Use inicio_planejado (AAAA-MM-DD).`,
+              );
+            }
             // PostgreSQL cannot store this character.
             if (JSON.stringify(args).includes('\\u0000')) {
               throw new BadRequestException(
@@ -897,7 +917,7 @@ export class McpToolsService {
     tool(
       'atualizar_tarefa',
       'Atualizar tarefa',
-      'Muda uma tarefa, inclusive o status. Só os campos enviados mudam; null limpa descricao, responsavel, inicio_planejado, prazo ou data_planejada.',
+      'Muda uma tarefa, inclusive o status. Só os campos enviados mudam; null limpa descricao, responsavel, inicio_planejado ou prazo.',
       { tarefa: id, titulo: title.optional(), ...taskFields },
       async ({ tarefa, ...args }) => {
         const { spaceId } = await this.findItem(tarefa, access);

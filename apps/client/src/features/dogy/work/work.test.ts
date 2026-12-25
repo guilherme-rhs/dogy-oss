@@ -23,7 +23,6 @@ const item = (fields: Partial<WorkItem> = {}): WorkItem => {
     priority: "media",
     assigneeName: null,
     dueDate: null,
-    plannedDate: null,
     startDate: null,
     projectId: null,
     featureId: null,
@@ -37,17 +36,17 @@ const item = (fields: Partial<WorkItem> = {}): WorkItem => {
 };
 
 describe("automatic columns", () => {
-  it("puts a card to do with no planned date in Não planejado", () => {
+  it("puts a card to do with no planned start in Não planejado", () => {
     expect(columnOf(item())).toBe("nao_planejado");
     expect(columnLabel(item())).toBe("Não planejado");
   });
 
-  it("puts a card to do with a planned date in Planejado", () => {
-    expect(columnOf(item({ plannedDate: "2026-12-30" }))).toBe("planejado");
+  it("puts a card to do with a planned start in Planejado", () => {
+    expect(columnOf(item({ startDate: "2026-12-30" }))).toBe("planejado");
   });
 
   it("keeps other statuses in their own columns, date or not", () => {
-    expect(columnOf(item({ status: "fazendo", plannedDate: "2026-12-30" }))).toBe(
+    expect(columnOf(item({ status: "fazendo", startDate: "2026-12-30" }))).toBe(
       "fazendo",
     );
     expect(columnLabel(item({ status: "fazendo" }))).toBe("Em andamento");
@@ -68,26 +67,37 @@ describe("automatic columns", () => {
   it("dropping in Planejado with no date sets today", () => {
     expect(placeIn("planejado", item(), "2026-12-21")).toEqual({
       status: "a_fazer",
-      plannedDate: "2026-12-21",
+      startDate: "2026-12-21",
     });
+  });
+
+  it("dropping a late card in Planejado never starts it after its due date", () => {
+    expect(
+      placeIn("planejado", item({ dueDate: "2026-12-10" }), "2026-12-21"),
+    ).toEqual({ status: "a_fazer", startDate: "2026-12-10" });
+  });
+
+  it("opens a filter saved with the old planned date by the planned start", () => {
+    const old = { sortBy: "plannedDate", descending: true } as never;
+    expect(withDefaults(old)).toMatchObject({ sortBy: "startDate", descending: true });
   });
 
   it("dropping in Planejado keeps a date the card already has", () => {
     expect(
-      placeIn("planejado", item({ status: "fazendo", plannedDate: "2027-01-05" }), "2026-12-21"),
-    ).toEqual({ status: "a_fazer", plannedDate: "2027-01-05" });
+      placeIn("planejado", item({ status: "fazendo", startDate: "2027-01-05" }), "2026-12-21"),
+    ).toEqual({ status: "a_fazer", startDate: "2027-01-05" });
   });
 
   it("dropping in Não planejado removes the date", () => {
     expect(
-      placeIn("nao_planejado", item({ plannedDate: "2027-01-05" }), "2026-12-21"),
-    ).toEqual({ status: "a_fazer", plannedDate: null });
+      placeIn("nao_planejado", item({ startDate: "2027-01-05" }), "2026-12-21"),
+    ).toEqual({ status: "a_fazer", startDate: null });
   });
 
   it("other columns set the status and keep the date", () => {
     expect(
-      placeIn("revisao", item({ plannedDate: "2027-01-05" }), "2026-12-21"),
-    ).toEqual({ status: "revisao", plannedDate: "2027-01-05" });
+      placeIn("revisao", item({ startDate: "2027-01-05" }), "2026-12-21"),
+    ).toEqual({ status: "revisao", startDate: "2027-01-05" });
   });
 });
 
@@ -145,8 +155,8 @@ describe("filters", () => {
 
 describe("order", () => {
   const low = item({ priority: "baixa", assigneeName: "Zé", dueDate: "2027-02-01" });
-  const urgent = item({ priority: "urgente", status: "revisao", plannedDate: "2027-01-10" });
-  const high = item({ priority: "alta", assigneeName: "Ana", plannedDate: "2027-01-02" });
+  const urgent = item({ priority: "urgente", status: "revisao", startDate: "2027-01-10" });
+  const high = item({ priority: "alta", assigneeName: "Ana", startDate: "2027-01-02" });
   const medium = item({ priority: "media", status: "feito", dueDate: "2027-01-15" });
   const all = [low, urgent, high, medium];
 
@@ -166,7 +176,7 @@ describe("order", () => {
   });
 
   it("by date, with no date last", () => {
-    expect(sortItems(all, "plannedDate")).toEqual([high, urgent, low, medium]);
+    expect(sortItems(all, "startDate")).toEqual([high, urgent, low, medium]);
     expect(sortItems(all, "dueDate")).toEqual([medium, low, urgent, high]);
     expect(sortItems(all, "dueDate", true)).toEqual([low, medium, urgent, high]);
   });

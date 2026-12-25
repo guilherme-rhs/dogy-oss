@@ -14,12 +14,6 @@
   container-type: inline-size;
 }
 
-@container (max-width: 1150px) {
-  .itemList [data-column="start"] {
-    display: none;
-  }
-}
-
 @container (max-width: 760px) {
   .itemList [data-column="person"] {
     display: none;

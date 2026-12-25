@@ -36,9 +36,10 @@ export interface WorkItem extends InSpace {
   priority: ItemPriority;
   assigneeName: string | null;
   dueDate: string | null;
-  /** With it, a card to do is "Planejado"; without, "Não planejado". */
-  plannedDate: string | null;
-  /** The day the work is planned to start. Never after the due date. */
+  /**
+   * The day the work is planned to start. Never after the due date. With it, a
+   * card to do is "Planejado"; without, "Não planejado".
+   */
   startDate: string | null;
   completedAt?: string | null;
   createdAt?: string;
@@ -499,7 +500,7 @@ export const useMoveItem = () =>
       id: string;
       status: ItemStatus;
       position: number;
-      plannedDate?: string | null;
+      startDate?: string | null;
     }) => post<WorkItem>("items/move", input),
     "Não foi possível mover. O cartão voltou ao lugar.",
     {
@@ -550,13 +551,13 @@ export const useCreateFeature = () =>
   useDogyMutation(
     (input: { projectId: string; name: string }) =>
       post<Project>("features/create", input),
-    "Não foi possível criar a funcionalidade.",
+    "Não foi possível criar o módulo.",
   );
 
 export const useDeleteFeature = () =>
   useDogyMutation(
     (id: string) => post<void>("features/delete", { id }),
-    "Não foi possível excluir a funcionalidade.",
+    "Não foi possível excluir o módulo.",
   );
 
 type MeetingInput = {

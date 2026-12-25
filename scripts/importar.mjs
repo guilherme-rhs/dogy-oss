@@ -142,12 +142,8 @@ for (const row of tarefas) {
   if (row.inicio_planejado && row.prazo && row.inicio_planejado > row.prazo) {
     problems.push(`${name}: o início fica depois do prazo`);
   }
-  if (
-    plain(row.situacao) === "planejado" &&
-    !row.inicio_planejado &&
-    !row.prazo
-  ) {
-    problems.push(`${name}: está em Planejado e não tem data`);
+  if (plain(row.situacao) === "planejado" && !row.inicio_planejado) {
+    problems.push(`${name}: está em Planejado e não tem início planejado`);
   }
 }
 once(
@@ -386,9 +382,6 @@ async function main() {
         ...(row.responsavel && { responsavel: row.responsavel }),
         ...(row.inicio_planejado && { inicio_planejado: row.inicio_planejado }),
         ...(row.prazo && { prazo: row.prazo }),
-        ...(plain(row.situacao) === "planejado" && {
-          data_planejada: row.inicio_planejado ?? row.prazo,
-        }),
       }),
     );
   }
